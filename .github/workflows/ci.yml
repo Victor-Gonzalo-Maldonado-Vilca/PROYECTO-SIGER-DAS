@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push cancels the previous run of the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: db_siger
+          POSTGRES_USER: siger
+          POSTGRES_PASSWORD: siger_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U siger -d db_siger"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    # Throwaway values for the CI database; they are not secrets.
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: db_siger
+      DB_USER: siger
+      DB_PASSWORD: siger_dev
+      JWT_SECRET: ci-only-secret
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      # Same scripts and order that docker compose runs on a new database.
+      - name: Apply db/init scripts
+        working-directory: db/init
+        env:
+          PGPASSWORD: siger_dev
+        run: |
+          for script in *.sql; do
+            echo "Applying $script"
+            psql -h localhost -U siger -d db_siger -v ON_ERROR_STOP=1 -q -f "$script"
+          done
+      - run: pnpm test:integracion
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build

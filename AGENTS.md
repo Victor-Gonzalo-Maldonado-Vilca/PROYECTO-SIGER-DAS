@@ -147,6 +147,8 @@ Carga la que corresponda antes de escribir.
 
 ## Antes de entregar
 
+El CI repite estas comprobaciones, más las pruebas de integración, en cada Pull Request a `main`.
+
 ```bash
 cd backend && pnpm test && pnpm typecheck
 cd frontend && pnpm build
