@@ -22,7 +22,7 @@ Rama: `chore/organizacion-equipo` · Entrega: `ask-on-risk` · Runner: `vitest` 
 | ID | S# | Ruta | Estado | Commit |
 |---|---|---|---|---|
 | T0 | S11 | inline | hecho | (este commit) |
-| T1 | S1 | delegado (explorer read-only sobre Drive: muchas lecturas, comprime contexto) | pendiente | — |
+| T1 | S1 | delegado (subagente general-purpose: lee el Drive y escribe solo en `Docs/requisitos/`; motivo: muchas lecturas MCP, comprime contexto) | hecho (21 EDU, 86 ILA, 86 ESP verificados por conteo de secciones) | 4e1c682 |
 | T2 | S10 | inline | hecho (`docker compose config` publica 5432 por defecto y 5433 con `SIGER_DB_PORT=5433`) | ver L5 |
 | T3 | S3, S4, S5 | inline | pendiente | — |
 | T4 | S6 | inline | pendiente | — |
@@ -40,3 +40,5 @@ Orden sugerido: T2 → T1 → T3 → T4 → T6 → T5 → T7 → T8. Forecast: ~
 - **L3 (próximo paso):** decisión del usuario sobre S9; luego T2 y T1.
 - **L4 (2026-11-29, usuario, verbatim):** "dale, adoptalas de a poco y arrancá con T2."
 - **L5 (T2):** `docker-compose.yml` publica `${SIGER_DB_PORT:-5432}:5432`; el backend ya leía `DB_PORT` en `backend/src/config.ts`. README explica el `.env` raíz (ya ignorado por `.env` en `.gitignore`). Risk: none (sin variable el comportamiento es idéntico). Próximo: T1 snapshot del Drive.
+- **L6 (2026-11-29, usuario, verbatim):** "dale, arrancá con T1 con el subagente, pero antes actualiza el estado tambien en engram". T1 pasa a en curso.
+- **L7 (T1, 4e1c682):** `Docs/requisitos/` con README, trazabilidad (86 filas), educciones, ilaciones/ y especificaciones/ por módulo, estado.md. Estado: 25 ✅ / 7 ◐ / 54 ⬜ de 86 ILA. MOD-05 completo; MOD-06, 07, 09 sin implementar (MOD-09: 19 ILA). Decisión abierta: EDU-0018 (datos fiscales, ILA-0071..0074) no tiene módulo. Inconsistencias Drive↔código listadas en `Docs/requisitos/README.md`. Risk: none (docs pasivos). Próximo: T3.
