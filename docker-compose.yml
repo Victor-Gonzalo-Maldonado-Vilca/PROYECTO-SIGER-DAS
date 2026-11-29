@@ -1,4 +1,4 @@
-# Base de datos de desarrollo: PostgreSQL 15 (Vista Física v01.02, db_siger, puerto 5432)
+# Base de datos de desarrollo: PostgreSQL 15 (Vista Física v01.02, db_siger, puerto host SIGER_DB_PORT o 5432)
 # Uso:  docker compose up -d      (crea la BD y ejecuta db/init/*.sql la primera vez)
 #       docker compose down -v    (borra la BD para empezar de cero)
 services:
@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: siger
       POSTGRES_PASSWORD: siger_dev
     ports:
-      - "5432:5432"
+      - "${SIGER_DB_PORT:-5432}:5432"
     volumes:
       - siger-db-data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro

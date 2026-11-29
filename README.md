@@ -47,6 +47,8 @@ npm install
 npm run dev                 # abrir http://localhost:5173
 ```
 
+Si el puerto 5432 está ocupado en tu máquina, crea un `.env` en la raíz con `SIGER_DB_PORT=5433` (o el puerto que quieras) y pon el mismo valor en `DB_PORT` de `backend/.env`. Ambos archivos están en `.gitignore`, así que no afecta a los demás.
+
 Los usuarios de prueba están en [`db/init/002_datos_iniciales.sql`](db/init/002_datos_iniciales.sql).
 
 Para borrar la base de datos y recrearla desde cero: `docker compose down -v` y luego `docker compose up -d`.
