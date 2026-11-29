@@ -1,0 +1,168 @@
+# Estado de implementación por módulo
+
+> Cruce del snapshot del Drive (2026-11-29) con la tabla «Avance por caso de uso» del [README del repositorio](../../README.md) y con los casos de uso presentes en `backend/src/aplicacion/`. Sirve para repartir el trabajo pendiente entre los 3 integrantes.
+
+Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):** S/M/L según el número de validaciones y mensajes de la ESP (S ≤ 6, M 7–10, L ≥ 11). Es una estimación orientativa, no una medida de esfuerzo.
+
+## Resumen
+
+| Módulo | ✅ | ◐ | ⬜ | Pendiente (S/M/L) |
+|---|---|---|---|---|
+| MOD-01 Seguridad y Permisos | 1 | 0 | 8 | 1/5/2 |
+| MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
+| MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
+| MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
+| MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
+| MOD-06 Proveedores | 0 | 0 | 4 | 1/3/0 |
+| MOD-07 Personal / RR.HH. | 0 | 0 | 9 | 1/5/3 |
+| MOD-08 Comprobantes de Pago | 1 | 1 | 3 | 0/0/4 |
+| MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
+| TRANSVERSAL Configuración global (sin módulo) | 0 | 0 | 4 | 1/3/0 |
+| **Total (86 ILA)** | **25** | **7** | **54** | |
+
+## MOD-01 — Seguridad y Permisos
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0008 | ILA-0031 | ESP-0031 | Registrar Perfil de Permisos | — | ⬜ | L |  |
+| EDU-0008 | ILA-0032 | ESP-0032 | Consultar Perfil de Permisos | — | ⬜ | M |  |
+| EDU-0008 | ILA-0033 | ESP-0033 | Actualizar Perfil de Permisos | — | ⬜ | L |  |
+| EDU-0008 | ILA-0034 | ESP-0034 | Eliminar Perfil de Permisos | — | ⬜ | M |  |
+| EDU-0017 | ILA-0066 | ESP-0066 | Inicio de Sesión y Restricción de Acceso por Perfil | — | ✅ | — | README: EDU-0017 «Inicio de sesión con JWT y RBAC». |
+| EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | — | ⬜ | M |  |
+| EDU-0017 | ILA-0068 | ESP-0068 | Consulta de Cuenta de Usuario | — | ⬜ | S |  |
+| EDU-0017 | ILA-0069 | ESP-0069 | Actualización de Perfil y Contraseña de Cuenta de Usuario | — | ⬜ | M |  |
+| EDU-0017 | ILA-0070 | ESP-0070 | Desactivación de Cuenta de Usuario | — | ⬜ | M |  |
+
+## MOD-02 — Órdenes de Servicio
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0001 | ILA-0001 | ESP-0001 | Registro inicial de orden de servicio | CU-TAL-01 | ✅ | — |  |
+| EDU-0001 | ILA-0002 | ESP-0002 | Consulta de órdenes de servicio registradas | — | ◐ | S | Existe listado de órdenes (`ConsultarOrdenes`); falta contrastar filtros y detalle con la ficha. |
+| EDU-0001 | ILA-0003 | ESP-0003 | Actualización de información de la orden de servicio | CU-TAL-03 (parcial, ⚠️) | ◐ | L | CU-TAL-03 cubre avance y estado; falta editar los demás datos de la orden. |
+| EDU-0001 | ILA-0004 | ESP-0004 | Eliminación de órdenes de servicio registradas | — | ⬜ | M |  |
+| EDU-0002 | ILA-0005 | ESP-0005 | Registro de Repuestos Utilizados en Orden de Servicio | CU-TAL-05 + CU-TAL-09 | ✅ | — |  |
+| EDU-0002 | ILA-0006 | ESP-0006 | Actualización de Repuestos en Orden de Servicio | CU-TAL-06 (⚠️ asumido) | ✅ | — |  |
+| EDU-0002 | ILA-0007 | ESP-0007 | Vinculación de Repuestos y Servicios con Comprobante de Pago | CU-TAL-08 | ✅ | — |  |
+| EDU-0019 | ILA-0075 | ESP-0075 | Registro de Conformidad de Servicio | — | ✅ | — |  |
+| EDU-0019 | ILA-0076 | ESP-0076 | Consulta e Historial de Conformidades de Servicio | — | ◐ | S | Existe consulta de conformidades (`ConsultarConformidades`); falta contrastar el historial con la ficha. |
+| EDU-0019 | ILA-0077 | ESP-0077 | Actualización de una Conformidad de Servicio | — | ⬜ | M |  |
+| EDU-0019 | ILA-0078 | ESP-0078 | Eliminación de una Conformidad de Servicio | — | ⬜ | M | ESP-0078 se titula «Actualización…» pero describe la eliminación. |
+
+## MOD-03 — Inventario y Repuestos
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0009 | ILA-0035 | ESP-0035 | Registrar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
+| EDU-0009 | ILA-0036 | ESP-0036 | Consultar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
+| EDU-0009 | ILA-0037 | ESP-0037 | Actualizar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
+| EDU-0009 | ILA-0038 | ESP-0038 | Eliminar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
+| EDU-0012 | ILA-0049 | ESP-0049 | Configurar umbral mínimo de stock por producto | CU-INV-07..10 (⚠️) | ◐ | M | El stock mínimo se registra al dar de alta el producto (MSG-165); falta configurarlo para un producto existente. |
+| EDU-0012 | ILA-0050 | ESP-0050 | Generar notificación automática de stock mínimo | CU-INV-07..10 (⚠️) | ⬜ | S |  |
+| EDU-0012 | ILA-0051 | ESP-0051 | Visualizar estado de stock mediante semáforo | CU-INV-08 (⚠️) | ◐ | S | Semáforo implementado (holgura 1.5, sin valor en la ficha). |
+| EDU-0012 | ILA-0052 | ESP-0052 | Resolver automáticamente alerta de stock mínimo al reabastecer | CU-INV-07..10 (⚠️) | ⬜ | S |  |
+| EDU-0013 | ILA-0053 | ESP-0053 | Registrar entrada de producto | CU-INV-04 | ✅ | — |  |
+| EDU-0013 | ILA-0054 | ESP-0054 | Registrar salida de producto | CU-INV-05 | ✅ | — |  |
+| EDU-0013 | ILA-0055 | ESP-0055 | Consultar información de inventario | CU-INV-06 | ✅ | — |  |
+
+## MOD-04 — Ventas y Proformas
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0004 | ILA-0012 | ESP-0012 | Registrar los datos de la venta de motos | — | ✅ | — |  |
+| EDU-0004 | ILA-0013 | ESP-0013 | Consultar las ventas de motos registradas | — | ◐ | M | Existe listado de ventas (`ListarVentasMoto`); falta contrastar filtros con la ficha. |
+| EDU-0004 | ILA-0014 | ESP-0014 | Actualizar la información de las ventas de motos | CU-VEN-08 (⚠️ inferido) | ✅ | — | README: CU-VEN-08 (correspondencia inferida). |
+| EDU-0004 | ILA-0015 | ESP-0015 | Eliminar registros de ventas de motos | — | ⬜ | M |  |
+| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ⬜ | M |  |
+| EDU-0004 | ILA-0017 | ESP-0017 | Asociar la venta de moto con el cliente correspondiente | CU-VEN-10 | ✅ | — |  |
+| EDU-0021 | ILA-0083 | ESP-0083 | Registro de Proformas | CU-VEN-01 | ✅ | — |  |
+| EDU-0021 | ILA-0084 | ESP-0084 | Consulta de Proformas Registradas | CU-VEN-02 | ✅ | — |  |
+| EDU-0021 | ILA-0085 | ESP-0085 | Actualización de la Información de las Proformas | CU-VEN-03 | ✅ | — |  |
+| EDU-0021 | ILA-0086 | ESP-0086 | Eliminación de Proformas Registradas | CU-VEN-04 | ✅ | — |  |
+
+## MOD-05 — Clientes
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0020 | ILA-0079 | ESP-0079 | Registro de Clientes | CU-CLI-01..05 | ✅ | — |  |
+| EDU-0020 | ILA-0080 | ESP-0080 | Consulta de Información de Clientes | CU-CLI-01..05 | ✅ | — |  |
+| EDU-0020 | ILA-0081 | ESP-0081 | Actualización de Datos de Clientes | CU-CLI-01..05 | ✅ | — |  |
+| EDU-0020 | ILA-0082 | ESP-0082 | Eliminación de Registros de Clientes | CU-CLI-01..05 | ✅ | — |  |
+
+## MOD-06 — Proveedores
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0006 | ILA-0023 | ESP-0023 | Registrar Proveedor | — | ⬜ | M |  |
+| EDU-0006 | ILA-0024 | ESP-0024 | Consultar Proveedor | — | ⬜ | S |  |
+| EDU-0006 | ILA-0025 | ESP-0025 | Actualizar Proveedor | — | ⬜ | M |  |
+| EDU-0006 | ILA-0026 | ESP-0026 | Eliminar Proveedor | — | ⬜ | M |  |
+
+## MOD-07 — Personal / RR.HH.
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0007 | ILA-0027 | ESP-0027 | Registrar Empleado | — | ⬜ | L |  |
+| EDU-0007 | ILA-0028 | ESP-0028 | Consultar Empleado | — | ⬜ | M |  |
+| EDU-0007 | ILA-0029 | ESP-0029 | Actualizar Empleado | — | ⬜ | M |  |
+| EDU-0007 | ILA-0030 | ESP-0030 | Eliminar Empleado | — | ⬜ | M |  |
+| EDU-0011 | ILA-0044 | ESP-0044 | Registrar sueldo base de empleado | — | ⬜ | L |  |
+| EDU-0011 | ILA-0045 | ESP-0045 | Consultar historial de pagos por empleado y período | — | ⬜ | S |  |
+| EDU-0011 | ILA-0046 | ESP-0046 | Actualizar sueldo de empleado | — | ⬜ | M |  |
+| EDU-0011 | ILA-0047 | ESP-0047 | Eliminar registro de sueldo de empleado | — | ⬜ | M |  |
+| EDU-0011 | ILA-0048 | ESP-0048 | Registrar pago de sueldo | — | ⬜ | L |  |
+
+## MOD-08 — Comprobantes de Pago
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0005 | ILA-0018 | ESP-0018 | Emitir boleta de venta para clientes personas naturales | — | ✅ | — |  |
+| EDU-0005 | ILA-0019 | ESP-0019 | Emitir factura para clientes con personería jurídica | — | ⬜ | L |  |
+| EDU-0005 | ILA-0020 | ESP-0020 | Generar el comprobante al aceptar el presupuesto o realizar la compra | — | ◐ | L | La boleta de una orden se arma desde la proforma aprobada; falta el flujo general de ILA-0020. |
+| EDU-0005 | ILA-0021 | ESP-0021 | Eliminar un comprobante antes de su emisión definitiva | — | ⬜ | L |  |
+| EDU-0005 | ILA-0022 | ESP-0022 | Emitir comprobantes directamente a través de la plataforma de la SUNAT | — | ⬜ | L | Hoy SUNAT está simulada (outbox); integración real fuera de alcance salvo decisión. |
+
+## MOD-09 — Financiero y Reportes
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0003 | ILA-0008 | ESP-0008 | Registrar tipos de transacción del negocio | — | ⬜ | M |  |
+| EDU-0003 | ILA-0009 | ESP-0009 | Consultar los tipos de transacción registrados | — | ⬜ | S |  |
+| EDU-0003 | ILA-0010 | ESP-0010 | Actualización de información de tipos de transacción | — | ⬜ | L |  |
+| EDU-0003 | ILA-0011 | ESP-0011 | Eliminar tipos de transacción | — | ⬜ | L |  |
+| EDU-0010 | ILA-0039 | ESP-0039 | Registro de Gasto Operativo | — | ⬜ | L |  |
+| EDU-0010 | ILA-0040 | ESP-0040 | Consulta de Gastos Operativos | — | ⬜ | M |  |
+| EDU-0010 | ILA-0041 | ESP-0041 | Actualización de Gastos Operativos | — | ⬜ | M |  |
+| EDU-0010 | ILA-0042 | ESP-0042 | Eliminación de Gastos Operativos | — | ⬜ | M |  |
+| EDU-0010 | ILA-0043 | ESP-0043 | Calcular utilidad del período | — | ⬜ | M |  |
+| EDU-0014 | ILA-0056 | ESP-0056 | Registro de Ingreso por Área de Negocio | — | ⬜ | M |  |
+| EDU-0014 | ILA-0057 | ESP-0057 | Eliminar Ingreso Registrado (con Auditoría) | — | ⬜ | M |  |
+| EDU-0014 | ILA-0058 | ESP-0058 | Desglose de Ingresos del Área de Servicio por Mecánico | — | ⬜ | S |  |
+| EDU-0014 | ILA-0059 | ESP-0059 | Consulta de Total de Ingresos por Área y Período | — | ⬜ | M |  |
+| EDU-0015 | ILA-0060 | ESP-0060 | Generación y Visualización de Reporte Financiero por Período | — | ⬜ | M |  |
+| EDU-0015 | ILA-0061 | ESP-0061 | Exportación e Impresión de Reporte Financiero | — | ⬜ | M |  |
+| EDU-0015 | ILA-0062 | ESP-0062 | Exportación e Impresión de Reporte Financiero | — | ⬜ | M | Duplicado de ILA-0061 en el Drive; contar una sola vez. |
+| EDU-0015 | ILA-0063 | ESP-0063 | Eliminación de Reporte Financiero Generado por Error | — | ⬜ | M |  |
+| EDU-0016 | ILA-0064 | ESP-0064 | Visualización de Productos Más Vendidos por Período y Categoría | — | ⬜ | M |  |
+| EDU-0016 | ILA-0065 | ESP-0065 | Visualización de Modelos de Motos con Mayor Salida por Período | — | ⬜ | M |  |
+
+## TRANSVERSAL — Configuración global (sin módulo)
+
+| EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
+|---|---|---|---|---|---|---|---|
+| EDU-0018 | ILA-0071 | ESP-0071 | Registro de Datos Fiscales y Representación Legal | — | ⬜ | M |  |
+| EDU-0018 | ILA-0072 | ESP-0072 | Visualización de Datos Fiscales y Representación Legal | — | ⬜ | S |  |
+| EDU-0018 | ILA-0073 | ESP-0073 | Actualización de Datos Fiscales y Representación Legal | — | ⬜ | M |  |
+| EDU-0018 | ILA-0074 | ESP-0074 | Eliminación de Datos Fiscales o Representación Legal | — | ⬜ | M |  |
+
+## Observaciones para el reparto
+
+- **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
+- **MOD-01:** el inicio de sesión (ILA-0066) está hecho, pero perfiles de permisos (ILA-0031 a ILA-0034) y cuentas de usuario (ILA-0067 a ILA-0070) siguen pendientes; hoy los perfiles y usuarios vienen del script `002_datos_iniciales.sql`.
+- **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
+- **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
+- **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
+- **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
+- **MOD-06, MOD-07 y MOD-09** no tienen nada implementado: son los bloques más grandes y los más fáciles de asignar completos a un integrante (MOD-07 depende de los empleados de ILA-0027; MOD-09 lee datos de ventas, comprobantes y gastos).
+- **Configuración global (EDU-0018, ILA-0071 a ILA-0074):** no tiene módulo en el catálogo `tab_modulo`; hay que decidir dónde vive (MOD-01 o MOD-08, que usa el RUC de la empresa).
