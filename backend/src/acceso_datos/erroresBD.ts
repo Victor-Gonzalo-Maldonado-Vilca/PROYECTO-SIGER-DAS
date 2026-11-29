@@ -36,6 +36,12 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'El comprobante ya está vinculado a otra orden de servicio.',
     'comprobanteId',
   ),
+  // ILA-0083: una sola proforma Pendiente o Aprobada por orden (registros simultáneos).
+  uq_p_activa_por_orden: new ErrorConflicto(
+    'PROFORMA-ACTIVA',
+    'La orden de servicio ya tiene una proforma pendiente o aprobada.',
+    'ordenId',
+  ),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',

@@ -6,6 +6,7 @@ import Conformidades from './paginas/Conformidades';
 import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
+import Proformas from './paginas/Proformas';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
@@ -19,6 +20,7 @@ const PANTALLAS: ReadonlyArray<{
   componente: (props: { usuario: Usuario }) => JSX.Element;
 }> = [
   { clave: 'ventas-moto', titulo: 'Venta de motos', modulo: 'MOD-04', componente: VentasMoto },
+  { clave: 'proformas', titulo: 'Proformas', modulo: 'MOD-04', componente: Proformas },
   { clave: 'ordenes', titulo: 'Órdenes de servicio', modulo: 'MOD-02', componente: OrdenesServicio },
   { clave: 'conformidades', titulo: 'Conformidad de servicio', modulo: 'MOD-02', componente: Conformidades },
   // ILA-0007: solo el Administrador (ACT-0001)

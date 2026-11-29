@@ -1,4 +1,5 @@
 import type { Moto } from './Moto';
+import type { EstadoProforma, PartidaProforma } from './Proforma';
 import type { EstadoVenta, VentaMoto } from './VentaMoto';
 
 /**
@@ -87,4 +88,91 @@ export interface ConsultaVentasMoto {
   listar(filtro?: { texto?: string; soloSinCliente?: boolean }): Promise<FilaVentaMoto[]>;
   /** Paso 6 de CU-VEN-10: busca clientes por DNI, RUC o nombres (TBL-12). */
   buscarClientes(texto: string): Promise<FilaClienteBusqueda[]>;
+}
+
+// ---------------------------------------------------------------- Proformas (EDU-0021)
+
+/** Proforma leída con bloqueo (FOR UPDATE) para editarla o eliminarla. */
+export interface ProformaParaEdicion {
+  id: number;
+  nroProforma: string;
+  estado: EstadoProforma;
+  ordenId: number | null;
+  clienteId: number;
+  version: number;
+  /** Su orden ya tiene comprobante vigente (MSG-16, «Verificar Restricción de Emisión Tributaria SUNAT»). */
+  facturada: boolean;
+}
+
+/** Repuesto o accesorio que se puede presupuestar (SEL-05). */
+export interface ProductoParaProforma {
+  id: number;
+  codigo: string;
+  nombre: string;
+  precioVenta: number;
+}
+
+/** Repositorio transaccional de tab_P / tab_DP. */
+export interface RepositorioProformas {
+  /** Solo productos de categorías Repuestos o Accesorios. */
+  productos(ids: number[]): Promise<ProductoParaProforma[]>;
+  /** Precondición de ILA-0083: N.° de la proforma Pendiente o Aprobada de la orden, o null. */
+  activaDeOrden(ordenId: number): Promise<string | null>;
+  /** INSERT de la cabecera en estado PENDIENTE; la BD genera el N.° PRO-AAAA-XXXX. */
+  registrar(c: { clienteId: number; ordenId: number | null; total: number; usuarioId: number }): Promise<{
+    id: number;
+    nroProforma: string;
+  }>;
+  guardarPartidas(proformaId: number, partidas: PartidaProforma[]): Promise<void>;
+  bloquear(id: number): Promise<ProformaParaEdicion | null>;
+  /** ILA-0085: DELETE + INSERT de tab_DP. */
+  reemplazarPartidas(proformaId: number, partidas: PartidaProforma[]): Promise<void>;
+  /** UPDATE de tab_P (estado y total); devuelve la nueva versión. */
+  actualizar(id: number, d: { estado: EstadoProforma; total: number; usuarioId: number }): Promise<number>;
+  /** ILA-0086: DELETE de tab_P (tab_DP en cascada). */
+  eliminar(id: number): Promise<void>;
+}
+
+/** Fila de TBL-14. */
+export interface FilaProforma {
+  id: number;
+  nroProforma: string;
+  ordenId: number | null;
+  nroOrden: string | null;
+  cliente: string;
+  fecha: Date;
+  total: number;
+  estado: EstadoProforma;
+  facturada: boolean;
+}
+
+/** INT_084_DETALLE / formulario de edición. */
+export interface DetalleProforma extends FilaProforma {
+  version: number;
+  clienteId: number;
+  documentoCliente: string | null;
+  placa: string | null;
+  partidas: PartidaProforma[];
+}
+
+/** SEL-04: orden apta para presupuestar (Recepcionado o En Proceso, sin proforma activa). */
+export interface OrdenPresupuestable {
+  id: number;
+  nroOrden: string;
+  estado: string;
+  cliente: string;
+  placa: string | null;
+}
+
+export interface ClienteParaProforma {
+  id: number;
+  nombre: string;
+  documento: string | null;
+}
+
+export interface ConsultaProformas {
+  listar(filtro: { texto?: string; estado?: EstadoProforma }): Promise<FilaProforma[]>;
+  detalle(id: number): Promise<DetalleProforma | null>;
+  ordenesPresupuestables(): Promise<OrdenPresupuestable[]>;
+  clientes(texto?: string): Promise<ClienteParaProforma[]>;
 }

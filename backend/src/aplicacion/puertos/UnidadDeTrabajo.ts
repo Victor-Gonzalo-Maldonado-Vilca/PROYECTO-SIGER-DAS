@@ -12,7 +12,7 @@ import type {
   RepositorioRepuestosOrden,
 } from '../../dominio/ordenes/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
-import type { RepositorioMotos, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
+import type { RepositorioMotos, RepositorioProformas, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
 
 /**
  * Repositorios que comparten UNA misma transacción.
@@ -22,6 +22,7 @@ export interface RepositoriosTransaccionales {
   motos: RepositorioMotos;
   clientes: RepositorioClientes;
   ventasMoto: RepositorioVentasMoto;
+  proformas: RepositorioProformas;
   ordenes: RepositorioOrdenesServicio;
   historialOrden: RepositorioHistorialOrden;
   repuestosOrden: RepositorioRepuestosOrden;

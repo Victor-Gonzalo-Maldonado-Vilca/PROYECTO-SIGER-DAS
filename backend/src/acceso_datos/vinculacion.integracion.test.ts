@@ -7,6 +7,7 @@ import { TipoTransaccion } from '../dominio/comprobantes/TransaccionFacturable';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { ServicioTributarioSimulado } from '../integraciones/sunat/ServicioTributarioSimulado';
 import { crearFuenteDatos } from './fuenteDatos';
+import { reiniciarCorrelativos } from './utilPruebas';
 import { ConsultaComprobantesTypeORM } from './repositorios/comprobantes';
 import { ConsultaOrdenesTypeORM } from './repositorios/ordenes';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
@@ -51,6 +52,7 @@ async function limpiar() {
     `UPDATE tab_serie_comprobante s SET ultimo_numero = COALESCE(
        (SELECT MAX(numero) FROM tab_comprobante_oficial co WHERE co.tipo_comprobante = s.tipo_comprobante AND co.serie = s.serie), 0)`,
   );
+  await reiniciarCorrelativos(ds);
 }
 
 /** Orden Finalizado con proforma aprobada y conformidad; opcionalmente con servicio y repuesto. */

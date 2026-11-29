@@ -183,3 +183,11 @@ input.cantidad-fila { width: 5rem; }
 table tfoot th { text-align: left; border-top: 2px solid #d9dde3; }
 tr.fila-retirada td { color: var(--sutil); text-decoration: line-through; }
 tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
+
+/* EDU-0021 Proformas */
+.filtros { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.filtros input { min-width: 14rem; }
+.acciones-fila { white-space: nowrap; }
+.estado.PENDIENTE { background: #fff4e0; color: #8a5a00; }
+.estado.APROBADA { background: var(--exito-fondo); color: var(--exito-texto); }
+.estado.RECHAZADA { background: var(--error-fondo); color: var(--error-texto); }

@@ -6,6 +6,7 @@ import { TipoTransaccion } from '../dominio/comprobantes/TransaccionFacturable';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { ServicioTributarioSimulado } from '../integraciones/sunat/ServicioTributarioSimulado';
 import { crearFuenteDatos } from './fuenteDatos';
+import { reiniciarCorrelativos } from './utilPruebas';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
@@ -89,6 +90,7 @@ async function limpiar() {
     `UPDATE tab_serie_comprobante s SET ultimo_numero = COALESCE(
        (SELECT MAX(numero) FROM tab_comprobante_oficial co WHERE co.tipo_comprobante = s.tipo_comprobante AND co.serie = s.serie), 0)`,
   );
+  await reiniciarCorrelativos(ds);
 }
 
 const ultimoNumero = async () =>

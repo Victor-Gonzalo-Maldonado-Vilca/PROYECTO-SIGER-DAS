@@ -5,6 +5,7 @@ import { RegistrarConformidadServicio } from '../aplicacion/ordenes/RegistrarCon
 import { ErrorConflicto } from '../dominio/compartido/errores';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
+import { reiniciarCorrelativos } from './utilPruebas';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
@@ -51,6 +52,7 @@ async function limpiar() {
   await ds.query(`DELETE FROM tab_p WHERE orden_id IN (${ordenes})`);
   await ds.query(`DELETE FROM tab_os WHERE id IN (${ordenes})`);
   await ds.query(`DELETE FROM tab_moto WHERE numero_motor LIKE 'IT-CS-%'`);
+  await reiniciarCorrelativos(ds);
 }
 
 const estadoDe = async (ordenId: number) =>

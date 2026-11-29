@@ -23,6 +23,8 @@ import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto'
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
 import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaMoto';
+import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
+import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { autenticar, requiereModulo } from './middlewares';
@@ -37,6 +39,8 @@ export interface CasosDeUso {
   listarVentasMoto: ListarVentasMoto;
   asociarCliente: AsociarClienteVentaMoto;
   editarVentaMoto: EditarVentaMoto;
+  gestionarProformas: GestionarProformas;
+  consultarProformas: ConsultarProformas;
   registrarOrden: RegistrarOrdenServicio;
   actualizarOrden: ActualizarOrdenServicio;
   imputarRepuestos: ImputarRepuestosOrden;
@@ -129,6 +133,70 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       const resultado = await casos.registrarVentaMoto.ejecutar(req.body ?? {}, req.usuario);
       res.status(201).json(resultado);
     }),
+  );
+
+  // ---------------- MOD-04 Proformas (EDU-0021, ILA-0083 a ILA-0086) ----------------
+  const comercial = [conSesion, requiereModulo(Modulos.VENTAS)];
+
+  // ILA-0084: TBL-14 con INP-25 (?q=) y SEL-09 (?estado=)
+  r.get(
+    '/proformas',
+    ...comercial,
+    async(async (req, res) => res.json(await casos.consultarProformas.listar(req.usuario, req.query.q, req.query.estado))),
+  );
+
+  // ILA-0083: SEL-04 órdenes presupuestables, clientes, SEL-05 repuestos
+  r.get(
+    '/proformas/ordenes',
+    ...comercial,
+    async(async (req, res) => res.json(await casos.consultarProformas.ordenesPresupuestables(req.usuario))),
+  );
+  r.get(
+    '/proformas/clientes',
+    ...comercial,
+    async(async (req, res) => res.json(await casos.consultarProformas.clientes(req.usuario, req.query.q))),
+  );
+  r.get(
+    '/proformas/repuestos',
+    ...comercial,
+    async(async (req, res) => res.json(await casos.consultarProformas.catalogoRepuestos(req.usuario))),
+  );
+  r.get(
+    '/proformas/ordenes/:id/repuestos',
+    ...comercial,
+    async(async (req, res) =>
+      res.json(await casos.consultarProformas.repuestosDeOrden(req.usuario, Number(req.params.id))),
+    ),
+  );
+
+  // ILA-0084: BTN-05 Ver detalle
+  r.get(
+    '/proformas/:id',
+    ...comercial,
+    async(async (req, res) => res.json(await casos.consultarProformas.detalle(req.usuario, Number(req.params.id)))),
+  );
+
+  // ILA-0083: BTN-01 Guardar
+  r.post(
+    '/proformas',
+    ...comercial,
+    async(async (req, res) => res.status(201).json(await casos.gestionarProformas.registrar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0085: BTN-01 Guardar (edición)
+  r.put(
+    '/proformas/:id',
+    ...comercial,
+    async(async (req, res) =>
+      res.json(await casos.gestionarProformas.actualizar(Number(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0086: BTN-04 Eliminar (tras la confirmación LBL-04; solo Gerente)
+  r.delete(
+    '/proformas/:id',
+    ...comercial,
+    async(async (req, res) => res.json(await casos.gestionarProformas.eliminar(Number(req.params.id), req.usuario))),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------

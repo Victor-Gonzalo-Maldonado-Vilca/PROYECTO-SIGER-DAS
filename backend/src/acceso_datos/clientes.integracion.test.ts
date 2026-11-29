@@ -7,6 +7,7 @@ import { RegistrarCliente } from '../aplicacion/clientes/RegistrarCliente';
 import { RegistrarOrdenServicio } from '../aplicacion/ordenes/RegistrarOrdenServicio';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
+import { reiniciarCorrelativos } from './utilPruebas';
 import { ConsultaClientesTypeORM } from './repositorios/clientes';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
@@ -29,6 +30,7 @@ async function limpiar() {
   await ds.query(`DELETE FROM tab_os WHERE cliente_id IN (${ids})`);
   await ds.query(`DELETE FROM tab_moto WHERE placa LIKE 'ITC%'`);
   await ds.query(`DELETE FROM tab_cliente WHERE numero_documento LIKE '990%'`);
+  await reiniciarCorrelativos(ds);
 }
 
 beforeAll(async () => {
