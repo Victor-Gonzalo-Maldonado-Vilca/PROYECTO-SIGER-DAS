@@ -32,9 +32,9 @@ Rama: `chore/organizacion-equipo` · Entrega: `ask-on-risk` · Runner: `vitest` 
 | T5 | S7, S9 | inline | hecho (sin enlaces rotos; 5 intentos contrastado con `MAX_INTENTOS`) | b28c4ba |
 | T6 | S8 | inline | hecho (7 skills; registro regenerado; `settings.local.json` sigue ignorado) | a01eaee |
 | T7 | S2 | inline (depende de T1 para repartir pendientes) | hecho (23+17+21=61 ILA recalculadas desde `estado.md`; sin enlaces rotos) | 261c325 |
-| T8 | S9 | inline: piloto en código nuevo/tocado, no reescritura | en curso | — |
+| T8 | S9 | inline: piloto en código nuevo/tocado, no reescritura | hecho (181 pruebas, typecheck, builds; verificador independiente y recheck; pantalla sin probar en navegador) | 6ee184e |
 | T9 | S12 | inline | hecho (175 pruebas, typecheck y build; mismo bundle; `npm install` falla con EBADDEVENGINES) | 9064263 |
-| T10 | S13 | inline (tras T8) | pendiente | — |
+| T10 | S13 | inline (tras T8) | hecho (ramas locales desde el cierre de esta rama) | sin commit propio |
 
 Orden sugerido: T2 → T1 → T3 → T4 → T6 → T5 → T7 → T8. Forecast: ~1.5k líneas de docs (pasivo), <30 líneas de config.
 
@@ -61,3 +61,5 @@ Orden sugerido: T2 → T1 → T3 → T4 → T6 → T5 → T7 → T8. Forecast: ~
 - **L19 (2026-11-29, usuario, verbatim):** "no le pongas nombres, solo ve creando ramas con integrante-1... . Y termina con T8."
 - **L20 (2026-11-29, usuario, verbatim):** "ESPERA no usemos npm tienes que usar pnpm esto es muy fundamental hasta definelo en el proyecto se me olvido"
 - **L21 (T9, 9064263):** migrado con `pnpm import`; instalación npm de T8 descartada antes de commitear. Node >= 22 (lo exige pnpm 11). `@types/express-serve-static-core` declarado por la resolución estricta. ADR 0005. Risk: item 5 (dependencias).
+- **L22 (T8, 6ee184e):** Zod en `GET /conformidades/ordenes/:id` (RED 5/6 antes de implementar; ids inválidos dan MSG-05), TanStack Query en `Conformidades.tsx`, Zustand para la sesión. El verificador halló 3 bloqueantes (corepack rechazaba el rango de `devEngines`; cambiar de orden al guardar; guardado en cola sin conexión), corregidos y rechequeados. Risk: items 5 y 2. Pendiente: probar la pantalla y el login/logout en el navegador; `pnpm install` en una máquina limpia sin pnpm previo.
+- **L23 (T10):** ramas locales `integrante-1..3` desde el último commit de `chore/organizacion-equipo` (no desde `main`, que aún no tiene la organización). Sin push ni PR.
