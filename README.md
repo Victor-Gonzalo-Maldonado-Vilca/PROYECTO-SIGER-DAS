@@ -4,15 +4,43 @@ Sistema para **Moto Repuestos Rider Soluciones E.I.R.L.**, del curso Diseño y A
 
 ## Inicio rápido
 
-Necesitas Node.js 22.13 o superior, pnpm 11.1.1 y Docker.
+Necesitas Node.js 22.13 o superior, Docker y pnpm 11.1.1 (`corepack enable pnpm`). No uses `npm`.
 
-```bash
-docker compose up -d                                          # PostgreSQL 15
-cd backend && cp .env.example .env && pnpm install && pnpm dev   # API en :3000/api
-cd frontend && pnpm install && pnpm dev                     # en otra terminal, :5173
+### 1. Archivos `.env` (no se suben a git)
+
+| Archivo | Para qué | ¿Obligatorio? |
+|---|---|---|
+| `backend/.env` | Conexión a la base y clave JWT; cópialo de `backend/.env.example` | Sí |
+| `.env` (raíz) | Puerto de PostgreSQL en tu máquina, para Docker | Solo si el 5432 está ocupado |
+
+Si el puerto 5432 está ocupado, el `.env` de la raíz lleva una línea y `DB_PORT` de `backend/.env` debe tener el mismo número:
+
+```
+SIGER_DB_PORT=5433
 ```
 
-Puerto ocupado, datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/ejecucion.md).
+### 2. Levantar el sistema
+
+```bash
+docker compose up -d            # PostgreSQL 15
+
+cd backend                      # terminal 1
+cp .env.example .env            # solo la primera vez
+pnpm install
+pnpm dev                        # API en http://localhost:3000/api
+
+cd frontend                     # terminal 2, desde la raíz
+pnpm install
+pnpm dev                        # http://localhost:5173
+```
+
+Usuarios de prueba (solo desarrollo): `gerente`, `vendedor` y `mecanico`, con la contraseña indicada en [002_datos_iniciales.sql](db/init/002_datos_iniciales.sql).
+
+Datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/ejecucion.md).
+
+## Trabajo en equipo
+
+Cada integrante trabaja en su rama `integrante-1`, `integrante-2` o `integrante-3`, trae `main` cada día y entrega por Pull Request. Detalle en [ACUERDOS.md](ACUERDOS.md).
 
 ## Documentación
 
