@@ -10,7 +10,7 @@ Trabajamos tres integrantes en paralelo. **Entrega completa: 2026-12-10.**
 | Integrante 2 | `integrante-2` |
 | Integrante 3 | `integrante-3` |
 
-Cada rama nace de `main`. Nadie hace commits directos en `main`.
+Las tres parten del mismo commit con la organización base; se integran a `main`. Nadie hace commits directos en `main`.
 
 ## Reparto propuesto
 

@@ -2,8 +2,8 @@
 
 ## Requisitos
 
-- Node.js 22 o superior
-- pnpm 11 (`corepack enable pnpm`). No uses `npm`: los paquetes lo rechazan.
+- Node.js 22.13 o superior
+- pnpm 11.1.1 exacto; `corepack enable pnpm` toma esa versión sola. No uses `npm`: los paquetes lo rechazan.
 - Docker Desktop, para correr PostgreSQL 15
 
 ## Puesta en marcha

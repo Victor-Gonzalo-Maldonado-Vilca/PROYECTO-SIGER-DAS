@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, sesionGuardada } from './api/cliente';
+import { useSesion } from './estado/sesion';
 import Clientes from './paginas/Clientes';
 import Comprobantes from './paginas/Comprobantes';
 import Conformidades from './paginas/Conformidades';
@@ -31,7 +33,10 @@ const PANTALLAS: ReadonlyArray<{
 ];
 
 export default function App() {
-  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const usuario = useSesion((s) => s.usuario);
+  const iniciar = useSesion((s) => s.iniciar);
+  const cerrar = useSesion((s) => s.cerrar);
+  const consultas = useQueryClient();
   const [cargando, setCargando] = useState(true);
   const [pantalla, setPantalla] = useState<string | null>(null);
 
@@ -43,19 +48,19 @@ export default function App() {
     }
     api
       .get<Usuario>('/auth/yo')
-      .then((r) => setUsuario(r.data))
+      .then((r) => iniciar(r.data))
       .catch(() => sesionGuardada.borrar())
       .finally(() => setCargando(false));
-  }, []);
+  }, [iniciar]);
 
   const cerrarSesion = () => {
-    sesionGuardada.borrar();
-    setUsuario(null);
+    cerrar();
+    consultas.clear();
     setPantalla(null);
   };
 
   if (cargando) return <p className="centrado">Cargando…</p>;
-  if (!usuario) return <Login alIngresar={setUsuario} />;
+  if (!usuario) return <Login alIngresar={iniciar} />;
 
   const permitidas = PANTALLAS.filter((p) => usuario.modulos.includes(p.modulo) && (!p.rol || p.rol === usuario.rol));
   const actual = permitidas.find((p) => p.clave === pantalla) ?? permitidas[0];
