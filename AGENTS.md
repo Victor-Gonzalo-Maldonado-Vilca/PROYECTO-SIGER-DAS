@@ -114,6 +114,20 @@ Aún no están instalados. Se adoptan solo en código nuevo o tocado, sin reescr
 | TanStack Query | Estado del servidor en el frontend |
 | Zustand | Solo sesión y estado global de interfaz |
 
+## Skills del proyecto
+
+Carga la que corresponda antes de escribir.
+
+| Si vas a tocar… | Skill |
+|---|---|
+| Pantallas y componentes | [react](.claude/skills/react/SKILL.md) |
+| Rutas y middlewares | [express](.claude/skills/express/SKILL.md) |
+| Repositorios, SQL y `db/init` | [typeorm-postgres](.claude/skills/typeorm-postgres/SKILL.md) |
+| Pruebas | [vitest](.claude/skills/vitest/SKILL.md) |
+| Validación de entrada | [zod](.claude/skills/zod/SKILL.md) |
+| Datos del servidor en el frontend | [tanstack-query](.claude/skills/tanstack-query/SKILL.md) |
+| Estado global | [zustand](.claude/skills/zustand/SKILL.md) |
+
 ## Agregar un caso de uso
 
 1. **Dominio:** entidad, reglas e interfaz del repositorio en `dominio/<modulo>/`.
