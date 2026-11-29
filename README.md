@@ -23,3 +23,4 @@ Puerto ocupado, datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/e
 | Avance por caso de uso | [Docs/avance.md](Docs/avance.md) |
 | Requisitos | [Docs/requisitos/](Docs/requisitos/README.md) |
 | Convenciones de código y flujo de trabajo | [AGENTS.md](AGENTS.md) |
+| Diseño de la interfaz | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |

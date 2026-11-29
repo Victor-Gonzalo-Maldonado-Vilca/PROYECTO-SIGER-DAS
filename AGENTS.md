@@ -1,6 +1,6 @@
 # AGENTS.md — Guía para escribir código en SIGER
 
-Reglas para personas y agentes de IA. Contexto del proyecto: [README](README.md) · [Docs](Docs/README.md).
+Reglas para personas y agentes de IA. Contexto del proyecto: [README](README.md) · [Docs](Docs/README.md). Antes de tocar la interfaz: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ## Reglas generales
 
