@@ -28,7 +28,7 @@ Rama: `chore/organizacion-equipo` · Entrega: `ask-on-risk` · Runner: `vitest` 
 | T4 | S6 | inline | hecho (tokens y clases contrastados con `estilos.css`; sin `style=` ni manejo de Escape en `.tsx`) | 5d25f2c |
 | T5 | S7, S9 | inline | hecho (sin enlaces rotos; 5 intentos contrastado con `MAX_INTENTOS`) | b28c4ba |
 | T6 | S8 | inline | hecho (7 skills; registro regenerado; `settings.local.json` sigue ignorado) | a01eaee |
-| T7 | S2 | inline (depende de T1 para repartir pendientes) | pendiente | — |
+| T7 | S2 | inline (depende de T1 para repartir pendientes) | hecho (23+17+21=61 ILA recalculadas desde `estado.md`; sin enlaces rotos) | 261c325 |
 | T8 | S9 | inline: piloto en código nuevo/tocado, no reescritura | pendiente | — |
 
 Orden sugerido: T2 → T1 → T3 → T4 → T6 → T5 → T7 → T8. Forecast: ~1.5k líneas de docs (pasivo), <30 líneas de config.
@@ -51,3 +51,5 @@ Orden sugerido: T2 → T1 → T3 → T4 → T6 → T5 → T7 → T8. Forecast: ~
 - **L14 (T6, a01eaee):** skills `react`, `express`, `typeorm-postgres`, `vitest`, `zod`, `tanstack-query`, `zustand` en `.claude/skills/`, listadas en `AGENTS.md`. `.gitignore` pasa a `.claude/*` + `!.claude/skills/`; el refresco del registro agregó `.atl/` al `.gitignore` (los dos archivos de `.atl/` ya versionados siguen versionados y contienen rutas absolutas del usuario). Supuesto para T5: los esquemas Zod del backend van en `comunicacion/http/esquemas/` (dominio y aplicación no importan Zod). Llegan a `main` solo con el merge. Risk: none (instrucciones y reglas de ignore). Próximo: T5 (ADR).
 - **L15 (2026-11-29, usuario, verbatim):** "si"
 - **L16 (T5, b28c4ba):** `Docs/adr/` con índice, plantilla y ADR 0001 (N-Capas + Clean), 0002 (Unidad de Trabajo), 0003 (SUNAT simulada + outbox), 0004 (adopción gradual; esquemas Zod en `comunicacion/http/esquemas/`, no objetado). Risk: none (docs). Próximo: T7 (ACUERDOS.md), bloqueado por la decisión del módulo de EDU-0018 (ILA-0071..0074).
+- **L17 (2026-11-29, usuario, verbatim):** "si sigue con T7 y pon lo en el MOD-08"
+- **L18 (T7, 261c325):** EDU-0018 asignada a MOD-08 en `Docs/requisitos/`. `ACUERDOS.md`: ramas `integrante-1..3` (aún no creadas), reparto propuesto sin confirmar, rangos de scripts `db/init`, reglas de merge y definición de terminado. Riesgo de plazo: 61 ILA por terminar en 11 días. Risk: none (docs). Próximo: T8 (piloto de Zod/TanStack Query/Zustand).
