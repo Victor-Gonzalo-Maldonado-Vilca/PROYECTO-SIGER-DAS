@@ -12,9 +12,9 @@ Trabajamos tres integrantes en paralelo. **Entrega completa: 2026-12-10.**
 
 Las tres parten del mismo commit con la organización base; se integran a `main`. Nadie hace commits directos en `main`.
 
-## Reparto propuesto
+## Reparto aprobado
 
-Está pendiente de confirmar entre los tres. El detalle de cada ILA y su estado está en [estado.md](Docs/requisitos/estado.md).
+Aprobado por el equipo el 2026-11-29. El detalle de cada ILA y su estado está en [estado.md](Docs/requisitos/estado.md).
 
 | Integrante | Módulos | ILA por terminar | Peso |
 |---|---|---|---|
