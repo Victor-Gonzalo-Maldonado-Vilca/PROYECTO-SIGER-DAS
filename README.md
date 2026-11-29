@@ -20,6 +20,7 @@ Puerto ocupado, datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/e
 |---|---|
 | Índice general | [Docs/](Docs/README.md) |
 | Arquitectura | [Docs/arquitectura.md](Docs/arquitectura.md) |
+| Decisiones (ADR) | [Docs/adr/](Docs/adr/README.md) |
 | Avance por caso de uso | [Docs/avance.md](Docs/avance.md) |
 | Requisitos | [Docs/requisitos/](Docs/requisitos/README.md) |
 | Convenciones de código y flujo de trabajo | [AGENTS.md](AGENTS.md) |
