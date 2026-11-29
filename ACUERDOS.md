@@ -12,9 +12,9 @@ Trabajamos tres integrantes en paralelo. **Entrega completa: 2026-12-10.**
 
 Las tres parten del mismo commit con la organización base; se integran a `main`. Nadie hace commits directos en `main`.
 
-## Reparto propuesto
+## Reparto aprobado
 
-Está pendiente de confirmar entre los tres. El detalle de cada ILA y su estado está en [estado.md](Docs/requisitos/estado.md).
+Aprobado por el equipo el 2026-11-29. El detalle de cada ILA y su estado está en [estado.md](Docs/requisitos/estado.md).
 
 | Integrante | Módulos | ILA por terminar | Peso |
 |---|---|---|---|
@@ -41,8 +41,9 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 1. Trae `main` a tu rama al menos una vez al día.
 2. Abre un Pull Request por caso de uso o grupo pequeño, no uno al final.
 3. Antes de pedir revisión: `pnpm test` y `pnpm typecheck` en `backend/`, `pnpm build` en `frontend/`.
-4. Otro integrante revisa y aprueba.
-5. Al integrar, avisa si hay un script nuevo en `db/init/` para que los demás lo apliquen.
+4. El CI de GitHub (`.github/workflows/ci.yml`) debe quedar en verde.
+5. Otro integrante revisa y aprueba.
+6. Al integrar, avisa si hay un script nuevo en `db/init/` para que los demás lo apliquen.
 
 ## Para no chocar
 
