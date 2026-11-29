@@ -8,6 +8,7 @@ import type { ConsultarOrdenes } from '../../aplicacion/ordenes/ConsultarOrdenes
 import type { RegistrarOrdenServicio } from '../../aplicacion/ordenes/RegistrarOrdenServicio';
 import type { ActualizarOrdenServicio } from '../../aplicacion/ordenes/ActualizarOrdenServicio';
 import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepuestosOrden';
+import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
@@ -38,6 +39,7 @@ export interface CasosDeUso {
   registrarOrden: RegistrarOrdenServicio;
   actualizarOrden: ActualizarOrdenServicio;
   imputarRepuestos: ImputarRepuestosOrden;
+  modificarRepuestos: ModificarRepuestosOrden;
   consultarOrdenes: ConsultarOrdenes;
   registrarConformidad: RegistrarConformidadServicio;
   consultarConformidades: ConsultarConformidades;
@@ -286,6 +288,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ...taller,
     async(async (req, res) =>
       res.status(201).json(await casos.imputarRepuestos.ejecutar(Number(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0006 / CU-TAL-06: Guardar cambios (ajusta o retira repuestos y concilia el stock)
+  r.put(
+    '/ordenes/:id/repuestos',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.modificarRepuestos.ejecutar(Number(req.params.id), req.body ?? {}, req.usuario)),
     ),
   );
 

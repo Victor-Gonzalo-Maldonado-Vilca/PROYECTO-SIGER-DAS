@@ -181,3 +181,5 @@ label.casilla.separada { margin-bottom: 0.9rem; }
 tr.fila-error td { background: var(--error-fondo); }
 input.cantidad-fila { width: 5rem; }
 table tfoot th { text-align: left; border-top: 2px solid #d9dde3; }
+tr.fila-retirada td { color: var(--sutil); text-decoration: line-through; }
+tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }

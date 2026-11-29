@@ -286,6 +286,30 @@ export class RepositorioRepuestosOrdenTypeORM implements RepositorioRepuestosOrd
     );
     return { cantidadTotal: Number(f.cantidad), precioUnitario: Number(f.precio_unitario) };
   }
+
+  async bloquearDetalle(ordenId: number) {
+    const filas: Fila[] = await this.em.query(
+      `SELECT producto_id, cantidad, precio_unitario FROM tab_dor WHERE orden_id = $1 ORDER BY producto_id FOR UPDATE`,
+      [ordenId],
+    );
+    return filas.map((f) => ({
+      productoId: Number(f.producto_id),
+      cantidad: Number(f.cantidad),
+      precioUnitario: Number(f.precio_unitario),
+    }));
+  }
+
+  async actualizarCantidad(ordenId: number, productoId: number, cantidad: number) {
+    await this.em.query(`UPDATE tab_dor SET cantidad = $3 WHERE orden_id = $1 AND producto_id = $2`, [
+      ordenId,
+      productoId,
+      cantidad,
+    ]);
+  }
+
+  async eliminar(ordenId: number, productoId: number) {
+    await this.em.query(`DELETE FROM tab_dor WHERE orden_id = $1 AND producto_id = $2`, [ordenId, productoId]);
+  }
 }
 
 export class RepositorioConformidadesTypeORM implements RepositorioConformidades {

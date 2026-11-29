@@ -3,10 +3,11 @@ import { ErrorAutorizacion } from '../../dominio/compartido/errores';
 import type { NuevoMovimiento, RepositorioInventario } from '../../dominio/inventario/repositorios';
 import { EstadoOrden } from '../../dominio/ordenes/OrdenServicio';
 import type { RepositorioOrdenesServicio, RepositorioRepuestosOrden } from '../../dominio/ordenes/repositorios';
-import { validarItemsImputacion } from '../../dominio/ordenes/RepuestosOrden';
+import { validarCambiosRepuestos, validarItemsImputacion } from '../../dominio/ordenes/RepuestosOrden';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { ImputarRepuestosOrden } from './ImputarRepuestosOrden';
+import { ModificarRepuestosOrden } from './ModificarRepuestosOrden';
 
 /** Base falsa: los cambios solo se confirman si el caso de uso termina sin error (ROLLBACK). */
 class BaseFalsa {
@@ -47,6 +48,13 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
         else tx.detalle.push({ productoId: d.productoId, cantidad: d.cantidad, precioUnitario: d.precioUnitario });
         const fila = tx.detalle.find((x) => x.productoId === d.productoId)!;
         return { cantidadTotal: fila.cantidad, precioUnitario: fila.precioUnitario };
+      },
+      bloquearDetalle: async () => tx.detalle.map((d) => ({ ...d })),
+      actualizarCantidad: async (_o, productoId, cantidad) => {
+        tx.detalle.find((x) => x.productoId === productoId)!.cantidad = cantidad;
+      },
+      eliminar: async (_o, productoId) => {
+        tx.detalle = tx.detalle.filter((x) => x.productoId !== productoId);
       },
     };
     const resultado = await trabajo({
@@ -183,6 +191,120 @@ describe('ImputarRepuestosOrden (ILA-0005 / CU-TAL-05 + CU-TAL-09)', () => {
     ).rejects.toBeInstanceOf(ErrorAutorizacion);
     await expect(
       caso.ejecutar(1, { items: [{ productoId: 10, cantidad: 1 }] }, usuario(Rol.MECANICO, [Modulos.INVENTARIO])),
+    ).rejects.toBeInstanceOf(ErrorAutorizacion);
+  });
+});
+
+describe('validarCambiosRepuestos (CU-TAL-06 pasos 3 y 4)', () => {
+  it('acepta 0 para retirar el repuesto', () => {
+    expect(validarCambiosRepuestos([{ productoId: 1, cantidadPrevia: 2, cantidad: '0' }])).toEqual([
+      { productoId: 1, cantidadPrevia: 2, cantidad: 0 },
+    ]);
+  });
+
+  it('rechaza cantidades negativas o decimales (MSG-163) y la falta de cantidad previa', () => {
+    expect(() => validarCambiosRepuestos([{ productoId: 1, cantidadPrevia: 2, cantidad: -1 }])).toThrow(
+      expect.objectContaining({ codigo: 'MSG-163' }),
+    );
+    expect(() => validarCambiosRepuestos([{ productoId: 1, cantidadPrevia: 2, cantidad: 1.5 }])).toThrow(
+      expect.objectContaining({ codigo: 'MSG-163' }),
+    );
+    expect(() => validarCambiosRepuestos([{ productoId: 1, cantidad: 1 }])).toThrow(
+      expect.objectContaining({ codigo: 'VAL-VERSION' }),
+    );
+  });
+
+  it('exige al menos un cambio', () => {
+    expect(() => validarCambiosRepuestos([])).toThrow(/No hay cambios/);
+  });
+});
+
+describe('ModificarRepuestosOrden (ILA-0006 / CU-TAL-06)', () => {
+  let bd: BaseFalsa;
+  let caso: ModificarRepuestosOrden;
+
+  beforeEach(() => {
+    bd = new BaseFalsa();
+    // La orden ya tiene 2 bujías (stock 5 -> 3) y 1 aceite (stock 3 -> 2)
+    bd.detalle = [
+      { productoId: 10, cantidad: 2, precioUnitario: 18.5 },
+      { productoId: 20, cantidad: 1, precioUnitario: 52 },
+    ];
+    bd.productos[0].stockActual = 3;
+    bd.productos[1].stockActual = 2;
+    caso = new ModificarRepuestosOrden(new UnidadDeTrabajoFalsa(bd));
+  });
+
+  it('incremento: descuenta solo la diferencia con CU-TAL-09 (ΔStock > 0)', async () => {
+    const r = await caso.ejecutar(1, { cambios: [{ productoId: 10, cantidadPrevia: 2, cantidad: 3 }] }, usuario(Rol.MECANICO));
+
+    expect(r.cambios[0]).toMatchObject({ delta: 1, stockActual: 2, retirado: false });
+    expect(bd.productos[0].stockActual).toBe(2);
+    expect(bd.movimientos).toEqual([expect.objectContaining({ tipo: 'SALIDA', cantidad: 1, ordenId: 1 })]);
+    expect(bd.detalle[0].cantidad).toBe(3);
+    expect(r.total).toBe(107.5); // 3 × 18.50 + 1 × 52
+  });
+
+  it('reducción: devuelve la diferencia al almacén con una entrada en el kardex (RN-TAL-12)', async () => {
+    const r = await caso.ejecutar(1, { cambios: [{ productoId: 10, cantidadPrevia: 2, cantidad: 1 }] }, usuario(Rol.GERENTE));
+
+    expect(r.cambios[0]).toMatchObject({ delta: -1, stockActual: 4 });
+    expect(bd.movimientos).toEqual([expect.objectContaining({ tipo: 'ENTRADA', cantidad: 1, ordenId: 1 })]);
+    expect(bd.detalle[0].cantidad).toBe(1);
+  });
+
+  it('retirar (cantidad 0): devuelve todo y borra el renglón de tab_DOR', async () => {
+    const r = await caso.ejecutar(1, { cambios: [{ productoId: 20, cantidadPrevia: 1, cantidad: 0 }] }, usuario(Rol.MECANICO));
+
+    expect(r.cambios[0]).toMatchObject({ retirado: true, delta: -1 });
+    expect(bd.productos[1].stockActual).toBe(3);
+    expect(bd.detalle.map((d) => d.productoId)).toEqual([10]);
+    expect(r.total).toBe(37);
+  });
+
+  it('si un incremento no tiene stock no aplica ningún cambio (flujo 6.a)', async () => {
+    await expect(
+      caso.ejecutar(
+        1,
+        {
+          cambios: [
+            { productoId: 10, cantidadPrevia: 2, cantidad: 0 },
+            { productoId: 20, cantidadPrevia: 1, cantidad: 4 },
+          ],
+        },
+        usuario(Rol.MECANICO),
+      ),
+    ).rejects.toMatchObject({ codigo: 'STOCK-INSUFICIENTE', campo: 'producto-20' });
+
+    expect(bd.productos.map((p) => p.stockActual)).toEqual([3, 2]);
+    expect(bd.detalle.map((d) => d.cantidad)).toEqual([2, 1]);
+    expect(bd.movimientos).toHaveLength(0);
+  });
+
+  it('pide recargar si otro usuario cambió la cantidad mientras tanto', async () => {
+    await expect(
+      caso.ejecutar(1, { cambios: [{ productoId: 10, cantidadPrevia: 5, cantidad: 1 }] }, usuario(Rol.MECANICO)),
+    ).rejects.toMatchObject({ codigo: 'REPUESTOS-MODIFICADOS' });
+    expect(bd.productos[0].stockActual).toBe(3);
+  });
+
+  it('flujo 2.a: orden entregada o cancelada', async () => {
+    bd.orden.estado = EstadoOrden.ENTREGADO;
+    await expect(
+      caso.ejecutar(1, { cambios: [{ productoId: 10, cantidadPrevia: 2, cantidad: 1 }] }, usuario(Rol.GERENTE)),
+    ).rejects.toThrow('No se pueden modificar repuestos de una orden ya entregada/cancelada.');
+  });
+
+  it('flujo 2.b: orden sin repuestos registrados', async () => {
+    bd.detalle = [];
+    await expect(
+      caso.ejecutar(1, { cambios: [{ productoId: 10, cantidadPrevia: 2, cantidad: 1 }] }, usuario(Rol.GERENTE)),
+    ).rejects.toMatchObject({ codigo: 'ORDEN-SIN-REPUESTOS' });
+  });
+
+  it('el vendedor no puede modificar repuestos', async () => {
+    await expect(
+      caso.ejecutar(1, { cambios: [{ productoId: 10, cantidadPrevia: 2, cantidad: 1 }] }, usuario(Rol.VENDEDOR)),
     ).rejects.toBeInstanceOf(ErrorAutorizacion);
   });
 });

@@ -61,5 +61,61 @@ export function validarItemsImputacion(entrada: unknown): ItemImputacion[] {
   });
 }
 
+/**
+ * CU-TAL-06 — Cambio de un renglón de tab_DOR (TBL-02 de INT-006).
+ * cantidad = 0 equivale a retirar el repuesto (BTN-12).
+ * cantidadPrevia es la que el actor vio al cargar la grilla: si en la BD ya es
+ * otra, otro usuario la cambió y la diferencia ΔStock no sería la esperada.
+ */
+export interface CambioRepuesto {
+  productoId: number;
+  cantidadPrevia: number;
+  cantidad: number;
+}
+
+const enteroNoNegativo = (v: unknown) => {
+  const t = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim() : '';
+  return /^\d{1,6}$/.test(t) ? Number(t) : null;
+};
+
+/** Pasos 3 y 4 de CU-TAL-06: solo se envían las filas que cambiaron. */
+export function validarCambiosRepuestos(entrada: unknown): CambioRepuesto[] {
+  if (!Array.isArray(entrada) || entrada.length === 0) {
+    throw new ErrorDominio('VAL-REPUESTOS', 'No hay cambios en los repuestos de la orden.', 'cambios');
+  }
+  if (entrada.length > MAX_ITEMS_POR_IMPUTACION) {
+    throw new ErrorDominio(
+      'VAL-REPUESTOS',
+      `Se pueden modificar como máximo ${MAX_ITEMS_POR_IMPUTACION} repuestos a la vez.`,
+      'cambios',
+    );
+  }
+  const vistos = new Set<number>();
+  return entrada.map((bruto) => {
+    const c = (bruto ?? {}) as Record<string, unknown>;
+    const productoId = Number(c.productoId);
+    if (!Number.isInteger(productoId) || productoId <= 0) {
+      throw new ErrorDominio('VAL-REPUESTOS', 'Repuesto no válido.', 'cambios');
+    }
+    if (vistos.has(productoId)) {
+      throw new ErrorDominio('REPUESTO-DUPLICADO', 'El repuesto aparece dos veces en los cambios.', `producto-${productoId}`);
+    }
+    vistos.add(productoId);
+    const cantidad = enteroNoNegativo(c.cantidad);
+    if (cantidad === null) {
+      throw new ErrorDominio(
+        'MSG-163',
+        'La cantidad debe ser un número entero mayor o igual a cero (0 retira el repuesto).',
+        `producto-${productoId}`,
+      );
+    }
+    const cantidadPrevia = enteroNoNegativo(c.cantidadPrevia);
+    if (cantidadPrevia === null || cantidadPrevia === 0) {
+      throw new ErrorDominio('VAL-VERSION', 'Falta la cantidad previa del repuesto. Recargue la orden.', `producto-${productoId}`);
+    }
+    return { productoId, cantidadPrevia, cantidad };
+  });
+}
+
 /** Redondeo a céntimos para los importes (precio × cantidad). */
 export const aCentimos = (monto: number) => Math.round(monto * 100) / 100;

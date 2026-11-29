@@ -60,6 +60,12 @@ export interface RepositorioRepuestosOrden {
     precioUnitario: number;
     usuarioId: number;
   }): Promise<{ cantidadTotal: number; precioUnitario: number }>;
+  /** CU-TAL-06 paso 2: renglones de la orden con bloqueo (FOR UPDATE). */
+  bloquearDetalle(ordenId: number): Promise<Array<{ productoId: number; cantidad: number; precioUnitario: number }>>;
+  /** CU-TAL-06 paso 8: UPDATE de la cantidad del renglón. */
+  actualizarCantidad(ordenId: number, productoId: number, cantidad: number): Promise<void>;
+  /** CU-TAL-06 paso 8: DELETE del renglón (repuesto retirado). */
+  eliminar(ordenId: number, productoId: number): Promise<void>;
 }
 
 export interface NuevaConformidad {

@@ -3,7 +3,9 @@ import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { ESTADO_ORDEN } from './EditarOrden';
 
 /**
- * INT-005 — Imputar repuestos a la orden (ILA-0005, EDU-0002, CU-TAL-05 + CU-TAL-09).
+ * INT-005 — Imputar repuestos a la orden (ILA-0005, EDU-0002, CU-TAL-05 + CU-TAL-09)
+ * e INT-006 — Modificar repuestos asignados (ILA-0006, CU-TAL-06): BTN-08 Modificar,
+ * INP-09 nueva cantidad, BTN-12 Retirar (cantidad 0), Guardar cambios, BTN-02 Cancelar.
  * LBL-03 estado · SEL-05 repuesto · INP-09 cantidad · BTN-11 Agregar repuesto
  * · TBL-02 grilla temporal · BTN-13 Guardar repuestos · BTN-14 Cancelar
  * · LBL-01 confirmación · LBL-04 avisos (orden cerrada, stock insuficiente).
@@ -62,8 +64,11 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
   const [cantidad, setCantidad] = useState('1');
   const [grilla, setGrilla] = useState<FilaGrilla[]>([]);
   const [error, setError] = useState<ErrorApi | null>(null);
-  const [exito, setExito] = useState<ResultadoImputacion | null>(null);
+  // LBL-01 confirmación (y avisos MSG-170) de la imputación o de la modificación
+  const [exito, setExito] = useState<{ mensaje: string; alertas: ResultadoImputacion['alertas'] } | null>(null);
   const [guardando, setGuardando] = useState(false);
+  // CU-TAL-06 / INT-006: cantidades en edición de los repuestos ya asignados (null = sin editar)
+  const [edicion, setEdicion] = useState<Record<number, string> | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -152,7 +157,7 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
       const r = await api.post<ResultadoImputacion>(`/ordenes/${ordenId}/repuestos`, {
         items: grilla.map((f) => ({ productoId: f.producto.id, cantidad: Number(f.cantidad) })),
       });
-      setExito(r.data);
+      setExito({ mensaje: `${r.data.mensaje} · Total imputado: ${soles(r.data.total)}`, alertas: r.data.alertas });
       setGrilla([]);
       await cargar();
     } catch (err) {
@@ -166,7 +171,61 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
   /** BTN-14 Cancelar (flujo 8.a): descarta la grilla sin tocar el inventario. */
   const cancelar = () => {
     setGrilla([]);
-    alCerrar(exito ? `${exito.mensaje} · Total: ${soles(exito.total)}` : undefined);
+    alCerrar(exito?.mensaje);
+  };
+
+  // ---------------------------------------------------------------- CU-TAL-06
+
+  /** BTN-08: carga los repuestos asignados en modo edición (INT-006). */
+  const modificar = () => {
+    if (!datos) return;
+    setError(null);
+    setExito(null);
+    setEdicion(Object.fromEntries(datos.items.map((i) => [i.productoId, String(i.cantidad)])));
+  };
+
+  /** ΔStock = nueva − previa (null si la cantidad escrita no es válida). */
+  const deltaDe = (i: RepuestoAsignado): number | null => {
+    const v = edicion?.[i.productoId]?.trim() ?? '';
+    return /^\d+$/.test(v) ? Number(v) - i.cantidad : null;
+  };
+
+  /** Guardar cambios (pasos 4 a 9): solo se envían las filas que cambiaron. */
+  const guardarCambios = async () => {
+    if (!datos || !edicion) return;
+    setError(null);
+    setExito(null);
+    const invalida = datos.items.find((i) => deltaDe(i) === null);
+    if (invalida) {
+      return setError({
+        codigo: 'MSG-163',
+        mensaje: `La cantidad de ${invalida.nombre} debe ser un número entero mayor o igual a cero (0 lo retira).`,
+        campo: `producto-${invalida.productoId}`,
+      });
+    }
+    const cambios = datos.items
+      .filter((i) => deltaDe(i) !== 0)
+      .map((i) => ({ productoId: i.productoId, cantidadPrevia: i.cantidad, cantidad: Number(edicion[i.productoId]) }));
+    if (cambios.length === 0) return setError({ mensaje: 'No hay cambios en los repuestos de la orden.' });
+
+    setGuardando(true);
+    try {
+      const r = await api.put<ResultadoImputacion>(`/ordenes/${ordenId}/repuestos`, { cambios });
+      setExito({ mensaje: `${r.data.mensaje} · Total de repuestos: ${soles(r.data.total)}`, alertas: r.data.alertas });
+      setEdicion(null);
+      await cargar();
+    } catch (err) {
+      setError(leerErrorApi(err));
+      void cargar();
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  /** BTN-02 Cancelar (flujo 4.a): descarta los cambios sin tocar tab_DOR ni el stock. */
+  const cancelarEdicion = () => {
+    setEdicion(null);
+    setError(null);
   };
 
   if (!datos) {
@@ -197,9 +256,7 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
 
       {exito && (
         <>
-          <p className="mensaje exito">
-            {exito.mensaje} · Total imputado: <strong>{soles(exito.total)}</strong>
-          </p>
+          <p className="mensaje exito">{exito.mensaje}</p>
           {exito.alertas.map((a) => (
             <p key={a.mensaje} className="mensaje alerta">
               <strong>{a.codigo}: </strong>
@@ -309,25 +366,28 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
         </>
       )}
 
-      {error && (
-        <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
-          {error.mensaje}
-        </p>
-      )}
+      {error && !edicion && <MensajeError error={error} />}
 
       <div className="acciones">
         <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
           {grilla.length > 0 ? 'Cancelar' : 'Volver'}
         </button>
         {datos.admiteRepuestos && (
-          <button type="button" onClick={() => void guardar()} disabled={guardando || grilla.length === 0}>
+          <button type="button" onClick={() => void guardar()} disabled={guardando || grilla.length === 0 || edicion !== null}>
             {guardando ? 'Guardando…' : 'Guardar repuestos'}
           </button>
         )}
       </div>
 
-      <h4 className="subtitulo">Repuestos asignados a la orden</h4>
+      <div className="encabezado">
+        <h4 className="subtitulo">Repuestos asignados a la orden</h4>
+        {/* CU-TAL-06: BTN-08 cargar el detalle en modo edición (solo órdenes editables con repuestos) */}
+        {datos.admiteRepuestos && datos.items.length > 0 && !edicion && (
+          <button type="button" className="secundario" onClick={modificar} disabled={guardando}>
+            Modificar repuestos
+          </button>
+        )}
+      </div>
       <div className="tabla-scroll">
         <table>
           <thead>
@@ -337,7 +397,8 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
               <th>Cantidad</th>
               <th>Costo unitario</th>
               <th>Subtotal</th>
-              <th>Registrado</th>
+              {edicion ? <th>Stock</th> : <th>Registrado</th>}
+              {edicion && <th></th>}
             </tr>
           </thead>
           <tbody>
@@ -348,30 +409,107 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
                 </td>
               </tr>
             ) : (
-              datos.items.map((i) => (
-                <tr key={i.productoId}>
-                  <td>{i.codigo}</td>
-                  <td className="ajustar">{i.nombre}</td>
-                  <td>{i.cantidad}</td>
-                  <td>{soles(i.precioUnitario)}</td>
-                  <td>{soles(i.subtotal)}</td>
-                  <td className="sutil">
-                    {new Date(i.fechaRegistro).toLocaleString('es-PE')} · {i.usuario}
-                  </td>
-                </tr>
-              ))
+              datos.items.map((i) => {
+                const delta = edicion ? deltaDe(i) : 0;
+                const nueva = edicion && delta !== null ? i.cantidad + delta : i.cantidad;
+                const retirado = edicion !== null && nueva === 0;
+                return (
+                  <tr
+                    key={i.productoId}
+                    className={filaConError === i.productoId ? 'fila-error' : retirado ? 'fila-retirada' : ''}
+                  >
+                    <td>{i.codigo}</td>
+                    <td className="ajustar">{i.nombre}</td>
+                    <td>
+                      {edicion ? (
+                        // INP-09
+                        <input
+                          className="cantidad-fila"
+                          inputMode="numeric"
+                          aria-label={`Nueva cantidad de ${i.nombre}`}
+                          value={edicion[i.productoId] ?? ''}
+                          onChange={(e) => setEdicion({ ...edicion, [i.productoId]: e.target.value })}
+                        />
+                      ) : (
+                        i.cantidad
+                      )}
+                    </td>
+                    <td>{soles(i.precioUnitario)}</td>
+                    <td>{delta === null ? '—' : soles(nueva * i.precioUnitario)}</td>
+                    {edicion ? (
+                      <td className="sutil">
+                        {delta === null || delta === 0
+                          ? 'Sin cambio'
+                          : delta > 0
+                            ? `Se descuenta${delta === 1 ? ' 1 unidad' : `n ${delta} unidades`} del almacén`
+                            : `${retirado ? 'Se retira: ' : ''}${retirado ? 'v' : 'V'}uelve${delta === -1 ? ' 1 unidad' : `n ${-delta} unidades`} al almacén`}
+                      </td>
+                    ) : (
+                      <td className="sutil">
+                        {new Date(i.fechaRegistro).toLocaleString('es-PE')} · {i.usuario}
+                      </td>
+                    )}
+                    {edicion && (
+                      <td>
+                        {/* BTN-12 Eliminar ítem (cantidad 0) */}
+                        <button
+                          type="button"
+                          className="secundario"
+                          onClick={() =>
+                            setEdicion({ ...edicion, [i.productoId]: retirado ? String(i.cantidad) : '0' })
+                          }
+                        >
+                          {retirado ? 'Deshacer' : 'Retirar'}
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })
             )}
           </tbody>
           {datos.items.length > 0 && (
             <tfoot>
               <tr>
                 <th colSpan={4}>Total de repuestos</th>
-                <th colSpan={2}>{soles(datos.total)}</th>
+                <th colSpan={edicion ? 3 : 2}>
+                  {soles(
+                    edicion
+                      ? datos.items.reduce((s, i) => {
+                          const d = deltaDe(i);
+                          return s + (d === null ? i.cantidad : i.cantidad + d) * i.precioUnitario;
+                        }, 0)
+                      : datos.total,
+                  )}
+                </th>
               </tr>
             </tfoot>
           )}
         </table>
       </div>
+
+      {edicion && (
+        <>
+          {error && <MensajeError error={error} />}
+          <div className="acciones">
+            <button type="button" className="secundario" onClick={cancelarEdicion} disabled={guardando}>
+              Cancelar
+            </button>
+            <button type="button" onClick={() => void guardarCambios()} disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar cambios'}
+            </button>
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function MensajeError({ error }: { error: ErrorApi }) {
+  return (
+    <p className="mensaje error">
+      {error.codigo && <strong>{error.codigo}: </strong>}
+      {error.mensaje}
+    </p>
   );
 }

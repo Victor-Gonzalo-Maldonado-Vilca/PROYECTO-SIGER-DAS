@@ -5,6 +5,7 @@ import { GestionarCategorias } from '../aplicacion/inventario/GestionarCategoria
 import { RegistrarMovimientos } from '../aplicacion/inventario/RegistrarMovimientos';
 import { ConsultarOrdenes } from '../aplicacion/ordenes/ConsultarOrdenes';
 import { ImputarRepuestosOrden } from '../aplicacion/ordenes/ImputarRepuestosOrden';
+import { ModificarRepuestosOrden } from '../aplicacion/ordenes/ModificarRepuestosOrden';
 import { RegistrarOrdenServicio } from '../aplicacion/ordenes/RegistrarOrdenServicio';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
@@ -206,5 +207,90 @@ describe('ILA-0005 contra db_siger', () => {
       imputar.ejecutar(ordenId, { items: [{ productoId: bujia, cantidad: 1 }] }, gerente),
     ).rejects.toMatchObject({ codigo: 'ORDEN-NO-ADMITE-REPUESTOS' });
     expect(await stockDe(bujia)).toBe(5);
+  });
+});
+
+describe('ILA-0006 / CU-TAL-06 contra db_siger', () => {
+  const modificar = () => new ModificarRepuestosOrden(uow);
+
+  /** Orden con 3 bujías (stock 5 -> 2) y 1 aceite (stock 2 -> 1). */
+  async function ordenConRepuestos(placa: string): Promise<number> {
+    const ordenId = await crearOrden(placa);
+    await imputar.ejecutar(ordenId, { items: [{ productoId: bujia, cantidad: 3 }, { productoId: aceite, cantidad: 1 }] }, gerente);
+    return ordenId;
+  }
+
+  const movimientosDeOrden = (ordenId: number) =>
+    ds.query(
+      `SELECT producto_id, tipo, cantidad, stock_resultante FROM tab_movimiento_producto
+        WHERE orden_id = $1 ORDER BY id`,
+      [ordenId],
+    );
+
+  it('reduce, retira e incrementa en una transacción, conciliando stock, kardex y tab_DOR', async () => {
+    const ordenId = await ordenConRepuestos('IT07-RP');
+    const r = await modificar().ejecutar(
+      ordenId,
+      {
+        cambios: [
+          { productoId: bujia, cantidadPrevia: 3, cantidad: 1 }, // devuelve 2
+          { productoId: aceite, cantidadPrevia: 1, cantidad: 2 }, // descuenta 1
+        ],
+      },
+      gerente,
+    );
+
+    expect(r).toMatchObject({ codigo: 'LBL-01', total: 122.5 }); // 1 × 18.50 + 2 × 52
+    expect(await stockDe(bujia)).toBe(4);
+    expect(await stockDe(aceite)).toBe(0);
+    expect(await ds.query(`SELECT producto_id, cantidad FROM tab_dor WHERE orden_id = $1 ORDER BY producto_id`, [ordenId])).toEqual([
+      { producto_id: bujia, cantidad: 1 },
+      { producto_id: aceite, cantidad: 2 },
+    ]);
+    expect((await movimientosDeOrden(ordenId)).slice(2)).toEqual([
+      { producto_id: bujia, tipo: 'ENTRADA', cantidad: 2, stock_resultante: 4 },
+      { producto_id: aceite, tipo: 'SALIDA', cantidad: 1, stock_resultante: 0 },
+    ]);
+
+    // Retirar la bujía (cantidad 0) borra su renglón y devuelve la unidad
+    await modificar().ejecutar(ordenId, { cambios: [{ productoId: bujia, cantidadPrevia: 1, cantidad: 0 }] }, gerente);
+    expect(await stockDe(bujia)).toBe(5);
+    expect(await ds.query(`SELECT producto_id FROM tab_dor WHERE orden_id = $1`, [ordenId])).toEqual([{ producto_id: aceite }]);
+  });
+
+  it('si un incremento no tiene stock, revierte también las devoluciones del mismo guardado', async () => {
+    const ordenId = await ordenConRepuestos('IT08-RP');
+    await expect(
+      modificar().ejecutar(
+        ordenId,
+        {
+          cambios: [
+            { productoId: bujia, cantidadPrevia: 3, cantidad: 0 },
+            { productoId: aceite, cantidadPrevia: 1, cantidad: 5 },
+          ],
+        },
+        gerente,
+      ),
+    ).rejects.toMatchObject({ codigo: 'STOCK-INSUFICIENTE' });
+
+    expect(await stockDe(bujia)).toBe(2);
+    expect(await stockDe(aceite)).toBe(1);
+    expect(await movimientosDeOrden(ordenId)).toHaveLength(2); // solo las salidas de la imputación
+    expect(await ds.query(`SELECT cantidad FROM tab_dor WHERE orden_id = $1 ORDER BY producto_id`, [ordenId])).toEqual([
+      { cantidad: 3 },
+      { cantidad: 1 },
+    ]);
+  });
+
+  it('pide recargar si la cantidad ya cambió y rechaza órdenes sin repuestos', async () => {
+    const ordenId = await ordenConRepuestos('IT09-RP');
+    await expect(
+      modificar().ejecutar(ordenId, { cambios: [{ productoId: bujia, cantidadPrevia: 2, cantidad: 1 }] }, gerente),
+    ).rejects.toMatchObject({ codigo: 'REPUESTOS-MODIFICADOS' });
+
+    const vacia = await crearOrden('IT10-RP');
+    await expect(
+      modificar().ejecutar(vacia, { cambios: [{ productoId: bujia, cantidadPrevia: 1, cantidad: 2 }] }, gerente),
+    ).rejects.toMatchObject({ codigo: 'ORDEN-SIN-REPUESTOS' });
   });
 });

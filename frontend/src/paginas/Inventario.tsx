@@ -1002,7 +1002,9 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                         <td>{m.stockResultante}</td>
                         <td className="ajustar">
                           {m.ordenServicio
-                            ? `Orden de servicio ${m.ordenServicio}`
+                            ? m.tipo === "ENTRADA"
+                              ? `Devolución de la orden ${m.ordenServicio}`
+                              : `Orden de servicio ${m.ordenServicio}`
                             : m.destino
                               ? `${m.destinoTipo === "MECANICO" ? "Mecánico" : "Cliente"}: ${m.destino}`
                               : (m.observacion ?? "—")}

@@ -37,6 +37,39 @@ export interface ResultadoDescuento {
  * Flujo 2.a (bloqueo ocupado): PostgreSQL espera a que la otra transacción termine;
  * no hace falta reintentar.
  */
+/**
+ * CU-TAL-06 paso 7 / RN-TAL-12 — Restituir al almacén unidades retiradas de una
+ * orden: UPDATE del stock y ENTRADA en el kardex vinculada a la orden, dentro de
+ * la transacción del caso de uso que la invoca. También pasa por GestorInventario
+ * (Vista Lógica §8.3).
+ */
+export async function restituirStock(inventario: RepositorioInventario, s: SolicitudDescuento): Promise<ResultadoDescuento> {
+  const producto = await inventario.bloquearProducto(s.productoId);
+  if (!producto) {
+    throw new ErrorDominio('VAL-REPUESTOS', 'El repuesto seleccionado no existe.', `producto-${s.productoId}`);
+  }
+  const stock = producto.stockActual + s.cantidad;
+  await inventario.fijarStock(producto.id, stock);
+  await inventario.registrarMovimiento({
+    productoId: producto.id,
+    tipo: 'ENTRADA',
+    cantidad: s.cantidad,
+    stockResultante: stock,
+    ordenId: s.orden.id,
+    observacion: `Devolución de la orden ${s.orden.nroOrden}`,
+    usuarioId: s.usuarioId,
+  });
+  return {
+    productoId: producto.id,
+    codigo: producto.codigo,
+    nombre: producto.nombre,
+    precioVenta: producto.precioVenta,
+    stockActual: stock,
+    semaforo: calcularSemaforo(stock, producto.umbral),
+    umbral: producto.umbral,
+  };
+}
+
 export async function descontarStock(inventario: RepositorioInventario, s: SolicitudDescuento): Promise<ResultadoDescuento> {
   const producto = await inventario.bloquearProducto(s.productoId);
   if (!producto) {
