@@ -1,4 +1,5 @@
 import type { EstadoOrden, OrdenParaConformidad } from './OrdenServicio';
+import type { OrdenParaVinculacion } from './VinculacionComprobante';
 
 /** Ítem de la proforma (servicio o insumo) que se resume en TBL-07. */
 export interface ItemServicio {
@@ -31,6 +32,13 @@ export interface RepositorioOrdenesServicio {
   bloquearParaEdicion(ordenId: number): Promise<OrdenParaEdicion | null>;
   /** CU-TAL-03 paso 8: UPDATE de los datos de la orden; incrementa la versión. */
   actualizarDatos(ordenId: number, d: { tipoServicio: string; descripcion: string; estado: EstadoOrden }): Promise<number>;
+  /** ILA-0007: orden con bloqueo FOR UPDATE y el conteo de sus servicios y repuestos. */
+  bloquearParaVinculacion(ordenId: number): Promise<OrdenParaVinculacion | null>;
+  /**
+   * ILA-0007 pasos 10 y 11: guarda la FK al comprobante y pasa la orden a
+   * ENTREGADO (la trazabilidad se registra aparte con RepositorioHistorialOrden).
+   */
+  vincularComprobante(ordenId: number, comprobanteId: number, usuarioId: number): Promise<void>;
   /** RN-TAL-02: ¿la moto tiene una orden Recepcionado o En Proceso? Devuelve su N.° o null. */
   ordenActivaDeMoto(motoId: number): Promise<string | null>;
   /** ILA-0001 paso 7: INSERT con estado RECEPCIONADO; la BD genera el N.° ORD-AAAA-XXXX. */
@@ -158,8 +166,31 @@ export interface OpcionRepuesto {
   precioVenta: number;
 }
 
+/** SEL-04 de INT-007: orden Finalizado sin comprobante vinculado. */
+export interface OrdenPorVincular {
+  id: number;
+  nroOrden: string;
+  cliente: string;
+  placa: string | null;
+  /** false = «Pendiente de Facturación» (aún no hay comprobante emitido). */
+  comprobanteEmitido: boolean;
+}
+
+/** INT-007: TBL-05 cliente, TBL-06 vehículo, TBL-07 servicios y TBL-02 repuestos. */
+export interface DetalleVinculacion {
+  orden: { id: number; nroOrden: string; estado: EstadoOrden; comprobanteId: number | null; fechaVinculacion: Date | null };
+  cliente: { nombre: string; tipoDocumento: string | null; numeroDocumento: string | null; telefono: string | null };
+  vehiculo: { placa: string | null; modelo: string | null; color: string | null };
+  servicios: Array<{ descripcion: string; cantidad: number; subtotal: number }>;
+  repuestos: FilaRepuestoOrden[];
+}
+
 export interface ConsultaOrdenes {
   listar(filtro?: { texto?: string }): Promise<FilaOrden[]>;
+  /** ILA-0007 SEL-04. */
+  porVincular(): Promise<OrdenPorVincular[]>;
+  /** ILA-0007 paso 2. null si la orden no existe. */
+  detalleVinculacion(ordenId: number): Promise<DetalleVinculacion | null>;
   /** ILA-0005: repuestos ya asignados a la orden (tab_DOR). */
   repuestos(ordenId: number): Promise<FilaRepuestoOrden[]>;
   /** SEL-05: repuestos y accesorios buscados por nombre, código o código de barras. */

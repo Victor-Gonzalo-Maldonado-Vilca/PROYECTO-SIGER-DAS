@@ -12,7 +12,7 @@ describe('CU-TAL-03: máquina de estados de la orden (RN-TAL-05 / RN-TAL-06)', (
   it.each([
     [E.RECEPCIONADO, E.FINALIZADO],
     [E.EN_PROCESO, E.FINALIZADO], // lo hace la conformidad (ILA-0075)
-    [E.FINALIZADO, E.ENTREGADO], // lo hace el comprobante (ILA-0018)
+    [E.FINALIZADO, E.ENTREGADO], // lo hace la vinculación del comprobante (ILA-0007)
     [E.EN_PROCESO, E.RECEPCIONADO],
     [E.POR_ENTREGAR, E.EN_PROCESO],
     [E.CANCELADO, E.RECEPCIONADO],

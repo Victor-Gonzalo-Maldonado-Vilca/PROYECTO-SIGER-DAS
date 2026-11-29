@@ -16,6 +16,7 @@ import { RegistrarOrdenServicio } from './aplicacion/ordenes/RegistrarOrdenServi
 import { ActualizarOrdenServicio } from './aplicacion/ordenes/ActualizarOrdenServicio';
 import { ImputarRepuestosOrden } from './aplicacion/ordenes/ImputarRepuestosOrden';
 import { ModificarRepuestosOrden } from './aplicacion/ordenes/ModificarRepuestosOrden';
+import { VincularComprobanteOrden } from './aplicacion/ordenes/VincularComprobanteOrden';
 import { ConsultaVentasMotoTypeORM } from './acceso_datos/repositorios/ventas';
 import { RepositorioUsuariosTypeORM } from './acceso_datos/repositorios/usuarios';
 import { UnidadDeTrabajoTypeORM } from './acceso_datos/UnidadDeTrabajoTypeORM';
@@ -70,6 +71,7 @@ async function iniciar() {
       actualizarOrden: new ActualizarOrdenServicio(uow),
       imputarRepuestos: new ImputarRepuestosOrden(uow),
       modificarRepuestos: new ModificarRepuestosOrden(uow),
+      vincularComprobante: new VincularComprobanteOrden(uow, new ConsultaOrdenesTypeORM(ds), new ConsultaComprobantesTypeORM(ds)),
       consultarOrdenes: new ConsultarOrdenes(new ConsultaOrdenesTypeORM(ds)),
       registrarConformidad: new RegistrarConformidadServicio(uow),
       consultarConformidades: new ConsultarConformidades(new ConsultaConformidadesTypeORM(ds)),

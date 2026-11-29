@@ -33,7 +33,7 @@ export interface OrdenParaConformidad {
  *  - EN_PROCESO   -> POR_ENTREGAR trabajo técnico terminado, lista para la conformidad
  * Las demás las producen otros casos de uso (puntos de extensión de CU-TAL-03):
  *  - -> FINALIZADO: la conformidad de servicio (ILA-0075)
- *  - -> ENTREGADO:  el comprobante emitido (ILA-0018)
+ *  - -> ENTREGADO:  la vinculación del comprobante emitido (ILA-0007 / CU-TAL-08)
  * Decisión: CU-TAL-03 permite EN_PROCESO -> FINALIZADO a mano, pero eso impediría
  * registrar la conformidad (ILA-0075 exige EN_PROCESO o POR_ENTREGAR). Pendiente de
  * uniformar en el catálogo.

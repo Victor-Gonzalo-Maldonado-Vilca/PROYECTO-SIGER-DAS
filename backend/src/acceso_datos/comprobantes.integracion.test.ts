@@ -251,13 +251,13 @@ describe('ILA-0018 Emitir boleta (PRO-03 / PRO-04)', () => {
     expect(lote.find((x) => x.comprobanteId === r.comprobanteId)?.estado).toBe('CONFIRMADO');
   });
 
-  it('orden de servicio: la boleta la pasa a ENTREGADO y queda en el historial', async () => {
+  it('orden de servicio: la boleta queda EMITIDA y la orden sigue Finalizado hasta vincularla (ILA-0007)', async () => {
     const ordenId = await crearOrdenFinalizada();
     const r = await emitir.ejecutar({ tipoTransaccion: TipoTransaccion.ORDEN_SERVICIO, transaccionId: ordenId }, usuario);
     expect(r.codigo).toBe('MSG-62');
-    const [os] = await ds.query(`SELECT estado FROM tab_os WHERE id = $1`, [ordenId]);
-    expect(os.estado).toBe('ENTREGADO');
-    const hist = await ds.query(`SELECT estado_anterior, estado_nuevo FROM tab_trazabilidad WHERE orden_id = $1`, [ordenId]);
-    expect(hist).toEqual([{ estado_anterior: 'FINALIZADO', estado_nuevo: 'ENTREGADO' }]);
+    const [os] = await ds.query(`SELECT estado, comprobante_id FROM tab_os WHERE id = $1`, [ordenId]);
+    expect(os).toEqual({ estado: 'FINALIZADO', comprobante_id: null });
+    expect((await comprobanteDe('ORDEN_SERVICIO', ordenId)).estado).toBe('EMITIDO');
+    expect(await ds.query(`SELECT 1 FROM tab_trazabilidad WHERE orden_id = $1`, [ordenId])).toHaveLength(0);
   });
 });

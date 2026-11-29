@@ -124,20 +124,16 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
     };
   }
 
-  async marcarComprobanteEmitido(tipo: TipoTransaccion, id: number, usuarioId: number): Promise<void> {
+  async marcarComprobanteEmitido(tipo: TipoTransaccion, id: number, _usuarioId: number): Promise<void> {
     if (tipo === TipoTransaccion.VENTA_MOTO) {
       await this.em.query(
         `UPDATE tab_venta_moto SET estado = 'COMPROBANTE_EMITIDO', version = version + 1 WHERE id = $1`,
         [id],
       );
-    } else if (tipo === TipoTransaccion.ORDEN_SERVICIO) {
-      const [anterior]: Fila[] = await this.em.query(`SELECT estado FROM tab_os WHERE id = $1 FOR UPDATE`, [id]);
-      await this.em.query(`UPDATE tab_os SET estado = 'ENTREGADO', version = version + 1 WHERE id = $1`, [id]);
-      await this.em.query(
-        `INSERT INTO tab_trazabilidad (orden_id, estado_anterior, estado_nuevo, usuario_id) VALUES ($1, $2, 'ENTREGADO', $3)`,
-        [id, anterior?.estado ?? 'FINALIZADO', usuarioId],
-      );
     }
+    // ORDEN_SERVICIO: la orden NO cambia de estado aquí. Queda Finalizado («Pendiente
+    // de vinculación») hasta que el actor confirme la vinculación en ILA-0007, que la
+    // pasa a Entregado (ILA-0007 v02.00, «Regla de Cierre Comercial»).
   }
 }
 
@@ -203,6 +199,22 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
         WHERE id = $1 AND estado = '${EstadoComprobante.GENERADO}'`,
       [id, estado, codigo.slice(0, 10), descripcion.slice(0, 300)],
     );
+  }
+
+  async vigenteDeTransaccion(tipo: TipoTransaccion, id: number) {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT id, estado, cliente_id, serie, numero FROM tab_comprobante_oficial
+        WHERE tipo_transaccion = $1 AND transaccion_id = $2 AND estado <> 'RECHAZADO'
+          FOR SHARE`,
+      [tipo, id],
+    );
+    if (!f) return null;
+    return {
+      id: num(f.id),
+      estado: f.estado as EstadoComprobante,
+      clienteId: num(f.cliente_id),
+      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+    };
   }
 }
 
@@ -427,5 +439,14 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
       codigoRespuesta: (f.codigo_respuesta_sunat as string | null) ?? null,
       descripcionRespuesta: (f.descripcion_respuesta as string | null) ?? null,
     };
+  }
+
+  async vigenteDeTransaccion(tipo: TipoTransaccion, id: number) {
+    const [f]: Fila[] = await this.ds.query(
+      `SELECT id, estado FROM tab_comprobante_oficial
+        WHERE tipo_transaccion = $1 AND transaccion_id = $2 AND estado <> 'RECHAZADO'`,
+      [tipo, id],
+    );
+    return f ? { id: num(f.id), estado: f.estado as EstadoComprobante } : null;
   }
 }

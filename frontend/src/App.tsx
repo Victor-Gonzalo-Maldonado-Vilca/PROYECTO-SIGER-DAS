@@ -7,17 +7,26 @@ import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
 import VentasMoto from './paginas/VentasMoto';
+import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
 
-/** Pantallas implementadas y el módulo que las habilita (RBAC). */
-const PANTALLAS = [
+/** Pantallas implementadas, el módulo que las habilita (RBAC) y, si aplica, el único rol permitido. */
+const PANTALLAS: ReadonlyArray<{
+  clave: string;
+  titulo: string;
+  modulo: string;
+  rol?: string;
+  componente: (props: { usuario: Usuario }) => JSX.Element;
+}> = [
   { clave: 'ventas-moto', titulo: 'Venta de motos', modulo: 'MOD-04', componente: VentasMoto },
   { clave: 'ordenes', titulo: 'Órdenes de servicio', modulo: 'MOD-02', componente: OrdenesServicio },
   { clave: 'conformidades', titulo: 'Conformidad de servicio', modulo: 'MOD-02', componente: Conformidades },
+  // ILA-0007: solo el Administrador (ACT-0001)
+  { clave: 'vincular', titulo: 'Vincular comprobante', modulo: 'MOD-02', rol: 'GERENTE', componente: VincularComprobante },
   { clave: 'inventario', titulo: 'Inventario', modulo: 'MOD-03', componente: Inventario },
   { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
-] as const;
+];
 
 export default function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -46,7 +55,7 @@ export default function App() {
   if (cargando) return <p className="centrado">Cargando…</p>;
   if (!usuario) return <Login alIngresar={setUsuario} />;
 
-  const permitidas = PANTALLAS.filter((p) => usuario.modulos.includes(p.modulo));
+  const permitidas = PANTALLAS.filter((p) => usuario.modulos.includes(p.modulo) && (!p.rol || p.rol === usuario.rol));
   const actual = permitidas.find((p) => p.clave === pantalla) ?? permitidas[0];
   const Pantalla = actual?.componente;
 

@@ -1,14 +1,17 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import type { EstadoOrden, OrdenParaConformidad } from '../../dominio/ordenes/OrdenServicio';
+import type { OrdenParaVinculacion } from '../../dominio/ordenes/VinculacionComprobante';
 import type {
   ConsultaConformidades,
   ConsultaOrdenes,
   DetalleOrden,
+  DetalleVinculacion,
   FilaConformidad,
   FilaOrden,
   FilaRepuestoOrden,
   OpcionRepuesto,
   OrdenParaEdicion,
+  OrdenPorVincular,
   ItemServicio,
   NuevaConformidad,
   OrdenApta,
@@ -101,6 +104,44 @@ export class RepositorioOrdenesServicioTypeORM implements RepositorioOrdenesServ
     return Number(f.version);
   }
 
+  async bloquearParaVinculacion(ordenId: number): Promise<OrdenParaVinculacion | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT os.id, os.nro_orden, os.estado, os.cliente_id, os.comprobante_id,
+              (SELECT COUNT(*) FROM tab_dp dp
+                 JOIN tab_p p ON p.id = dp.proforma_id
+                WHERE p.orden_id = os.id AND p.estado = 'APROBADA' AND dp.tipo_item = 'SERVICIO') AS servicios,
+              (SELECT COUNT(*) FROM tab_dor d WHERE d.orden_id = os.id) AS repuestos
+         FROM tab_os os
+        WHERE os.id = $1
+          FOR UPDATE OF os`,
+      [ordenId],
+    );
+    if (!f) return null;
+    return {
+      id: Number(f.id),
+      nroOrden: String(f.nro_orden),
+      estado: f.estado as EstadoOrden,
+      clienteId: Number(f.cliente_id),
+      comprobanteId: f.comprobante_id == null ? null : Number(f.comprobante_id),
+      servicios: Number(f.servicios),
+      repuestos: Number(f.repuestos),
+    };
+  }
+
+  async vincularComprobante(ordenId: number, comprobanteId: number, usuarioId: number): Promise<void> {
+    try {
+      await this.em.query(
+        `UPDATE tab_os
+            SET comprobante_id = $2, fecha_vinculacion = NOW(), usuario_vinculacion = $3,
+                estado = 'ENTREGADO', version = version + 1
+          WHERE id = $1`,
+        [ordenId, comprobanteId, usuarioId],
+      );
+    } catch (error) {
+      throw traducirErrorBD(error); // RN-TAL-17: el comprobante ya está vinculado a otra orden
+    }
+  }
+
   async ordenActivaDeMoto(motoId: number): Promise<string | null> {
     const [f]: Fila[] = await this.em.query(
       `SELECT nro_orden FROM tab_os WHERE moto_id = $1 AND estado IN ('RECEPCIONADO', 'EN_PROCESO') LIMIT 1`,
@@ -156,6 +197,74 @@ export class ConsultaOrdenesTypeORM implements ConsultaOrdenes {
       placa: (f.placa as string | null) ?? null,
       modelo: (f.modelo as string | null) ?? null,
     }));
+  }
+
+  async porVincular(): Promise<OrdenPorVincular[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT os.id, os.nro_orden, c.nombre_razon_social AS cliente, m.placa,
+              EXISTS (SELECT 1 FROM tab_comprobante_oficial co
+                       WHERE co.tipo_transaccion = 'ORDEN_SERVICIO' AND co.transaccion_id = os.id
+                         AND co.estado = 'EMITIDO') AS comprobante_emitido
+         FROM tab_os os
+         JOIN tab_cliente c ON c.id = os.cliente_id
+         JOIN tab_moto m    ON m.id = os.moto_id
+        WHERE os.estado = 'FINALIZADO' AND os.comprobante_id IS NULL
+     ORDER BY os.fecha_recepcion`,
+    );
+    return filas.map((f) => ({
+      id: Number(f.id),
+      nroOrden: String(f.nro_orden),
+      cliente: String(f.cliente),
+      placa: (f.placa as string | null) ?? null,
+      comprobanteEmitido: Boolean(f.comprobante_emitido),
+    }));
+  }
+
+  async detalleVinculacion(ordenId: number): Promise<DetalleVinculacion | null> {
+    const [f]: Fila[] = await this.ds.query(
+      `SELECT os.id, os.nro_orden, os.estado, os.comprobante_id, os.fecha_vinculacion,
+              c.nombre_razon_social, c.tipo_documento, c.numero_documento, c.telefono,
+              m.placa, m.modelo, m.color
+         FROM tab_os os
+         JOIN tab_cliente c ON c.id = os.cliente_id
+         JOIN tab_moto m    ON m.id = os.moto_id
+        WHERE os.id = $1`,
+      [ordenId],
+    );
+    if (!f) return null;
+    const servicios: Fila[] = await this.ds.query(
+      `SELECT dp.descripcion, dp.cantidad, dp.subtotal
+         FROM tab_dp dp JOIN tab_p p ON p.id = dp.proforma_id
+        WHERE p.orden_id = $1 AND p.estado = 'APROBADA' AND dp.tipo_item = 'SERVICIO'
+     ORDER BY dp.id`,
+      [ordenId],
+    );
+    return {
+      orden: {
+        id: Number(f.id),
+        nroOrden: String(f.nro_orden),
+        estado: f.estado as EstadoOrden,
+        comprobanteId: f.comprobante_id == null ? null : Number(f.comprobante_id),
+        fechaVinculacion: (f.fecha_vinculacion as Date | null) ?? null,
+      },
+      cliente: {
+        nombre: String(f.nombre_razon_social),
+        tipoDocumento: (f.tipo_documento as string | null) ?? null,
+        numeroDocumento: (f.numero_documento as string | null) ?? null,
+        telefono: (f.telefono as string | null) ?? null,
+      },
+      vehiculo: {
+        placa: (f.placa as string | null) ?? null,
+        modelo: (f.modelo as string | null) ?? null,
+        color: (f.color as string | null) ?? null,
+      },
+      servicios: servicios.map((s) => ({
+        descripcion: String(s.descripcion),
+        cantidad: Number(s.cantidad),
+        subtotal: Number(s.subtotal),
+      })),
+      repuestos: await this.repuestos(ordenId),
+    };
   }
 
   async repuestos(ordenId: number): Promise<FilaRepuestoOrden[]> {

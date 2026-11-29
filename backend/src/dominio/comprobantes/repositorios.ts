@@ -14,8 +14,8 @@ export interface RepositorioTransaccionesFacturables {
   /** Lee la transacción con bloqueo FOR UPDATE (dentro de la transacción en curso). */
   bloquear(tipo: TipoTransaccion, id: number): Promise<TransaccionFacturable | null>;
   /**
-   * marcarComprobanteEmitido(): VentaMoto -> COMPROBANTE_EMITIDO;
-   * OrdenServicio -> ENTREGADO («Vincular comprobante» del diagrama de estados de la orden).
+   * marcarComprobanteEmitido(): VentaMoto -> COMPROBANTE_EMITIDO.
+   * OrdenServicio no cambia: pasa a ENTREGADO recién al vincular el comprobante (ILA-0007).
    */
   marcarComprobanteEmitido(tipo: TipoTransaccion, id: number, usuarioId: number): Promise<void>;
 }
@@ -41,6 +41,14 @@ export interface RepositorioComprobantes {
   siguienteNumero(tipo: TipoComprobante, serie: string): Promise<number>;
   guardar(c: NuevoComprobante): Promise<{ id: number; fechaEmision: Date }>;
   registrarRespuesta(id: number, estado: EstadoComprobante, codigo: string, descripcion: string): Promise<void>;
+  /**
+   * ILA-0007: comprobante vigente (no RECHAZADO) de la transacción, leído con
+   * FOR SHARE para que no cambie mientras se vincula. null si no tiene.
+   */
+  vigenteDeTransaccion(
+    tipo: TipoTransaccion,
+    id: number,
+  ): Promise<{ id: number; estado: EstadoComprobante; clienteId: number; numeroCompleto: string } | null>;
 }
 
 /** Fila de Tab_comprobante_pendiente tomada por un worker, con lo necesario para enviar. */
@@ -124,4 +132,6 @@ export interface ConsultaComprobantes {
   proximoNumero(tipo: TipoComprobante, serie: string): Promise<number>;
   listar(): Promise<FilaComprobante[]>;
   documento(id: number): Promise<DocumentoComprobante | null>;
+  /** ILA-0007 (BTN-10): comprobante vigente de la transacción, o null. */
+  vigenteDeTransaccion(tipo: TipoTransaccion, id: number): Promise<{ id: number; estado: EstadoComprobante } | null>;
 }

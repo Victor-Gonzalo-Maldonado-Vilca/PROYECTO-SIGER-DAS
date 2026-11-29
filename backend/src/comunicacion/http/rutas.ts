@@ -9,6 +9,7 @@ import type { RegistrarOrdenServicio } from '../../aplicacion/ordenes/RegistrarO
 import type { ActualizarOrdenServicio } from '../../aplicacion/ordenes/ActualizarOrdenServicio';
 import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepuestosOrden';
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
+import type { VincularComprobanteOrden } from '../../aplicacion/ordenes/VincularComprobanteOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
@@ -40,6 +41,7 @@ export interface CasosDeUso {
   actualizarOrden: ActualizarOrdenServicio;
   imputarRepuestos: ImputarRepuestosOrden;
   modificarRepuestos: ModificarRepuestosOrden;
+  vincularComprobante: VincularComprobanteOrden;
   consultarOrdenes: ConsultarOrdenes;
   registrarConformidad: RegistrarConformidadServicio;
   consultarConformidades: ConsultarConformidades;
@@ -266,6 +268,39 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/ordenes/proximo-numero',
     ...taller,
     async(async (req, res) => res.json(await casos.consultarOrdenes.proximoNumero(req.usuario))),
+  );
+
+  // ---------------- ILA-0007 / CU-TAL-08: vincular comprobante (INT-007) ----------------
+  // SEL-04: órdenes Finalizado sin comprobante vinculado
+  r.get(
+    '/ordenes/por-vincular',
+    ...taller,
+    async(async (req, res) => res.json(await casos.vincularComprobante.porVincular(req.usuario))),
+  );
+
+  // Paso 2: TBL-05 / TBL-06 / TBL-07 / TBL-02
+  r.get(
+    '/ordenes/:id/vinculacion',
+    ...taller,
+    async(async (req, res) => res.json(await casos.vincularComprobante.detalle(req.usuario, Number(req.params.id)))),
+  );
+
+  // BTN-10 Vincular comprobante: LBL-05 vista previa del comprobante emitido
+  r.get(
+    '/ordenes/:id/vinculacion/comprobante',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.vincularComprobante.buscarComprobante(req.usuario, Number(req.params.id))),
+    ),
+  );
+
+  // BTN-11 Confirmar vinculación
+  r.post(
+    '/ordenes/:id/vinculacion',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.vincularComprobante.confirmar(req.usuario, Number(req.params.id), req.body ?? {})),
+    ),
   );
 
   // ILA-0005: SEL-05 repuestos y accesorios del almacén (?q=)

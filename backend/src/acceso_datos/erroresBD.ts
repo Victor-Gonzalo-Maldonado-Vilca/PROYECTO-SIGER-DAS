@@ -30,6 +30,12 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'El código de barras/QR ya pertenece a otro producto (RN-INV-06).',
     'codigoBarras',
   ),
+  // ILA-0007 / RN-TAL-17: un comprobante se vincula a una sola orden.
+  uq_os_comprobante: new ErrorConflicto(
+    'COMPROBANTE-YA-VINCULADO',
+    'El comprobante ya está vinculado a otra orden de servicio.',
+    'comprobanteId',
+  ),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',
