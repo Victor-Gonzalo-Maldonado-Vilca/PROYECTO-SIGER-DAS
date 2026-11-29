@@ -39,7 +39,7 @@ El Drive no indica el módulo; se dedujo del nombre de cada educción y del cat�
 1. Revisa en el Drive qué documentos cambiaron (fecha de modificación o versión nueva en la tabla del documento).
 2. Lee `Trazabilidad.docx` por si hay ilaciones nuevas.
 3. Actualiza solo la sección `## <CÓDIGO> — título` afectada en el archivo del módulo, con la última versión, y su fila en `trazabilidad.md`.
-4. Si cambia lo implementado, actualiza `estado.md` y la tabla «Avance por caso de uso» del README raíz.
+4. Si cambia lo implementado, actualiza `estado.md` y la tabla de [avance.md](../avance.md).
 5. Cambia la fecha de extracción de este archivo.
 
 ## No extraído
@@ -49,7 +49,7 @@ Ninguno. Los 193 documentos se leyeron. Excepción de enlace: en `Trazabilidad.d
 ## Inconsistencias encontradas en el Drive
 
 Generales:
-- Ningún documento cita códigos **CU-\***: la correspondencia ILA ↔ CU del README no se puede confirmar con el Drive.
+- Ningún documento cita códigos **CU-\***: la correspondencia ILA ↔ CU de `Docs/avance.md` no se puede confirmar con el Drive.
 - Casi todas las educciones dicen «Código ilación: ILA-DDDD» y casi todas las ilaciones «Código especificación: ESP-DDDD». Los vínculos válidos salen solo de `Trazabilidad.docx`.
 - Las ILA están en estado «Concluido» y las ESP en «Pendiente», con fechas posteriores (junio frente a julio de 2026).
 - Varias educciones se renumeraron en la v02.00 y sus versiones antiguas llevan otro código: EDU-0009 (antes EDU-0008), EDU-0010 (antes EDU-0009), EDU-0012 (antes EDU-0010), EDU-0013 (antes EDU-0011), EDU-0014 (antes EDU-0013), EDU-0015 (contiene versiones de EDU-0014), EDU-0016 (antes EDU-0015), EDU-0017 (antes EDU-0018), EDU-0018 y EDU-0019 (antes EDU-0020 y EDU-0021). Por eso algunas ILA citan una EDU con el código antiguo (p. ej. ILA-0036 a ILA-0038 citan EDU-0009 y ILA-0043 cita EDU-0010).
@@ -71,7 +71,9 @@ Por documento:
 - ILA-0082 admite borrado físico o lógico; ESP-0082 fija el borrado lógico (estado «Inactivo»).
 - ESP-0084 redirige a «INT-083_EDICION» e «INT-083_ELIMINACION» en vez de INT-085 e INT-086. ESP-0085 pasa la orden a «Por Entregar» al aprobar, algo que ILA-0085 no dice.
 
-## Diferencias con el README raíz
+## Diferencias con la tabla de avance
+
+En esta sección, «README» es la tabla que hoy vive en [avance.md](../avance.md).
 
 - Las dudas del README sobre CU-TAL-03 (¿EDU-0001 o EDU-0002?) y CU-TAL-06 ↔ ILA-0006 no se resuelven con el Drive porque no tiene CU. CU-TAL-03 se parece a ILA-0003 (actualizar la orden, EDU-0001); en la matriz figura como parcial.
 - MOD-05: el README habla de 5 CU (CU-CLI-01 a 05) para 4 ilaciones. El Drive confirma 4 ilaciones (ILA-0079 a ILA-0082: registrar, consultar, actualizar, eliminar). El historial del cliente no tiene ilación propia.

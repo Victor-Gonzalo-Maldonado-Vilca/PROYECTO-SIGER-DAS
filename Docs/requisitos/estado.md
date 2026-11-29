@@ -1,6 +1,6 @@
 # Estado de implementación por módulo
 
-> Cruce del snapshot del Drive (2026-11-29) con la tabla «Avance por caso de uso» del [README del repositorio](../../README.md) y con los casos de uso presentes en `backend/src/aplicacion/`. Sirve para repartir el trabajo pendiente entre los 3 integrantes.
+> Cruce del snapshot del Drive (2026-11-29) con la tabla de [avance por caso de uso](../avance.md) (en las notas de abajo, «README») y con los casos de uso presentes en `backend/src/aplicacion/`. Sirve para repartir el trabajo pendiente entre los 3 integrantes.
 
 Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):** S/M/L según el número de validaciones y mensajes de la ESP (S ≤ 6, M 7–10, L ≥ 11). Es una estimación orientativa, no una medida de esfuerzo.
 

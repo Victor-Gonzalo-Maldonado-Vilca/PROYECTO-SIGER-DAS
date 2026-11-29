@@ -24,3 +24,6 @@ Thumbs.db
 
 # Configuracion local de Claude Code
 .claude/
+
+# Indice local de CodeGraph
+.codegraph/
