@@ -11,7 +11,7 @@ Necesitas Node.js 22.13 o superior, Docker y pnpm 11.1.1 (`corepack enable pnpm`
 | Archivo | Para qué | ¿Obligatorio? |
 |---|---|---|
 | `backend/.env` | Conexión a la base y clave JWT; cópialo de `backend/.env.example` | Sí |
-| `.env` (raíz) | Puerto de PostgreSQL en tu máquina, para Docker | Solo si el 5432 está ocupado |
+| `.env` (raíz) | Puerto de PostgreSQL en tu máquina, para Docker; cópialo de `.env.example` | Solo si el 5432 está ocupado |
 
 Si el puerto 5432 está ocupado, el `.env` de la raíz lleva una línea y `DB_PORT` de `backend/.env` debe tener el mismo número:
 
