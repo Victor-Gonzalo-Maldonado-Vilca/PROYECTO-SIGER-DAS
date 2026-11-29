@@ -23,6 +23,7 @@ graph TD
   F --> FP[paginas]
   F --> FC[componentes]
   F --> FA[api]
+  F --> FE[estado]
   B --> COM[comunicacion]
   B --> APP[aplicacion]
   B --> DOM[dominio]
@@ -48,6 +49,7 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 | Composición e inyección de dependencias | `backend/src/main.ts` |
 | Variables de entorno | `backend/src/config.ts`, `backend/.env.example` |
 | Rutas de la API | `backend/src/comunicacion/http/rutas.ts` |
+| Esquemas Zod de entrada | `backend/src/comunicacion/http/esquemas/` |
 | Autenticación, RBAC y errores HTTP | `backend/src/comunicacion/http/middlewares.ts` |
 | Casos de uso | `backend/src/aplicacion/<modulo>/` |
 | Contrato transaccional | `backend/src/aplicacion/puertos/UnidadDeTrabajo.ts` |
@@ -60,6 +62,7 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 | Tablas y datos iniciales | `db/init/*.sql` |
 | Pantallas y menú | `frontend/src/paginas/`, `frontend/src/App.tsx` |
 | Componentes reutilizables | `frontend/src/componentes/` |
+| Estado global (Zustand) | `frontend/src/estado/` |
 | Cliente HTTP y sesión | `frontend/src/api/cliente.ts` |
 | Tipos del frontend | `frontend/src/tipos.ts` |
 | Estilos | `frontend/src/estilos.css` |
@@ -107,7 +110,9 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 
 ### Zod, TanStack Query y Zustand (adopción gradual)
 
-Aún no están instalados. Se adoptan solo en código nuevo o tocado, sin reescritura masiva antes del 10/12.
+Ya están instalados. Se usan solo en código nuevo o tocado, sin reescritura masiva antes del 10/12.
+
+Ejemplos: `comunicacion/http/esquemas/conformidades.ts`, `paginas/Conformidades.tsx` y `estado/sesion.ts`.
 
 | Librería | Uso permitido |
 |---|---|
