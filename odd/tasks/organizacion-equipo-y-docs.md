@@ -25,7 +25,7 @@ Rama: `chore/organizacion-equipo` · Entrega: `ask-on-risk` · Runner: `vitest` 
 | T1 | S1 | delegado (subagente general-purpose: lee el Drive y escribe solo en `Docs/requisitos/`; motivo: muchas lecturas MCP, comprime contexto) | hecho (21 EDU, 86 ILA, 86 ESP verificados por conteo de secciones) | 4e1c682 |
 | T2 | S10 | inline | hecho (`docker compose config` publica 5432 por defecto y 5433 con `SIGER_DB_PORT=5433`) | 81d4360 |
 | T3 | S3, S4, S5 | inline | hecho (31 .md sin enlaces rotos; diagrama contrastado con los imports) | 9f6a75b |
-| T4 | S6 | inline | pendiente | — |
+| T4 | S6 | inline | hecho (tokens y clases contrastados con `estilos.css`; sin `style=` ni manejo de Escape en `.tsx`) | 5d25f2c |
 | T5 | S7, S9 | inline | pendiente | — |
 | T6 | S8 | inline | pendiente | — |
 | T7 | S2 | inline (depende de T1 para repartir pendientes) | pendiente | — |
@@ -45,3 +45,5 @@ Orden sugerido: T2 → T1 → T3 → T4 → T6 → T5 → T7 → T8. Forecast: ~
 - **L8 (2026-11-29, estado al cierre de sesión):** usuario: "guarda en engram lo que si es del proyecto. y tambien actualiza el odd". Hecho: T0, T1, T2. Pendiente: T3 (siguiente), T4, T6, T5, T7, T8. Nada publicado (sin push ni PR); rama `chore/organizacion-equipo`. Decisión abierta antes de T7: a qué módulo pertenece EDU-0018 (ILA-0071..0074). Líneas reales de T1: ~5.8k (el forecast de ~1.5k quedó corto).
 - **L9 (2026-11-29, usuario, verbatim):** "continua con T3, ayudate del Odd y engram"
 - **L10 (T3, 9f6a75b):** `Docs/` (índice, arquitectura, ejecucion, avance), README recortado, `AGENTS.md` (comentarios de una línea, Mermaid, tabla «¿Dónde está…?», prácticas por tecnología) y `CLAUDE.md` con `@AGENTS.md`. La tabla de avance se movió de README a `Docs/avance.md`; referencias de `Docs/requisitos/` ajustadas. CodeGraph inicializado y `.codegraph/` ignorado. Risk: none (docs). Próximo: T4 (DESIGN_SYSTEM.md).
+- **L11 (2026-11-29, usuario, verbatim):** "si continua"
+- **L12 (T4, 5d25f2c):** `DESIGN_SYSTEM.md` en la raíz con tokens, escala de espaciado observada, clases base, reglas y brechas conocidas (foco de textarea, teclado en modales, tonos sin variable). Enlazado desde README, AGENTS y Docs. Risk: none (docs). Próximo: T6 (skills).
