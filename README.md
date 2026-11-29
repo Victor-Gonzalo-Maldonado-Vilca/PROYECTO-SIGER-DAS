@@ -4,12 +4,12 @@ Sistema para **Moto Repuestos Rider Soluciones E.I.R.L.**, del curso Diseño y A
 
 ## Inicio rápido
 
-Necesitas Node.js 20 o superior y Docker.
+Necesitas Node.js 22 o superior, pnpm 11 y Docker.
 
 ```bash
 docker compose up -d                                          # PostgreSQL 15
-cd backend && cp .env.example .env && npm install && npm run dev   # API en :3000/api
-cd frontend && npm install && npm run dev                     # en otra terminal, :5173
+cd backend && cp .env.example .env && pnpm install && pnpm dev   # API en :3000/api
+cd frontend && pnpm install && pnpm dev                     # en otra terminal, :5173
 ```
 
 Puerto ocupado, datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/ejecucion.md).

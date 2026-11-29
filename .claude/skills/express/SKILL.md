@@ -33,7 +33,7 @@ Al crear o modificar rutas, middlewares o respuestas HTTP.
 1. Agrega el caso de uso a `CasosDeUso` en `rutas.ts`.
 2. Declara la ruta; creación responde 201.
 3. Conecta la implementación en `main.ts`.
-4. Ejecuta `npm run typecheck`.
+4. Ejecuta `pnpm typecheck`.
 
 ## Output Contract
 

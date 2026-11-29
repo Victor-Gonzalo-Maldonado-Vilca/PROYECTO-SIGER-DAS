@@ -13,7 +13,7 @@ import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
  * Pruebas de integración contra PostgreSQL REAL (docker compose up -d).
- * Ejecutar con:  npm run test:integracion
+ * Ejecutar con:  pnpm test:integracion
  * Verifican los escenarios de la Tabla 7 del Hito 3 para ILA-0012.
  */
 const PREFIJO = 'IT-';

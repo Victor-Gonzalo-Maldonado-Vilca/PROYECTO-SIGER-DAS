@@ -13,7 +13,7 @@ import { ConsultaOrdenesTypeORM } from './repositorios/ordenes';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * ILA-0007 / CU-TAL-08 contra PostgreSQL REAL (npm run test:integracion):
+ * ILA-0007 / CU-TAL-08 contra PostgreSQL REAL (pnpm test:integracion):
  * orden Finalizado -> boleta (ILA-0018, SUNAT simulada) -> vinculación -> Entregado.
  * Datos de prueba: cliente DNI 99999907, motos «IT-VC-…», producto «ITV-…».
  */

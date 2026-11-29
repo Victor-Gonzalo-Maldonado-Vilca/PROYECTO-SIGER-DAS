@@ -40,7 +40,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 
 1. Trae `main` a tu rama al menos una vez al día.
 2. Abre un Pull Request por caso de uso o grupo pequeño, no uno al final.
-3. Antes de pedir revisión: `npm test` y `npm run typecheck` en `backend/`, `npm run build` en `frontend/`.
+3. Antes de pedir revisión: `pnpm test` y `pnpm typecheck` en `backend/`, `pnpm build` en `frontend/`.
 4. Otro integrante revisa y aprueba.
 5. Al integrar, avisa si hay un script nuevo en `db/init/` para que los demás lo apliquen.
 

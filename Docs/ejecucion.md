@@ -2,7 +2,8 @@
 
 ## Requisitos
 
-- Node.js 20 o superior
+- Node.js 22 o superior
+- pnpm 11 (`corepack enable pnpm`). No uses `npm`: los paquetes lo rechazan.
 - Docker Desktop, para correr PostgreSQL 15
 
 ## Puesta en marcha
@@ -14,13 +15,13 @@ docker compose up -d
 # 2. Backend
 cd backend
 cp .env.example .env        # en Windows PowerShell: copy .env.example .env
-npm install
-npm run dev                 # API en http://localhost:3000/api
+pnpm install
+pnpm dev                 # API en http://localhost:3000/api
 
 # 3. Frontend (en otra terminal)
 cd frontend
-npm install
-npm run dev                 # abrir http://localhost:5173
+pnpm install
+pnpm dev                 # abrir http://localhost:5173
 ```
 
 Si el puerto 5432 está ocupado en tu máquina, crea un `.env` en la raíz con `SIGER_DB_PORT=5433` (o el puerto que quieras) y pon el mismo valor en `DB_PORT` de `backend/.env`. Ambos archivos están en `.gitignore`, así que no afecta a los demás.
@@ -54,13 +55,13 @@ Mientras no se elija un proveedor OSE/PSE, el backend usa `ServicioTributarioSim
 | `RESPUESTA_PERDIDA` | SUNAT la registra, pero la respuesta se pierde. Queda `POR_CONCILIAR` y el job **consulta** antes de reenviar, así que no se duplica. |
 | `RECHAZAR` | Rechazo explícito. La transacción vuelve a quedar disponible. |
 
-> Las pruebas de integración usan la misma base de datos que el backend en desarrollo. Detén el backend (`npm run dev`) antes de ejecutar `npm run test:integracion`, para que su job no tome los pendientes de las pruebas.
+> Las pruebas de integración usan la misma base de datos que el backend en desarrollo. Detén el backend (`pnpm dev`) antes de ejecutar `pnpm test:integracion`, para que su job no tome los pendientes de las pruebas.
 
 ## Pruebas
 
 ```bash
 cd backend
-npm test                  # pruebas unitarias de los casos de uso (no requieren BD)
-npm run test:integracion  # rollback y concurrencia contra PostgreSQL (requiere docker compose up -d)
-npm run typecheck
+pnpm test                  # pruebas unitarias de los casos de uso (no requieren BD)
+pnpm test:integracion  # rollback y concurrencia contra PostgreSQL (requiere docker compose up -d)
+pnpm typecheck
 ```

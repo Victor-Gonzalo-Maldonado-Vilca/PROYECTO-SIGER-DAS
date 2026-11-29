@@ -34,7 +34,7 @@ Al crear o modificar archivos en `frontend/src/`.
 
 1. Revisa la ilación en `Docs/requisitos/` y anota controles (INT, BTN) y mensajes (MSG).
 2. Implementa estados de carga, vacío, error y éxito.
-3. Ejecuta `npm run build` en `frontend/`.
+3. Ejecuta `pnpm build` en `frontend/`.
 
 ## Output Contract
 

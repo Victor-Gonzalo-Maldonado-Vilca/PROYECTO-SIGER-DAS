@@ -9,6 +9,7 @@ Reglas para personas y agentes de IA. Contexto del proyecto: [README](README.md)
 - Nombres de dominio en español, como en el catálogo y el código actual.
 - Los mensajes (`MSG-*`) se copian literalmente del requisito en [Docs/requisitos](Docs/requisitos/README.md).
 - TypeScript en modo `strict`; evita `any`.
+- Gestor de paquetes: **pnpm**, nunca `npm` ni `yarn`. Solo se versiona `pnpm-lock.yaml`.
 - No agregues una dependencia sin acordarlo con el equipo.
 
 ## Mapa de carpetas
@@ -100,7 +101,7 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 ### Vitest
 
 - Pruebas unitarias `*.test.ts` junto al código, con una unidad de trabajo falsa.
-- Pruebas con base de datos `*.integracion.test.ts`; detén `npm run dev` antes de correrlas.
+- Pruebas con base de datos `*.integracion.test.ts`; detén `pnpm dev` antes de correrlas.
 - Prueba el camino feliz, cada `MSG-*` de la regla y que un error no deje cambios.
 - Si existe una prueba posible, escríbela y vela fallar antes de implementar.
 
@@ -142,11 +143,11 @@ Carga la que corresponda antes de escribir.
 ## Antes de entregar
 
 ```bash
-cd backend && npm test && npm run typecheck
-cd frontend && npm run build
+cd backend && pnpm test && pnpm typecheck
+cd frontend && pnpm build
 ```
 
 ## Git
 
 - Cada integrante trabaja en su rama (ver [ACUERDOS.md](ACUERDOS.md)); commits pequeños con formato convencional y el código del catálogo: `feat(MOD-04): ILA-0012 registrar venta de moto`.
-- Integra a `main` mediante Pull Request; `main` siempre compila y pasa `npm test`.
+- Integra a `main` mediante Pull Request; `main` siempre compila y pasa `pnpm test`.

@@ -8,6 +8,7 @@ Un ADR registra una decisión que costaría cambiar: qué se decidió, por qué 
 | [0002](0002-unidad-de-trabajo.md) | Transacciones con Unidad de Trabajo | Aceptada |
 | [0003](0003-sunat-simulada-y-outbox.md) | SUNAT simulada y envío con outbox | Aceptada |
 | [0004](0004-adopcion-gradual-de-librerias.md) | Adopción gradual de Zod, TanStack Query y Zustand | Aceptada |
+| [0005](0005-pnpm.md) | pnpm como gestor de paquetes | Aceptada |
 
 ## Agregar un ADR
 

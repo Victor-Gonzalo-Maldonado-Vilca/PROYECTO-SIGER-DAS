@@ -11,7 +11,7 @@ import { ConsultaProformasTypeORM } from './repositorios/proformas';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * EDU-0021 Proformas (ILA-0083 a ILA-0086) contra PostgreSQL REAL (npm run test:integracion).
+ * EDU-0021 Proformas (ILA-0083 a ILA-0086) contra PostgreSQL REAL (pnpm test:integracion).
  * Datos de prueba: motos con placa «IT..-PF» y su cliente (teléfono 900000021).
  */
 const TELEFONO = '900000021';

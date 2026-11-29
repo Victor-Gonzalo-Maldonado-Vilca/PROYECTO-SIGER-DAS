@@ -29,8 +29,8 @@ Al agregar o cambiar comportamiento del backend.
 ## Execution Steps
 
 1. Un caso por regla: camino feliz, cada MSG, permiso denegado.
-2. `npm test` y `npm run typecheck`.
-3. Integración: detén `npm run dev`, luego `npm run test:integracion`.
+2. `pnpm test` y `pnpm typecheck`.
+3. Integración: detén `pnpm dev`, luego `pnpm test:integracion`.
 
 ## Output Contract
 

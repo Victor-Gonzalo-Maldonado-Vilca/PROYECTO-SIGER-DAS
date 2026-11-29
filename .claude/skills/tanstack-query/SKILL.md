@@ -33,7 +33,7 @@ Al leer o escribir datos del servidor en pantallas nuevas o que ya estás rehaci
 
 1. Si `@tanstack/react-query` no está instalado, agrégalo y crea el proveedor.
 2. Usa `isPending` y `error` para carga y error.
-3. Ejecuta `npm run build`.
+3. Ejecuta `pnpm build`.
 
 ## Output Contract
 

@@ -11,7 +11,7 @@ import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
  * ILA-0018 + Job de Reintentos contra PostgreSQL REAL y SUNAT simulada.
- * Ejecutar con: npm run test:integracion
+ * Ejecutar con: pnpm test:integracion
  * Escenarios de la Tabla 7 del Hito 3: «respuesta SUNAT perdida sin emisión duplicada».
  */
 const DNI = '99999902';

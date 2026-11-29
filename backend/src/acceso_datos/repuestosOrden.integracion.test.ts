@@ -14,7 +14,7 @@ import { ConsultaOrdenesTypeORM } from './repositorios/ordenes';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * ILA-0005 (CU-TAL-05 + CU-TAL-09) contra PostgreSQL REAL (npm run test:integracion).
+ * ILA-0005 (CU-TAL-05 + CU-TAL-09) contra PostgreSQL REAL (pnpm test:integracion).
  * Datos de prueba: categoría «ITR …», códigos de barras «ITR-…», placas «IT..-RP».
  */
 let ds: DataSource;
