@@ -1,4 +1,4 @@
-# Especificaciones — TRANSVERSAL Configuración global (sin módulo en el catálogo)
+# Especificaciones — MOD-08 Datos fiscales (EDU-0018)
 
 > Snapshot del Drive extraído el 2026-11-29. Fuente: carpeta «Elicitación de Requisitos». Se transcribe solo la última versión de cada documento. Ver [README](../README.md).
 

@@ -14,8 +14,8 @@ Copia local, en Markdown, de la carpeta de Google Drive [«Elicitación de Requi
 | [estado.md](estado.md) | Qué está implementado y qué falta, por módulo, con tamaño estimado (S/M/L). Úsalo para repartir el trabajo. |
 | [trazabilidad.md](trazabilidad.md) | Matriz EDU → ILA → ESP con CU, módulo, título y enlace a cada documento del Drive. |
 | [educciones.md](educciones.md) | Las 21 educciones. |
-| [ilaciones/](ilaciones/) | Ilaciones por módulo: [MOD-01](ilaciones/MOD-01.md) · [MOD-02](ilaciones/MOD-02.md) · [MOD-03](ilaciones/MOD-03.md) · [MOD-04](ilaciones/MOD-04.md) · [MOD-05](ilaciones/MOD-05.md) · [MOD-06](ilaciones/MOD-06.md) · [MOD-07](ilaciones/MOD-07.md) · [MOD-08](ilaciones/MOD-08.md) · [MOD-09](ilaciones/MOD-09.md) · [Transversal](ilaciones/TRANSVERSAL.md) |
-| [especificaciones/](especificaciones/) | Especificaciones por módulo: [MOD-01](especificaciones/MOD-01.md) · [MOD-02](especificaciones/MOD-02.md) · [MOD-03](especificaciones/MOD-03.md) · [MOD-04](especificaciones/MOD-04.md) · [MOD-05](especificaciones/MOD-05.md) · [MOD-06](especificaciones/MOD-06.md) · [MOD-07](especificaciones/MOD-07.md) · [MOD-08](especificaciones/MOD-08.md) · [MOD-09](especificaciones/MOD-09.md) · [Transversal](especificaciones/TRANSVERSAL.md) |
+| [ilaciones/](ilaciones/) | Ilaciones por módulo: [MOD-01](ilaciones/MOD-01.md) · [MOD-02](ilaciones/MOD-02.md) · [MOD-03](ilaciones/MOD-03.md) · [MOD-04](ilaciones/MOD-04.md) · [MOD-05](ilaciones/MOD-05.md) · [MOD-06](ilaciones/MOD-06.md) · [MOD-07](ilaciones/MOD-07.md) · [MOD-08](ilaciones/MOD-08.md) · [MOD-09](ilaciones/MOD-09.md) · [EDU-0018](ilaciones/TRANSVERSAL.md) |
+| [especificaciones/](especificaciones/) | Especificaciones por módulo: [MOD-01](especificaciones/MOD-01.md) · [MOD-02](especificaciones/MOD-02.md) · [MOD-03](especificaciones/MOD-03.md) · [MOD-04](especificaciones/MOD-04.md) · [MOD-05](especificaciones/MOD-05.md) · [MOD-06](especificaciones/MOD-06.md) · [MOD-07](especificaciones/MOD-07.md) · [MOD-08](especificaciones/MOD-08.md) · [MOD-09](especificaciones/MOD-09.md) · [EDU-0018](especificaciones/TRANSVERSAL.md) |
 
 ### Educciones por módulo
 
@@ -30,9 +30,8 @@ El Drive no indica el módulo; se dedujo del nombre de cada educción y del cat�
 | MOD-05 Clientes | EDU-0020 Clientes |
 | MOD-06 Proveedores | EDU-0006 Proveedores |
 | MOD-07 Personal / RR.HH. | EDU-0007 Personal, EDU-0011 Sueldos |
-| MOD-08 Comprobantes de Pago | EDU-0005 Comprobantes de Pago |
+| MOD-08 Comprobantes de Pago | EDU-0005 Comprobantes de Pago, EDU-0018 Datos Fiscales y Representación Legal (asignada por el equipo) |
 | MOD-09 Financiero y Reportes | EDU-0003 Tipos de Transacción, EDU-0010 Gastos Operativos, EDU-0014 Ingresos, EDU-0015 Reportes Financieros, EDU-0016 Estadísticas de Ventas |
-| Transversal (sin módulo) | EDU-0018 Datos Fiscales y Representación Legal |
 
 ## Cómo refrescar
 

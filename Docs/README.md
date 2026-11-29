@@ -8,4 +8,5 @@
 | Saber qué está hecho y qué falta confirmar | [avance.md](avance.md) |
 | Consultar requisitos (EDU, ILA, ESP) | [requisitos/](requisitos/README.md) |
 | Escribir código en este repo | [AGENTS.md](../AGENTS.md) |
+| Ver el reparto y las ramas | [ACUERDOS.md](../ACUERDOS.md) |
 | Diseñar una pantalla | [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) |

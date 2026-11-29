@@ -148,5 +148,5 @@ cd frontend && npm run build
 
 ## Git
 
-- Una rama por tarea; commits pequeños con formato convencional y el código del catálogo: `feat(MOD-04): ILA-0012 registrar venta de moto`.
+- Cada integrante trabaja en su rama (ver [ACUERDOS.md](ACUERDOS.md)); commits pequeños con formato convencional y el código del catálogo: `feat(MOD-04): ILA-0012 registrar venta de moto`.
 - Integra a `main` mediante Pull Request; `main` siempre compila y pasa `npm test`.
