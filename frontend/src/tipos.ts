@@ -78,3 +78,45 @@ export interface HistorialCliente {
     transaccion: string;
   }>;
 }
+
+// ---------------- MOD-03 Inventario (CU-INV-01 a CU-INV-06) ----------------
+export type TipoCategoria = 'MOTOS' | 'REPUESTOS' | 'ACCESORIOS' | 'SERVICIOS_TALLER';
+export type Subcategoria = 'REPUESTO' | 'ACCESORIO';
+export type NivelSemaforo = 'VERDE' | 'AMBAR' | 'ROJO' | 'SIN_CONFIGURAR';
+
+export interface Categoria {
+  id: number;
+  nombre: string;
+  tipo: TipoCategoria;
+  subcategoria: Subcategoria | null;
+  descripcion: string | null;
+  version: number;
+  productos: number;
+}
+
+export interface Producto {
+  id: number;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  categoriaId: number;
+  categoria: string;
+  tipoProducto: Subcategoria | null;
+  tipoCategoria: TipoCategoria;
+  codigoBarras: string | null;
+  stockActual: number;
+  stockMinimo: number | null;
+  semaforo: NivelSemaforo;
+}
+
+export interface MovimientoKardex {
+  id: number;
+  fecha: string;
+  tipo: 'ENTRADA' | 'SALIDA';
+  cantidad: number;
+  stockResultante: number;
+  destinoTipo: 'MECANICO' | 'CLIENTE' | null;
+  destino: string | null;
+  observacion: string | null;
+  usuario: string;
+}

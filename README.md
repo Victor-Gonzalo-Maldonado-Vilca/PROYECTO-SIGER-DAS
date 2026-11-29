@@ -61,6 +61,7 @@ Los scripts de datos de demostración son:
 
 - `004_datos_demo_taller.sql`: carga órdenes y proformas para probar ILA-0075.
 - `006_datos_demo_comprobantes.sql`: carga ventas y órdenes facturables para probar ILA-0018.
+- `010_datos_demo_inventario.sql`: carga categorías y repuestos con su entrada inicial en el kardex para probar MOD-03.
 
 ### SUNAT simulada (ILA-0018)
 
@@ -97,11 +98,14 @@ Trazabilidad: cada **educción (EDU)** es un requisito del cliente agrupado en u
 | MOD-04 Ventas | EDU-0004 | ILA-0012 | Registrar venta de moto: transacción atómica Tab_moto + Tab_venta_moto + auditoría. Incluye el precio de venta obligatorio (IGV incluido), una **adición al catálogo**: ILA-0012 no lo pide, pero ILA-0018 necesita el monto | ✅ |
 | MOD-04 Ventas | EDU-0004 | CU-VEN-08 | Actualizar venta de moto (solo Gerente): datos, motor/chasis únicos excluyendo la propia moto, precio; bloqueada con comprobante (MSG-51) | ✅ |
 | MOD-04 Ventas | EDU-0004 | ILA-0017 (CU-VEN-10) | Asociar cliente a venta de moto: búsqueda por DNI/RUC/nombre, solo clientes fiscales, SIN_CLIENTE → CON_CLIENTE con bloqueo optimista | ✅ |
+| MOD-03 Inventario | EDU-0009 | CU-INV-01 a CU-INV-03 (ILA-0035 a ILA-0038) | Categorías: registrar, actualizar y eliminar (solo el Gerente). Subcategoría Repuesto/Accesorio obligatoria en Repuestos y Accesorios (MSG-105), nombre único sin distinguir mayúsculas (MSG-106) y sin borrado si tiene productos (RN-INV-04) | ✅ |
+| MOD-03 Inventario | EDU-0013 | CU-INV-04 a CU-INV-06 (ILA-0053 a ILA-0055) | Entrada de producto existente o nuevo con código de barras único y stock mínimo (MSG-165), salida a mecánico o cliente sin stock negativo aunque sea simultánea (MSG-168, RNF-0008) con aviso de stock mínimo (MSG-170), y kardex por producto. Stock y movimiento en una sola transacción (RN-INV-05) | ✅ |
 | MOD-05 Clientes | EDU-0020 | CU-CLI-01 a CU-CLI-05 (ILA-0079 a ILA-0082) | Registrar (MSG-101; documento único MSG-102 también ante registros simultáneos), consultar con filtro de estado (MSG-103), actualizar con bloqueo optimista (MSG-104), inhabilitar solo el Gerente con baja lógica (MSG-105) y bloqueo si tiene operaciones pendientes (MSG-106), e historial de vehículos, órdenes, proformas y comprobantes. Un cliente inactivo no puede abrir órdenes ni asociarse a ventas. **Adición**: reactivar cliente | ✅ |
 | MOD-08 Comprobantes de pago | EDU-0005 | ILA-0018 | Emitir boleta a persona natural: outbox, job de reintentos, conciliación y correlativo sin huecos (PRO-03 y PRO-04), con SUNAT simulada | ✅ |
 
 > ⚠️ Pendientes de confirmar con el equipo:
 > - Si CU-TAL-03 pertenece a EDU-0001 o a EDU-0002 (ambas son de MOD-02).
+> - MOD-03: el «margen de holgura» del semáforo (CU-INV-08) no tiene valor en la ficha; se usa 1.5 (ámbar hasta 50 % por encima del mínimo). La Vista Lógica modela la subcategoría como relación reflexiva entre categorías, pero la ficha FD-DCU-03 la define como Repuesto/Accesorio; se siguió la ficha. Los códigos MSG-103 a MSG-106 se repiten entre las fichas de Clientes y de Categorías. Las alertas persistentes (CU-INV-07, CU-INV-09 y CU-INV-10, EDU-0012) quedan pendientes.
 > - MOD-05: la ficha FD-DCU-05 tiene 5 casos de uso y el catálogo 4 ilaciones (ILA-0079 a ILA-0082); falta la correspondencia exacta. La ficha menciona CE y Pasaporte, pero se siguió la Vista Lógica (solo DNI y RUC). El perfil Mecánico no tiene MOD-05, aunque la ficha nombra al recepcionista de taller como actor.
 
 ## Cómo agregar un caso de uso nuevo

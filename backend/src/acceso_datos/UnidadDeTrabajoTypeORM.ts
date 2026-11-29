@@ -2,6 +2,7 @@ import type { DataSource } from 'typeorm';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../aplicacion/puertos/UnidadDeTrabajo';
 import { RepositorioAuditoriaTypeORM } from './repositorios/auditoria';
 import { RepositorioClientesTypeORM } from './repositorios/clientes';
+import { RepositorioInventarioTypeORM } from './repositorios/inventario';
 import {
   RepositorioComprobantesTypeORM,
   RepositorioPendientesTypeORM,
@@ -35,6 +36,7 @@ export class UnidadDeTrabajoTypeORM implements UnidadDeTrabajo {
         transacciones: new RepositorioTransaccionesFacturablesTypeORM(em),
         comprobantes: new RepositorioComprobantesTypeORM(em),
         pendientes: new RepositorioPendientesTypeORM(em),
+        inventario: new RepositorioInventarioTypeORM(em),
         auditoria: new RepositorioAuditoriaTypeORM(em),
       }),
     );

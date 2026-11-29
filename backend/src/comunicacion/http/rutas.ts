@@ -12,6 +12,9 @@ import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarClie
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
 import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCliente';
 import type { RegistrarCliente } from '../../aplicacion/clientes/RegistrarCliente';
+import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarInventario';
+import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
+import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
@@ -43,6 +46,9 @@ export interface CasosDeUso {
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
   consultarClientes: ConsultarClientes;
+  gestionarCategorias: GestionarCategorias;
+  registrarMovimientos: RegistrarMovimientos;
+  consultarInventario: ConsultarInventario;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
@@ -175,6 +181,68 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.inhabilitarCliente.reactivar(Number(req.params.id), req.body ?? {}, req.usuario)),
     ),
+  );
+
+  // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------
+  const almacen = [conSesion, requiereModulo(Modulos.INVENTARIO)];
+
+  // TBL-27: categorías (también alimenta SEL-41 y SEL-42)
+  r.get('/inventario/categorias', ...almacen, async(async (req, res) => res.json(await casos.consultarInventario.categorias(req.usuario))));
+
+  // CU-INV-01 / CU-INV-02 / CU-INV-03 (solo el administrador; el caso de uso lo verifica)
+  r.post(
+    '/inventario/categorias',
+    ...almacen,
+    async(async (req, res) => res.status(201).json(await casos.gestionarCategorias.registrar(req.body ?? {}, req.usuario))),
+  );
+  r.put(
+    '/inventario/categorias/:id',
+    ...almacen,
+    async(async (req, res) =>
+      res.json(await casos.gestionarCategorias.actualizar(Number(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+  r.delete(
+    '/inventario/categorias/:id',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarCategorias.eliminar(Number(req.params.id), req.usuario))),
+  );
+
+  // CU-INV-06: TBL-47 con INP-96 (?q=) y SEL-42 (?categoriaId=)
+  r.get(
+    '/inventario/productos',
+    ...almacen,
+    async(async (req, res) =>
+      res.json(await casos.consultarInventario.productos(req.usuario, req.query.q, req.query.categoriaId)),
+    ),
+  );
+
+  // CU-INV-06: BTN-96 Ver historial (kardex, TBL-48)
+  r.get(
+    '/inventario/productos/:id/kardex',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.consultarInventario.kardex(req.usuario, Number(req.params.id)))),
+  );
+
+  // CU-INV-05: SEL-44 nómina de destinatarios (?tipo=MECANICO|CLIENTE)
+  r.get(
+    '/inventario/destinatarios',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.consultarInventario.destinatarios(req.usuario, req.query.tipo))),
+  );
+
+  // CU-INV-04: BTN-94 Registrar entrada (producto existente o nuevo)
+  r.post(
+    '/inventario/entradas',
+    ...almacen,
+    async(async (req, res) => res.status(201).json(await casos.registrarMovimientos.entrada(req.body ?? {}, req.usuario))),
+  );
+
+  // CU-INV-05: BTN-95 Registrar salida
+  r.post(
+    '/inventario/salidas',
+    ...almacen,
+    async(async (req, res) => res.status(201).json(await casos.registrarMovimientos.salida(req.body ?? {}, req.usuario))),
   );
 
   const taller = [conSesion, requiereModulo(Modulos.ORDENES_SERVICIO)];

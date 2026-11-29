@@ -19,6 +19,17 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'El número de documento ingresado ya se encuentra registrado',
     'numeroDocumento',
   ),
+  // MOD-03: RN-INV-02 (categorías sin homónimos) y RN-INV-06 (código de barras único).
+  uq_categoria_nombre: new ErrorConflicto(
+    'MSG-106',
+    'Ya existe una categoría con ese nombre. Ingrese un nombre único.',
+    'nombre',
+  ),
+  uq_producto_codigo_barras: new ErrorConflicto(
+    'CODIGO-DUPLICADO',
+    'El código de barras/QR ya pertenece a otro producto (RN-INV-06).',
+    'codigoBarras',
+  ),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',
@@ -34,6 +45,10 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
 export function traducirErrorBD(error: unknown): unknown {
   if (error instanceof QueryFailedError) {
     const driver = error.driverError as { code?: string; constraint?: string };
+    // RN-INV-04: se registró un producto en la categoría mientras se eliminaba.
+    if (driver.code === '23503' && driver.constraint === 'fk_producto_categoria') {
+      return new ErrorConflicto('CATEGORIA-CON-PRODUCTOS', 'No se puede eliminar la categoría porque tiene productos asociados');
+    }
     if (driver.code === '23505' && driver.constraint && RESTRICCIONES_UNICAS[driver.constraint]) {
       const base = RESTRICCIONES_UNICAS[driver.constraint];
       return new ErrorConflicto(base.codigo, base.message, base.campo);

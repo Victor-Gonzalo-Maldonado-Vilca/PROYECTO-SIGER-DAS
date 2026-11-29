@@ -2,6 +2,10 @@ import { config } from './config';
 import { crearFuenteDatos } from './acceso_datos/fuenteDatos';
 import { ConsultaClientesTypeORM } from './acceso_datos/repositorios/clientes';
 import { ConsultaComprobantesTypeORM } from './acceso_datos/repositorios/comprobantes';
+import { ConsultaInventarioTypeORM } from './acceso_datos/repositorios/inventario';
+import { ConsultarInventario } from './aplicacion/inventario/ConsultarInventario';
+import { GestionarCategorias } from './aplicacion/inventario/GestionarCategorias';
+import { RegistrarMovimientos } from './aplicacion/inventario/RegistrarMovimientos';
 import { ActualizarCliente } from './aplicacion/clientes/ActualizarCliente';
 import { ConsultarClientes } from './aplicacion/clientes/ConsultarClientes';
 import { InhabilitarCliente } from './aplicacion/clientes/InhabilitarCliente';
@@ -72,6 +76,9 @@ async function iniciar() {
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),
       consultarClientes: new ConsultarClientes(new ConsultaClientesTypeORM(ds)),
+      gestionarCategorias: new GestionarCategorias(uow),
+      registrarMovimientos: new RegistrarMovimientos(uow),
+      consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
       sunatSimulado: config.esProduccion ? undefined : sunat,
     },
     tokens,
