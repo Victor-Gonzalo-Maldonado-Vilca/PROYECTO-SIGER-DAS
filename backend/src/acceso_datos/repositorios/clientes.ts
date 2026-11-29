@@ -8,6 +8,7 @@ import type {
   RepositorioClientes,
 } from '../../dominio/clientes/repositorios';
 import { formatearNumero } from '../../dominio/comprobantes/Comprobante';
+import { traducirErrorBD } from '../erroresBD';
 import type { ClienteComprador } from '../../dominio/ventas/VentaMoto';
 
 type Fila = Record<string, unknown>;
@@ -99,13 +100,17 @@ export class RepositorioClientesTypeORM implements RepositorioClientes {
   }
 
   async registrar(d: DatosCliente): Promise<number> {
-    const [f]: Fila[] = await this.em.query(
-      `INSERT INTO tab_cliente (tipo_documento, numero_documento, nombre_razon_social, telefono, correo, direccion, estado)
-       VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVO')
-       RETURNING id`,
-      [d.tipoDocumento, d.numeroDocumento, d.nombre, d.telefono, d.correo, d.direccion],
-    );
-    return Number(f.id);
+    try {
+      const [f]: Fila[] = await this.em.query(
+        `INSERT INTO tab_cliente (tipo_documento, numero_documento, nombre_razon_social, telefono, correo, direccion, estado)
+         VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVO')
+         RETURNING id`,
+        [d.tipoDocumento, d.numeroDocumento, d.nombre, d.telefono, d.correo, d.direccion],
+      );
+      return Number(f.id);
+    } catch (error) {
+      throw traducirErrorBD(error); // otro usuario registró el mismo documento a la vez -> MSG-102
+    }
   }
 
   async bloquear(clienteId: number): Promise<Cliente | null> {
@@ -117,15 +122,19 @@ export class RepositorioClientesTypeORM implements RepositorioClientes {
 
   async actualizar(clienteId: number, d: DatosCliente): Promise<number> {
     // Con UPDATE ... RETURNING, el driver de PostgreSQL devuelve [filas, cantidad].
-    const [[f]]: [Fila[], number] = await this.em.query(
-      `UPDATE tab_cliente
-          SET tipo_documento = $2, numero_documento = $3, nombre_razon_social = $4,
-              telefono = $5, correo = $6, direccion = $7, version = version + 1
-        WHERE id = $1
-    RETURNING version`,
-      [clienteId, d.tipoDocumento, d.numeroDocumento, d.nombre, d.telefono, d.correo, d.direccion],
-    );
-    return Number(f.version);
+    try {
+      const [[f]]: [Fila[], number] = await this.em.query(
+        `UPDATE tab_cliente
+            SET tipo_documento = $2, numero_documento = $3, nombre_razon_social = $4,
+                telefono = $5, correo = $6, direccion = $7, version = version + 1
+          WHERE id = $1
+      RETURNING version`,
+        [clienteId, d.tipoDocumento, d.numeroDocumento, d.nombre, d.telefono, d.correo, d.direccion],
+      );
+      return Number(f.version);
+    } catch (error) {
+      throw traducirErrorBD(error);
+    }
   }
 
   async operacionesPendientes(clienteId: number): Promise<string[]> {
