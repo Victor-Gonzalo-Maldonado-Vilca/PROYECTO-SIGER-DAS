@@ -1,5 +1,8 @@
 # Dependencias
 node_modules/
+# El proyecto usa pnpm
+package-lock.json
+yarn.lock
 
 # Compilados
 dist/
@@ -22,5 +25,11 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Configuracion local de Claude Code
-.claude/
+# Configuracion local de Claude Code (solo las skills se versionan)
+.claude/*
+!.claude/skills/
+
+# Indice local de CodeGraph
+.codegraph/
+# Local AI runtime state
+.atl/

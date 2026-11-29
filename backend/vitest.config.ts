@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
-// `npm test` ejecuta solo las pruebas unitarias (no necesitan base de datos).
-// `npm run test:integracion` ejecuta las que usan PostgreSQL (docker compose up -d).
+// `pnpm test` ejecuta solo las pruebas unitarias (no necesitan base de datos).
+// `pnpm test:integracion` ejecuta las que usan PostgreSQL (docker compose up -d).
 const integracion = process.env.SIGER_INTEGRACION === '1';
 
 export default defineConfig({

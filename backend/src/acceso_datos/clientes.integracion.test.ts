@@ -12,7 +12,7 @@ import { ConsultaClientesTypeORM } from './repositorios/clientes';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * MOD-05 Clientes contra PostgreSQL REAL (npm run test:integracion).
+ * MOD-05 Clientes contra PostgreSQL REAL (pnpm test:integracion).
  * Los clientes de prueba usan DNI que empiezan con 990 y placas IT-CLI.
  */
 let ds: DataSource;

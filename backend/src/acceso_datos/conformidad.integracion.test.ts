@@ -9,7 +9,7 @@ import { reiniciarCorrelativos } from './utilPruebas';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * ILA-0075 contra PostgreSQL REAL. Ejecutar con: npm run test:integracion
+ * ILA-0075 contra PostgreSQL REAL. Ejecutar con: pnpm test:integracion
  * Cada prueba crea su propia orden (cliente, moto, orden y proforma) con el prefijo IT.
  */
 const FIRMA =

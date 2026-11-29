@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { PanelFirma, type PanelFirmaRef } from '../componentes/PanelFirma';
 
@@ -39,82 +40,75 @@ const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const ESTADO: Record<string, string> = { EN_PROCESO: 'En proceso', POR_ENTREGAR: 'Por entregar' };
 
 export default function Conformidades() {
-  const [aptas, setAptas] = useState<OrdenApta[]>([]);
   const [ordenId, setOrdenId] = useState('');
-  const [resumen, setResumen] = useState<Resumen | null>(null);
   const [kilometraje, setKilometraje] = useState('');
   const [tieneFirma, setTieneFirma] = useState(false);
   const firma = useRef<PanelFirmaRef>(null);
-
-  const [error, setError] = useState<ErrorApi | null>(null);
   const [exito, setExito] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
-  const [registradas, setRegistradas] = useState<FilaConformidad[]>([]);
+  const consultas = useQueryClient();
 
-  const cargarListas = useCallback(async () => {
-    try {
-      const [a, r] = await Promise.all([
-        api.get<OrdenApta[]>('/conformidades/ordenes-aptas'),
-        api.get<FilaConformidad[]>('/conformidades'),
-      ]);
-      setAptas(a.data);
-      setRegistradas(r.data);
-    } catch (err) {
-      setError(leerErrorApi(err));
-    }
-  }, []);
-
-  useEffect(() => {
-    void cargarListas();
-  }, [cargarListas]);
-
+  const listaAptas = useQuery({
+    queryKey: ['conformidades', 'ordenes-aptas'],
+    queryFn: async () => (await api.get<OrdenApta[]>('/conformidades/ordenes-aptas')).data,
+  });
+  const listaRegistradas = useQuery({
+    queryKey: ['conformidades', 'registradas'],
+    queryFn: async () => (await api.get<FilaConformidad[]>('/conformidades')).data,
+  });
   // Pasos 4 y 5: al seleccionar la orden se cargan TBL-05/06/07 en solo lectura.
-  const seleccionar = async (id: string) => {
-    setOrdenId(id);
-    setResumen(null);
-    setError(null);
-    setExito(null);
-    if (!id) return;
-    try {
-      setResumen((await api.get<Resumen>(`/conformidades/ordenes/${id}`)).data);
-    } catch (err) {
-      setError(leerErrorApi(err));
-    }
-  };
+  const detalle = useQuery({
+    queryKey: ['conformidades', 'resumen', ordenId],
+    queryFn: async () => (await api.get<Resumen>(`/conformidades/ordenes/${ordenId}`)).data,
+    enabled: ordenId !== '',
+    gcTime: 0,
+  });
+
+  const aptas = listaAptas.data ?? [];
+  const registradas = listaRegistradas.data ?? [];
+  const resumen = detalle.data ?? null;
 
   const limpiarFormulario = () => {
     setOrdenId('');
-    setResumen(null);
     setKilometraje('');
     firma.current?.limpiar();
+  };
+
+  // BTN-01
+  const registro = useMutation({
+    mutationFn: async (datos: { ordenId?: number; kilometraje?: number; firma?: string }) =>
+      (await api.post<{ mensaje: string; nroConformidad: string }>('/conformidades', datos)).data,
+    onSuccess: (r) => {
+      setExito(`${r.mensaje}: ${r.nroConformidad}.`); // LBL-01
+      limpiarFormulario(); // paso 12
+      return consultas.invalidateQueries({ queryKey: ['conformidades'] });
+    },
+  });
+  const guardando = registro.isPending;
+
+  // LBL-02 con MSG-05 y errores de lectura.
+  const fallo = registro.error ?? detalle.error ?? listaAptas.error ?? listaRegistradas.error;
+  const error: ErrorApi | null = fallo ? leerErrorApi(fallo) : null;
+
+  const seleccionar = (id: string) => {
+    setOrdenId(id);
+    setExito(null);
+    registro.reset();
   };
 
   // BTN-02: descarta la firma de la memoria temporal sin cambios en la BD.
   const cancelar = () => {
     limpiarFormulario();
-    setError(null);
+    registro.reset();
   };
 
-  // BTN-01
-  const guardar = async (e: FormEvent) => {
+  const guardar = (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     setExito(null);
-    setGuardando(true);
-    try {
-      const r = await api.post<{ mensaje: string; nroConformidad: string }>('/conformidades', {
-        ordenId: ordenId ? Number(ordenId) : undefined,
-        kilometraje: kilometraje === '' ? undefined : Number(kilometraje),
-        firma: firma.current?.obtenerFirma() ?? undefined,
-      });
-      setExito(`${r.data.mensaje}: ${r.data.nroConformidad}.`); // LBL-01
-      limpiarFormulario(); // paso 12
-      await cargarListas();
-    } catch (err) {
-      setError(leerErrorApi(err)); // LBL-02 con MSG-05
-    } finally {
-      setGuardando(false);
-    }
+    registro.mutate({
+      ordenId: ordenId ? Number(ordenId) : undefined,
+      kilometraje: kilometraje === '' ? undefined : Number(kilometraje),
+      firma: firma.current?.obtenerFirma() ?? undefined,
+    });
   };
 
   return (
@@ -128,7 +122,7 @@ export default function Conformidades() {
       <form className="tarjeta" onSubmit={guardar} noValidate>
         <label className={error?.campo === 'ordenId' ? 'invalido' : ''}>
           Orden de servicio <span className="sutil">(SEL-04)</span>
-          <select value={ordenId} onChange={(e) => void seleccionar(e.target.value)}>
+          <select value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
             <option value="">
               {aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}
             </option>
@@ -255,7 +249,7 @@ export default function Conformidades() {
               {registradas.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="sutil">
-                    Aún no hay conformidades.
+                    {listaRegistradas.isPending ? 'Cargando…' : 'Aún no hay conformidades.'}
                   </td>
                 </tr>
               ) : (

@@ -9,7 +9,7 @@ import { ConsultaInventarioTypeORM } from './repositorios/inventario';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * MOD-03 contra PostgreSQL REAL (npm run test:integracion).
+ * MOD-03 contra PostgreSQL REAL (pnpm test:integracion).
  * Las categorías de prueba empiezan con «IT » y los códigos de barras con «IT-».
  */
 let ds: DataSource;

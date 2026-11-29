@@ -8,7 +8,7 @@ import { crearFuenteDatos } from './fuenteDatos';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 /**
- * ILA-0001 / CU-TAL-01 contra PostgreSQL REAL. Ejecutar con: npm run test:integracion
+ * ILA-0001 / CU-TAL-01 contra PostgreSQL REAL. Ejecutar con: pnpm test:integracion
  * (detén antes el backend de desarrollo).
  */
 let ds: DataSource;

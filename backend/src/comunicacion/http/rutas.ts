@@ -27,6 +27,7 @@ import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProfor
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
+import { leerIdOrden } from './esquemas/conformidades';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -442,7 +443,7 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/conformidades/ordenes/:id',
     ...taller,
     async(async (req, res) =>
-      res.json(await casos.consultarConformidades.resumenOrden(req.usuario, Number(req.params.id))),
+      res.json(await casos.consultarConformidades.resumenOrden(req.usuario, leerIdOrden(req.params.id))),
     ),
   );
 
