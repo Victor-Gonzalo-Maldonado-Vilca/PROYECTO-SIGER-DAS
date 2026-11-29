@@ -33,3 +33,6 @@ Thumbs.db
 .codegraph/
 # Local AI runtime state
 .atl/
+.atl
+
+odd/
