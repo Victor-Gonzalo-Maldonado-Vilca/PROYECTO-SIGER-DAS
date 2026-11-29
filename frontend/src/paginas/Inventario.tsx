@@ -46,6 +46,7 @@ const ENTRADA_VACIA = {
   categoriaId: "",
   stockMinimo: "",
   codigoBarras: "",
+  precioVenta: "",
 };
 const SALIDA_VACIA = {
   productoId: "",
@@ -455,6 +456,27 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                     </label>
                     <label
                       className={
+                        error?.campo === "precioVenta" ? "invalido" : ""
+                      }
+                    >
+                      <span>
+                        Precio de venta S/{" "}
+                        <span className="sutil">(opcional)</span>
+                      </span>
+                      <input
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={entrada.precioVenta}
+                        onChange={(e) =>
+                          setEntrada({
+                            ...entrada,
+                            precioVenta: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                    <label
+                      className={
                         error?.campo === "descripcion" ? "invalido" : ""
                       }
                     >
@@ -675,6 +697,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                     <th>Categoría</th>
                     <th>Stock</th>
                     <th>Mínimo</th>
+                    <th>Precio</th>
                     <th>Semáforo</th>
                     <th>Cód. barras</th>
                     <th></th>
@@ -683,7 +706,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                 <tbody>
                   {productos.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="sutil">
+                      <td colSpan={9} className="sutil">
                         {!cargado
                           ? "Cargando…"
                           : busqueda || filtroCategoria
@@ -709,6 +732,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                           <strong>{p.stockActual}</strong>
                         </td>
                         <td>{p.stockMinimo ?? "—"}</td>
+                        <td>S/ {p.precioVenta.toFixed(2)}</td>
                         <td>
                           <span className={`semaforo ${p.semaforo}`}>
                             {SEMAFORO[p.semaforo]}
@@ -977,9 +1001,11 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                         </td>
                         <td>{m.stockResultante}</td>
                         <td className="ajustar">
-                          {m.destino
-                            ? `${m.destinoTipo === "MECANICO" ? "Mecánico" : "Cliente"}: ${m.destino}`
-                            : (m.observacion ?? "—")}
+                          {m.ordenServicio
+                            ? `Orden de servicio ${m.ordenServicio}`
+                            : m.destino
+                              ? `${m.destinoTipo === "MECANICO" ? "Mecánico" : "Cliente"}: ${m.destino}`
+                              : (m.observacion ?? "—")}
                           {m.destino && m.observacion && (
                             <span className="sutil"> · {m.observacion}</span>
                           )}

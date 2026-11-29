@@ -7,6 +7,7 @@ import type { ConsultarConformidades } from '../../aplicacion/ordenes/ConsultarC
 import type { ConsultarOrdenes } from '../../aplicacion/ordenes/ConsultarOrdenes';
 import type { RegistrarOrdenServicio } from '../../aplicacion/ordenes/RegistrarOrdenServicio';
 import type { ActualizarOrdenServicio } from '../../aplicacion/ordenes/ActualizarOrdenServicio';
+import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepuestosOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
@@ -36,6 +37,7 @@ export interface CasosDeUso {
   editarVentaMoto: EditarVentaMoto;
   registrarOrden: RegistrarOrdenServicio;
   actualizarOrden: ActualizarOrdenServicio;
+  imputarRepuestos: ImputarRepuestosOrden;
   consultarOrdenes: ConsultarOrdenes;
   registrarConformidad: RegistrarConformidadServicio;
   consultarConformidades: ConsultarConformidades;
@@ -262,6 +264,29 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/ordenes/proximo-numero',
     ...taller,
     async(async (req, res) => res.json(await casos.consultarOrdenes.proximoNumero(req.usuario))),
+  );
+
+  // ILA-0005: SEL-05 repuestos y accesorios del almacén (?q=)
+  r.get(
+    '/ordenes/catalogo-repuestos',
+    ...taller,
+    async(async (req, res) => res.json(await casos.consultarOrdenes.catalogoRepuestos(req.usuario, req.query.q))),
+  );
+
+  // ILA-0005 / INT-005: repuestos asignados a la orden (tab_DOR)
+  r.get(
+    '/ordenes/:id/repuestos',
+    ...taller,
+    async(async (req, res) => res.json(await casos.consultarOrdenes.repuestos(req.usuario, Number(req.params.id)))),
+  );
+
+  // ILA-0005 / CU-TAL-05: BTN-13 Guardar repuestos (descuenta stock con CU-TAL-09)
+  r.post(
+    '/ordenes/:id/repuestos',
+    ...taller,
+    async(async (req, res) =>
+      res.status(201).json(await casos.imputarRepuestos.ejecutar(Number(req.params.id), req.body ?? {}, req.usuario)),
+    ),
   );
 
   // INT-003: detalle de la orden para editar (con SEL-02 permitido e historial)

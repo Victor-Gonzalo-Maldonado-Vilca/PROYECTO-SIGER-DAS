@@ -12,6 +12,7 @@ import {
   RepositorioConformidadesTypeORM,
   RepositorioHistorialOrdenTypeORM,
   RepositorioOrdenesServicioTypeORM,
+  RepositorioRepuestosOrdenTypeORM,
 } from './repositorios/ordenes';
 import { RepositorioMotosTypeORM, RepositorioVentasMotoTypeORM } from './repositorios/ventas';
 
@@ -32,6 +33,7 @@ export class UnidadDeTrabajoTypeORM implements UnidadDeTrabajo {
         ventasMoto: new RepositorioVentasMotoTypeORM(em),
         ordenes: new RepositorioOrdenesServicioTypeORM(em),
         historialOrden: new RepositorioHistorialOrdenTypeORM(em),
+        repuestosOrden: new RepositorioRepuestosOrdenTypeORM(em),
         conformidades: new RepositorioConformidadesTypeORM(em),
         transacciones: new RepositorioTransaccionesFacturablesTypeORM(em),
         comprobantes: new RepositorioComprobantesTypeORM(em),

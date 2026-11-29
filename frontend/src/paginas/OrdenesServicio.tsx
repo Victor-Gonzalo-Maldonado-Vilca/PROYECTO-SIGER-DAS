@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import EditarOrden from './EditarOrden';
+import RepuestosOrden from './RepuestosOrden';
 
 /**
  * INT-001 — Registro de Orden de Servicio (ILA-0001, EDU-0001, CU-TAL-01).
@@ -57,16 +58,30 @@ export default function OrdenesServicio() {
   const [editando, setEditando] = useState<number | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  // ILA-0005: orden cuyos repuestos se están imputando (INT-005)
+  const [repuestosDe, setRepuestosDe] = useState<number | null>(null);
+
   const editar = (id: number) => {
     setAbierto(false);
     setExito(null);
     setAviso(null);
+    setRepuestosDe(null);
     setEditando(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const verRepuestos = (id: number) => {
+    setAbierto(false);
+    setExito(null);
+    setAviso(null);
+    setEditando(null);
+    setRepuestosDe(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const cerrarEdicion = (mensaje?: string) => {
     setEditando(null);
+    setRepuestosDe(null);
     if (mensaje) {
       setAviso(mensaje);
       void cargar(busqueda.trim());
@@ -139,11 +154,14 @@ export default function OrdenesServicio() {
     <section>
       <div className="encabezado">
         <h2>Órdenes de servicio</h2>
-        {!abierto && editando === null && <button onClick={() => void nuevo()}>Nueva orden</button>}
+        {!abierto && editando === null && repuestosDe === null && (
+          <button onClick={() => void nuevo()}>Nueva orden</button>
+        )}
       </div>
 
       {aviso && <p className="mensaje exito">{aviso}</p>}
       {editando !== null && <EditarOrden key={editando} ordenId={editando} alCerrar={cerrarEdicion} />}
+      {repuestosDe !== null && <RepuestosOrden key={repuestosDe} ordenId={repuestosDe} alCerrar={cerrarEdicion} />}
 
       {exito && (
         <p className="mensaje exito">
@@ -269,6 +287,10 @@ export default function OrdenesServicio() {
                       {/* BTN-03 Editar (las órdenes Entregado/Cancelado se abren en solo lectura) */}
                       <button className="secundario" onClick={() => editar(o.id)}>
                         {o.estado === 'ENTREGADO' || o.estado === 'CANCELADO' ? 'Ver' : 'Editar'}
+                      </button>{' '}
+                      {/* ILA-0005: INT-005 repuestos de la orden */}
+                      <button className="secundario" onClick={() => verRepuestos(o.id)}>
+                        Repuestos
                       </button>
                     </td>
                   </tr>

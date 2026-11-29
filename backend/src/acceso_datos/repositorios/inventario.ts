@@ -106,10 +106,10 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
   async registrarProducto(d: DatosProductoNuevo): Promise<{ id: number; codigo: string }> {
     try {
       const [f]: Fila[] = await this.em.query(
-        `INSERT INTO tab_producto (nombre, descripcion, categoria_id, codigo_barras, stock_actual)
-         VALUES ($1, $2, $3, $4, 0)
+        `INSERT INTO tab_producto (nombre, descripcion, categoria_id, codigo_barras, stock_actual, precio_venta)
+         VALUES ($1, $2, $3, $4, 0, $5)
          RETURNING id, codigo`,
-        [d.nombre, d.descripcion, d.categoriaId, d.codigoBarras],
+        [d.nombre, d.descripcion, d.categoriaId, d.codigoBarras, d.precioVenta],
       );
       return { id: Number(f.id), codigo: String(f.codigo) };
     } catch (error) {
@@ -128,7 +128,7 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
 
   async bloquearProducto(id: number): Promise<ProductoStock | null> {
     const [f]: Fila[] = await this.em.query(
-      `SELECT p.id, p.codigo, p.nombre, p.stock_actual,
+      `SELECT p.id, p.codigo, p.nombre, p.stock_actual, p.precio_venta,
               (SELECT u.umbral FROM tab_umbral_stock u WHERE u.producto_id = p.id AND u.activo) AS umbral
          FROM tab_producto p
         WHERE p.id = $1
@@ -142,6 +142,7 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
       nombre: String(f.nombre),
       stockActual: Number(f.stock_actual),
       umbral: f.umbral == null ? null : Number(f.umbral),
+      precioVenta: Number(f.precio_venta),
     };
   }
 
@@ -152,8 +153,9 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
   async registrarMovimiento(m: NuevoMovimiento): Promise<number> {
     const [f]: Fila[] = await this.em.query(
       `INSERT INTO tab_movimiento_producto
-              (producto_id, tipo, cantidad, stock_resultante, destino_tipo, destino_id, destino_nombre, observacion, usuario_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+              (producto_id, tipo, cantidad, stock_resultante, destino_tipo, destino_id, destino_nombre, observacion,
+               usuario_id, orden_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
       [
         m.productoId,
@@ -165,6 +167,7 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
         m.destino?.nombre ?? null,
         m.observacion,
         m.usuarioId,
+        m.ordenId ?? null,
       ],
     );
     return Number(f.id);
@@ -190,7 +193,7 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
 // ---------------------------------------------------------------- Lecturas
 
 const SELECT_PRODUCTO = `
-  SELECT p.id, p.codigo, p.nombre, p.descripcion, p.categoria_id, p.codigo_barras, p.stock_actual,
+  SELECT p.id, p.codigo, p.nombre, p.descripcion, p.categoria_id, p.codigo_barras, p.stock_actual, p.precio_venta,
          c.nombre AS categoria, c.tipo AS tipo_categoria, c.subcategoria,
          u.umbral
     FROM tab_producto p
@@ -213,6 +216,7 @@ const aProducto = (f: Fila): FilaProducto => {
     stockActual: stock,
     stockMinimo: umbral,
     semaforo: calcularSemaforo(stock, umbral),
+    precioVenta: Number(f.precio_venta),
   };
 };
 
@@ -248,9 +252,10 @@ export class ConsultaInventarioTypeORM implements ConsultaInventario {
     if (!f) return null;
     const movimientos: Fila[] = await this.ds.query(
       `SELECT m.id, m.fecha, m.tipo, m.cantidad, m.stock_resultante, m.destino_tipo, m.destino_nombre,
-              m.observacion, u.nombre_completo AS usuario
+              m.observacion, u.nombre_completo AS usuario, os.nro_orden
          FROM tab_movimiento_producto m
          JOIN tab_usuario u ON u.id = m.usuario_id
+    LEFT JOIN tab_os os     ON os.id = m.orden_id
         WHERE m.producto_id = $1
      ORDER BY m.fecha DESC, m.id DESC`,
       [productoId],
@@ -265,6 +270,7 @@ export class ConsultaInventarioTypeORM implements ConsultaInventario {
         stockResultante: Number(m.stock_resultante),
         destinoTipo: (m.destino_tipo as TipoDestino | null) ?? null,
         destino: (m.destino_nombre as string | null) ?? null,
+        ordenServicio: (m.nro_orden as string | null) ?? null,
         observacion: (m.observacion as string | null) ?? null,
         usuario: String(m.usuario),
       })),

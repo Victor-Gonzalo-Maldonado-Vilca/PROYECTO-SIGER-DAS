@@ -62,6 +62,7 @@ Los scripts de datos de demostración son:
 - `004_datos_demo_taller.sql`: carga órdenes y proformas para probar ILA-0075.
 - `006_datos_demo_comprobantes.sql`: carga ventas y órdenes facturables para probar ILA-0018.
 - `010_datos_demo_inventario.sql`: carga categorías y repuestos con su entrada inicial en el kardex para probar MOD-03.
+- `011_repuestos_orden.sql` (esquema de ILA-0005) también asigna precio de venta a esos repuestos de demostración.
 
 ### SUNAT simulada (ILA-0018)
 
@@ -94,6 +95,7 @@ Trazabilidad: cada **educción (EDU)** es un requisito del cliente agrupado en u
 | MOD-01 Seguridad | EDU-0017 | — | Inicio de sesión con JWT y RBAC por módulo | ✅ |
 | MOD-02 Órdenes de servicio | EDU-0001 | ILA-0001 (CU-TAL-01) | Registrar orden de servicio: cliente, moto, orden RECEPCIONADO y trazabilidad en una transacción; una sola orden activa por placa (MSG-30); N.° ORD-AAAA-XXXX anual sin huecos | ✅ |
 | MOD-02 Órdenes de servicio | EDU-0001 ⚠️ | CU-TAL-03 | Actualizar avance y estado de la orden: máquina de estados, trazabilidad y bloqueo optimista por versión (RNF-0008) | ✅ |
+| MOD-02 Órdenes de servicio | EDU-0002 | ILA-0005 (CU-TAL-05 + CU-TAL-09) | Imputar repuestos a la orden (Recepcionado o En Proceso): grilla temporal TBL-02 y, al guardar, en **una** transacción se bloquea cada producto, se verifica y descuenta el stock, se registra la salida del kardex vinculada a la orden y el renglón en tab_DOR con el precio de venta vigente. Si un solo repuesto no alcanza, no se guarda ninguno; nunca stock negativo aunque dos órdenes pidan a la vez (RNF-0008). Aviso de stock mínimo (MSG-170) y la orden aparece en el kardex | ✅ |
 | MOD-02 Órdenes de servicio | EDU-0019 | ILA-0075 | Conformidad de servicio con firma PAD-01: INSERT tab_CS + UPDATE tab_OS + historial en una transacción | ✅ |
 | MOD-04 Ventas | EDU-0004 | ILA-0012 | Registrar venta de moto: transacción atómica Tab_moto + Tab_venta_moto + auditoría. Incluye el precio de venta obligatorio (IGV incluido), una **adición al catálogo**: ILA-0012 no lo pide, pero ILA-0018 necesita el monto | ✅ |
 | MOD-04 Ventas | EDU-0004 | CU-VEN-08 | Actualizar venta de moto (solo Gerente): datos, motor/chasis únicos excluyendo la propia moto, precio; bloqueada con comprobante (MSG-51) | ✅ |
@@ -106,6 +108,9 @@ Trazabilidad: cada **educción (EDU)** es un requisito del cliente agrupado en u
 > ⚠️ Pendientes de confirmar con el equipo:
 > - Si CU-TAL-03 pertenece a EDU-0001 o a EDU-0002 (ambas son de MOD-02).
 > - MOD-03: el «margen de holgura» del semáforo (CU-INV-08) no tiene valor en la ficha; se usa 1.5 (ámbar hasta 50 % por encima del mínimo). La Vista Lógica modela la subcategoría como relación reflexiva entre categorías, pero la ficha FD-DCU-03 la define como Repuesto/Accesorio; se siguió la ficha. Los códigos MSG-103 a MSG-106 se repiten entre las fichas de Clientes y de Categorías. Las alertas persistentes (CU-INV-07, CU-INV-09 y CU-INV-10, EDU-0012) quedan pendientes.
+> - ILA-0005: la Vista Lógica (Tabla 10) dice que el Producto guarda el **precio de venta**, pero la ficha FD-DCU-03 no tiene ningún campo de precio. Se agregó `precio_venta` a `tab_producto` (script 011), un campo opcional «Precio de venta» al dar de alta un producto (sin código INP en la ficha) y la columna Precio en TBL-47. Falta un caso de uso para cambiar el precio de un producto existente. tab_DOR guarda el precio unitario del momento de la imputación (Tabla 9: «cantidad y precio»).
+> - ILA-0005: la ficha CU-TAL-05 descuenta el stock al agregar cada fila (BTN-11), pero RN-TAL-19 exige que el descuento y el detalle de la orden sean atómicos. Se descuenta todo junto al presionar BTN-13 «Guardar repuestos»; así, cancelar (flujo 8.a) no deja stock descontado. Si se imputa otra vez un repuesto que ya está en la orden, se suma la cantidad a su renglón. Modificar o devolver repuestos es CU-TAL-06 (ILA-0006), pendiente.
+> - ILA-0005: la ficha no da códigos MSG para orden cerrada, repuesto duplicado ni stock insuficiente; se usan `ORDEN-NO-ADMITE-REPUESTOS`, `REPUESTO-DUPLICADO` y `STOCK-INSUFICIENTE`. La orden `POR_ENTREGAR` tampoco admite repuestos (RN-TAL-10 solo nombra Recepcionado y En Proceso).
 > - MOD-05: la ficha FD-DCU-05 tiene 5 casos de uso y el catálogo 4 ilaciones (ILA-0079 a ILA-0082); falta la correspondencia exacta. La ficha menciona CE y Pasaporte, pero se siguió la Vista Lógica (solo DNI y RUC). El perfil Mecánico no tiene MOD-05, aunque la ficha nombra al recepcionista de taller como actor.
 
 ## Cómo agregar un caso de uso nuevo

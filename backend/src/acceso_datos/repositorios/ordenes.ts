@@ -6,6 +6,8 @@ import type {
   DetalleOrden,
   FilaConformidad,
   FilaOrden,
+  FilaRepuestoOrden,
+  OpcionRepuesto,
   OrdenParaEdicion,
   ItemServicio,
   NuevaConformidad,
@@ -13,6 +15,7 @@ import type {
   RepositorioConformidades,
   RepositorioHistorialOrden,
   RepositorioOrdenesServicio,
+  RepositorioRepuestosOrden,
   ResumenOrden,
 } from '../../dominio/ordenes/repositorios';
 import { traducirErrorBD } from '../erroresBD';
@@ -155,6 +158,55 @@ export class ConsultaOrdenesTypeORM implements ConsultaOrdenes {
     }));
   }
 
+  async repuestos(ordenId: number): Promise<FilaRepuestoOrden[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT d.producto_id, p.codigo, p.nombre, d.cantidad, d.precio_unitario, d.subtotal,
+              d.fecha_registro, u.nombre_completo AS usuario
+         FROM tab_dor d
+         JOIN tab_producto p ON p.id = d.producto_id
+         JOIN tab_usuario u  ON u.id = d.usuario_id
+        WHERE d.orden_id = $1
+     ORDER BY d.fecha_registro, d.id`,
+      [ordenId],
+    );
+    return filas.map((f) => ({
+      productoId: Number(f.producto_id),
+      codigo: String(f.codigo),
+      nombre: String(f.nombre),
+      cantidad: Number(f.cantidad),
+      precioUnitario: Number(f.precio_unitario),
+      subtotal: Number(f.subtotal),
+      fechaRegistro: f.fecha_registro as Date,
+      usuario: String(f.usuario),
+    }));
+  }
+
+  async catalogoRepuestos(texto?: string): Promise<OpcionRepuesto[]> {
+    // Solo productos de almacén: categorías de Repuestos o Accesorios (RN-INV-01).
+    const filas: Fila[] = await this.ds.query(
+      `SELECT p.id, p.codigo, p.nombre, p.codigo_barras, p.stock_actual, p.precio_venta, c.nombre AS categoria
+         FROM tab_producto p
+         JOIN tab_categoria c ON c.id = p.categoria_id
+        WHERE c.tipo IN ('REPUESTOS', 'ACCESORIOS')
+          AND ($1::text IS NULL
+               OR p.nombre ILIKE '%' || $1 || '%'
+               OR p.codigo ILIKE $1 || '%'
+               OR p.codigo_barras = $1)
+     ORDER BY p.nombre
+        LIMIT 300`,
+      [texto ?? null],
+    );
+    return filas.map((f) => ({
+      id: Number(f.id),
+      codigo: String(f.codigo),
+      nombre: String(f.nombre),
+      categoria: String(f.categoria),
+      codigoBarras: (f.codigo_barras as string | null) ?? null,
+      stockActual: Number(f.stock_actual),
+      precioVenta: Number(f.precio_venta),
+    }));
+  }
+
   async detalle(ordenId: number): Promise<DetalleOrden | null> {
     const [f]: Fila[] = await this.ds.query(
       `SELECT os.id, os.nro_orden, os.fecha_recepcion, os.estado, os.tipo_servicio, os.descripcion, os.version,
@@ -214,6 +266,25 @@ export class RepositorioHistorialOrdenTypeORM implements RepositorioHistorialOrd
       `INSERT INTO tab_trazabilidad (orden_id, estado_anterior, estado_nuevo, usuario_id) VALUES ($1, $2, $3, $4)`,
       [e.ordenId, e.anterior, e.nuevo, e.usuarioId],
     );
+  }
+}
+
+/** ILA-0005: tab_DOR, en la misma transacción que el descuento de stock. */
+export class RepositorioRepuestosOrdenTypeORM implements RepositorioRepuestosOrden {
+  constructor(private readonly em: EntityManager) {}
+
+  async imputar(d: { ordenId: number; productoId: number; cantidad: number; precioUnitario: number; usuarioId: number }) {
+    // La orden está bloqueada (FOR UPDATE) por el caso de uso: no hay dos INSERT
+    // simultáneos del mismo renglón. ON CONFLICT suma la cantidad y conserva el precio.
+    const [f]: Fila[] = await this.em.query(
+      `INSERT INTO tab_dor (orden_id, producto_id, cantidad, precio_unitario, usuario_id)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (orden_id, producto_id)
+          DO UPDATE SET cantidad = tab_dor.cantidad + EXCLUDED.cantidad
+       RETURNING cantidad, precio_unitario`,
+      [d.ordenId, d.productoId, d.cantidad, d.precioUnitario, d.usuarioId],
+    );
+    return { cantidadTotal: Number(f.cantidad), precioUnitario: Number(f.precio_unitario) };
   }
 }
 

@@ -1,5 +1,6 @@
 import { ErrorDominio } from '../../dominio/compartido/errores';
 import { esEditable, TRANSICIONES_MANUALES } from '../../dominio/ordenes/OrdenServicio';
+import { aCentimos, admiteRepuestos } from '../../dominio/ordenes/RepuestosOrden';
 import type { ConsultaOrdenes } from '../../dominio/ordenes/repositorios';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import { autorizar } from '../seguridad/autorizar';
@@ -23,6 +24,27 @@ export class ConsultarOrdenes {
       editable: esEditable(d.estado),
       estadosPermitidos: esEditable(d.estado) ? [d.estado, ...TRANSICIONES_MANUALES[d.estado]] : [d.estado],
     };
+  }
+
+  /** INT-005: cabecera de la orden (LBL-03) y repuestos ya asignados (tab_DOR). */
+  async repuestos(usuario: UsuarioAutenticado | undefined, ordenId: number) {
+    autorizar(usuario, Modulos.ORDENES_SERVICIO);
+    const d = await this.consulta.detalle(ordenId);
+    if (!d) throw new ErrorDominio('NO-ENCONTRADO', 'La orden de servicio no existe.');
+    const items = await this.consulta.repuestos(ordenId);
+    return {
+      orden: { id: d.id, nroOrden: d.nroOrden, estado: d.estado, cliente: d.cliente, placa: d.placa },
+      admiteRepuestos: admiteRepuestos(d.estado),
+      items,
+      total: aCentimos(items.reduce((s, i) => s + i.subtotal, 0)),
+    };
+  }
+
+  /** SEL-05: repuestos y accesorios con su stock y precio de venta. */
+  catalogoRepuestos(usuario: UsuarioAutenticado | undefined, texto?: unknown) {
+    autorizar(usuario, Modulos.ORDENES_SERVICIO);
+    const t = typeof texto === 'string' ? texto.trim() : '';
+    return this.consulta.catalogoRepuestos(t || undefined);
   }
 
   async proximoNumero(usuario: UsuarioAutenticado | undefined) {

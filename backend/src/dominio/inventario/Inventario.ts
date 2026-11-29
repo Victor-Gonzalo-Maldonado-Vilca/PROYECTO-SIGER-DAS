@@ -103,6 +103,8 @@ export interface DatosProductoNuevo {
   stockMinimo: number | null;
   /** INP-92: código de barras o QR (RN-INV-06: único). */
   codigoBarras: string | null;
+  /** Precio de venta (Vista Lógica, Tabla 10; la ficha FD-DCU-03 no lo trae). */
+  precioVenta: number;
 }
 
 /** Flujo 3.a de CU-INV-04: alta de producto nuevo (MSG-162). */
@@ -139,7 +141,29 @@ export function validarProductoNuevo(entrada: Record<string, unknown>): DatosPro
   if (descripcion.length > 300) {
     throw new ErrorDominio('VAL-PRODUCTO', 'La descripción admite como máximo 300 caracteres.', 'descripcion');
   }
-  return { nombre, descripcion: descripcion || null, categoriaId, stockMinimo, codigoBarras: codigoBarras || null };
+  return {
+    nombre,
+    descripcion: descripcion || null,
+    categoriaId,
+    stockMinimo,
+    codigoBarras: codigoBarras || null,
+    precioVenta: validarPrecioVenta(entrada.precioVenta),
+  };
+}
+
+/** Precio de venta en soles: opcional (0 si se deja vacío), hasta 2 decimales. */
+export function validarPrecioVenta(valor: unknown): number {
+  const t = texto(valor).replace(',', '.');
+  if (t === '') return 0;
+  const n = Number(t);
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(t) || !Number.isFinite(n)) {
+    throw new ErrorDominio(
+      'VAL-PRECIO',
+      'El precio de venta debe ser un monto mayor o igual a cero con hasta dos decimales.',
+      'precioVenta',
+    );
+  }
+  return n;
 }
 
 /** Observación / referencia (INP-94). */

@@ -107,6 +107,7 @@ export interface Producto {
   stockActual: number;
   stockMinimo: number | null;
   semaforo: NivelSemaforo;
+  precioVenta: number;
 }
 
 export interface MovimientoKardex {
@@ -117,6 +118,7 @@ export interface MovimientoKardex {
   stockResultante: number;
   destinoTipo: 'MECANICO' | 'CLIENTE' | null;
   destino: string | null;
+  ordenServicio: string | null;
   observacion: string | null;
   usuario: string;
 }

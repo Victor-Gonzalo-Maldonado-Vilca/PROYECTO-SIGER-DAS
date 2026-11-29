@@ -15,6 +15,8 @@ export interface ProductoStock {
   nombre: string;
   stockActual: number;
   umbral: number | null;
+  /** Precio de venta vigente (Vista Lógica, Tabla 10). */
+  precioVenta: number;
 }
 
 export interface NuevoMovimiento {
@@ -25,6 +27,8 @@ export interface NuevoMovimiento {
   destino?: { tipo: TipoDestino; id: number; nombre: string };
   observacion: string | null;
   usuarioId: number;
+  /** CU-TAL-09 paso 5: salida vinculada a la orden de servicio (ILA-0005). */
+  ordenId?: number;
 }
 
 /** Repositorio transaccional de MOD-03. */
@@ -73,6 +77,7 @@ export interface FilaProducto {
   stockActual: number;
   stockMinimo: number | null;
   semaforo: NivelSemaforo;
+  precioVenta: number;
 }
 
 export interface FilaMovimiento {
@@ -83,6 +88,8 @@ export interface FilaMovimiento {
   stockResultante: number;
   destinoTipo: TipoDestino | null;
   destino: string | null;
+  /** N.° de la orden de servicio que consumió el repuesto (ILA-0005). */
+  ordenServicio: string | null;
   observacion: string | null;
   usuario: string;
 }

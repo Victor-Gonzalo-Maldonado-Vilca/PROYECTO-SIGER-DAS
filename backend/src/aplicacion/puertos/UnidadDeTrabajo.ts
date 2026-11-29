@@ -9,6 +9,7 @@ import type {
   RepositorioConformidades,
   RepositorioHistorialOrden,
   RepositorioOrdenesServicio,
+  RepositorioRepuestosOrden,
 } from '../../dominio/ordenes/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
 import type { RepositorioMotos, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
@@ -23,6 +24,7 @@ export interface RepositoriosTransaccionales {
   ventasMoto: RepositorioVentasMoto;
   ordenes: RepositorioOrdenesServicio;
   historialOrden: RepositorioHistorialOrden;
+  repuestosOrden: RepositorioRepuestosOrden;
   conformidades: RepositorioConformidades;
   transacciones: RepositorioTransaccionesFacturables;
   comprobantes: RepositorioComprobantes;

@@ -47,6 +47,21 @@ export interface RepositorioHistorialOrden {
   registrar(e: { ordenId: number; anterior: EstadoOrden | null; nuevo: EstadoOrden; usuarioId: number }): Promise<void>;
 }
 
+/** ILA-0005: DetalleOrdenRepuesto (tab_DOR). */
+export interface RepositorioRepuestosOrden {
+  /**
+   * INSERT en tab_DOR con el precio de venta vigente. Si el repuesto ya estaba en
+   * la orden, suma la cantidad al renglón y conserva su precio unitario.
+   */
+  imputar(d: {
+    ordenId: number;
+    productoId: number;
+    cantidad: number;
+    precioUnitario: number;
+    usuarioId: number;
+  }): Promise<{ cantidadTotal: number; precioUnitario: number }>;
+}
+
 export interface NuevaConformidad {
   ordenId: number;
   proformaId: number | null;
@@ -114,8 +129,35 @@ export interface DetalleOrden extends FilaOrden {
   historial: Array<{ estadoAnterior: EstadoOrden | null; estadoNuevo: EstadoOrden; usuario: string; fechaHora: Date }>;
 }
 
+/** Renglón de tab_DOR que se muestra en INT-005. */
+export interface FilaRepuestoOrden {
+  productoId: number;
+  codigo: string;
+  nombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+  fechaRegistro: Date;
+  usuario: string;
+}
+
+/** Opción del selector SEL-05 (repuestos y accesorios del almacén). */
+export interface OpcionRepuesto {
+  id: number;
+  codigo: string;
+  nombre: string;
+  categoria: string;
+  codigoBarras: string | null;
+  stockActual: number;
+  precioVenta: number;
+}
+
 export interface ConsultaOrdenes {
   listar(filtro?: { texto?: string }): Promise<FilaOrden[]>;
+  /** ILA-0005: repuestos ya asignados a la orden (tab_DOR). */
+  repuestos(ordenId: number): Promise<FilaRepuestoOrden[]>;
+  /** SEL-05: repuestos y accesorios buscados por nombre, código o código de barras. */
+  catalogoRepuestos(texto?: string): Promise<OpcionRepuesto[]>;
   detalle(ordenId: number): Promise<DetalleOrden | null>;
   /** Próximo N.° (solo referencial para mostrarlo al abrir el formulario, paso 2). */
   proximoNumero(): Promise<string>;

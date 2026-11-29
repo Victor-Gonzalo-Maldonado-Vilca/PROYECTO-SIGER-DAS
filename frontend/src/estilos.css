@@ -176,3 +176,8 @@ th { color: var(--sutil); font-weight: 600; }
 label.casilla.separada { margin-bottom: 0.9rem; }
 .rejilla select, .rejilla input { min-width: 0; max-width: 100%; }
 .rejilla > label { min-width: 0; }
+
+/* ILA-0005 — INT-005 repuestos de la orden */
+tr.fila-error td { background: var(--error-fondo); }
+input.cantidad-fila { width: 5rem; }
+table tfoot th { text-align: left; border-top: 2px solid #d9dde3; }
