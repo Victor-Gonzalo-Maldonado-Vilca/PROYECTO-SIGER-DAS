@@ -11,8 +11,9 @@ import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepu
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
 import type { VincularComprobanteOrden } from '../../aplicacion/ordenes/VincularComprobanteOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
+import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
-import { leerCuerpoProveedor } from './esquemas/proveedores';
+import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
 import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCliente';
@@ -56,6 +57,7 @@ export interface CasosDeUso {
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
   registrarProveedor: RegistrarProveedor;
+  consultarProveedores: ConsultarProveedores;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -205,6 +207,29 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
 
   // ---------------- MOD-06 Proveedores (EDU-0006, ILA-0023 a ILA-0026) ----------------
   const proveedores = [conSesion, requiereModulo(Modulos.PROVEEDORES)];
+
+  // ILA-0024: TBL-24 con INP-46 (?q=)
+  r.get(
+    '/proveedores',
+    ...proveedores,
+    async(async (req, res) => res.json(await casos.consultarProveedores.listar(req.usuario, req.query.q))),
+  );
+
+  // SEL-15: catálogo de rubros (antes de /:id)
+  r.get(
+    '/proveedores/rubros',
+    ...proveedores,
+    async(async (req, res) => res.json(await casos.consultarProveedores.rubros(req.usuario))),
+  );
+
+  // ILA-0024: BTN-36 Ver Detalle
+  r.get(
+    '/proveedores/:id',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(await casos.consultarProveedores.detalle(req.usuario, leerIdProveedor(req.params.id))),
+    ),
+  );
 
   // ILA-0023: BTN-01 Guardar
   r.post(

@@ -43,6 +43,9 @@ const opcional = (valor: unknown, maximo: number, campo: string, etiqueta: strin
 export const errorRubroInexistente = () =>
   new ErrorDominio('VAL-PROVEEDOR', 'El rubro seleccionado no existe.', 'rubroId');
 
+export const errorProveedorInexistente = () =>
+  new ErrorDominio('NO-ENCONTRADO', 'El proveedor seleccionado no existe en el sistema.');
+
 export const errorRucDuplicado = () =>
   new ErrorConflicto(
     'MSG-76',

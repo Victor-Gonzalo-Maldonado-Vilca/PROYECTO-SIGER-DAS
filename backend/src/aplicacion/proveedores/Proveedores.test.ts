@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { EntradaAuditoria } from '../../dominio/auditoria/RepositorioAuditoria';
 import { ErrorAutorizacion } from '../../dominio/compartido/errores';
 import type { Proveedor } from '../../dominio/proveedores/Proveedor';
-import type { RepositorioProveedores } from '../../dominio/proveedores/repositorios';
+import type { ConsultaProveedores, FilaProveedor, RepositorioProveedores } from '../../dominio/proveedores/repositorios';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
+import { ConsultarProveedores } from './ConsultarProveedores';
 import { RegistrarProveedor } from './RegistrarProveedor';
 
 class BaseFalsa {
@@ -139,5 +140,54 @@ describe('ILA-0023 Registrar proveedor', () => {
   it('exige permiso sobre MOD-06', async () => {
     await expect(registrar(datos, vendedor)).rejects.toThrow(ErrorAutorizacion);
     sinCambios();
+  });
+});
+
+describe('ILA-0024 Consultar proveedor', () => {
+  const fila: FilaProveedor = {
+    ...datos,
+    id: 1,
+    codigo: 'PRV-0001',
+    rubro: 'Repuestos',
+    precioCosto: null,
+    precioVenta: null,
+    version: 1,
+  };
+  let criterios: Array<string | undefined>;
+  let consultar: ConsultarProveedores;
+
+  beforeEach(() => {
+    criterios = [];
+    const consulta: ConsultaProveedores = {
+      listar: async (texto) => (criterios.push(texto), [fila]),
+      detalle: async (id) => (id === 1 ? fila : null),
+      rubros: async () => [{ id: 1, nombre: 'Repuestos' }],
+    };
+    consultar = new ConsultarProveedores(consulta);
+  });
+
+  it('lista todo y busca con el criterio sin espacios', async () => {
+    expect(await consultar.listar(gerente)).toEqual([fila]);
+    await consultar.listar(gerente, '  sur  ');
+    await consultar.listar(gerente, '   ');
+    expect(criterios).toEqual([undefined, 'sur', undefined]);
+  });
+
+  it('devuelve el detalle y el catálogo de rubros', async () => {
+    expect(await consultar.detalle(gerente, 1)).toEqual(fila);
+    expect(await consultar.rubros(gerente)).toEqual([{ id: 1, nombre: 'Repuestos' }]);
+  });
+
+  it('informa un proveedor inexistente', async () => {
+    await expect(consultar.detalle(gerente, 9)).rejects.toMatchObject({
+      codigo: 'NO-ENCONTRADO',
+      message: 'El proveedor seleccionado no existe en el sistema.',
+    });
+  });
+
+  it('exige permiso sobre MOD-06', async () => {
+    await expect(consultar.listar(vendedor)).rejects.toThrow(ErrorAutorizacion);
+    await expect(consultar.detalle(vendedor, 1)).rejects.toThrow(ErrorAutorizacion);
+    await expect(consultar.rubros(vendedor)).rejects.toThrow(ErrorAutorizacion);
   });
 });
