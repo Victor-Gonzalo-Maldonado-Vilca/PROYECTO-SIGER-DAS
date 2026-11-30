@@ -113,10 +113,7 @@ function SueldosBase() {
   const baja = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/sueldos/${id}`)).data,
     onSuccess: (r) => setExito(r.mensaje),
-    onError: (e) => {
-      const fallo = leerErrorApi(e);
-      setErrorEdicion(fallo.codigo ? `${fallo.codigo}: ${fallo.mensaje}` : fallo.mensaje);
-    },
+    onError: (e) => setErrorEdicion(leerErrorApi(e).mensaje),
     onSettled: () => {
       setAEliminar(null);
       return consultas.invalidateQueries({ queryKey: ['sueldos'] });
@@ -229,7 +226,6 @@ function SueldosBase() {
 
           {error && (
             <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
             </p>
           )}
@@ -307,7 +303,6 @@ function SueldosBase() {
               <dd>{fecha(aEliminar.fechaVigencia)}</dd>
             </dl>
             <p className="mensaje alerta">
-              <strong>MSG-126: </strong>
               ¿Está seguro de eliminar el registro de sueldo de este empleado? Esta acción no se puede deshacer.
             </p>
             <div className="acciones">
@@ -359,7 +354,7 @@ function ModalEdicionSueldo(props: {
       if (error.codigo !== 'MSG-115') return;
       // Paso 6: cierra MOD-20 y refresca TBL-33.
       await consultas.invalidateQueries({ queryKey: ['sueldos'] });
-      props.alTerminar({ ok: false, mensaje: `MSG-115: ${error.mensaje}` });
+      props.alTerminar({ ok: false, mensaje: error.mensaje });
     },
   });
   const guardando = edicion.isPending;
@@ -412,7 +407,6 @@ function ModalEdicionSueldo(props: {
 
           {error && error.codigo !== 'MSG-115' && (
             <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
             </p>
           )}
@@ -583,7 +577,6 @@ function PagosSueldo() {
 
           {error && (
             <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
             </p>
           )}
@@ -648,7 +641,6 @@ function PagosSueldo() {
         </form>
         {errorFiltro && (
           <p className="mensaje error">
-            <strong>MSG-113: </strong>
             {errorFiltro}
           </p>
         )}
@@ -667,7 +659,7 @@ function PagosSueldo() {
               {pagos.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="sutil">
-                    {lista.isPending ? 'Cargando…' : aplicado ? `MSG-114: ${MSG_114}` : 'Aún no hay pagos registrados.'}
+                    {lista.isPending ? 'Cargando…' : aplicado ? MSG_114 : 'Aún no hay pagos registrados.'}
                   </td>
                 </tr>
               ) : (
