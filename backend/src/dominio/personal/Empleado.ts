@@ -139,6 +139,13 @@ export function validarActualizacionEmpleado(entrada: Record<string, unknown>): 
   return { direccion, telefono: telefonoNormalizado, cargo, sueldo: monto };
 }
 
+// ESP-0030 paso 4 (RN-PER-05): mensaje literal de la especificación, que no le asigna código MSG.
+export const errorEmpleadoConReferencias = () =>
+  new ErrorConflicto(
+    'EMPLEADO-CON-REFERENCIAS',
+    'No es posible eliminar al empleado: existen registros asociados (órdenes de servicio u otras referencias) que impiden la baja.',
+  );
+
 // Bloqueo optimista: otro usuario guardó cambios después de que se abrió MOD-09.
 export const errorEmpleadoModificado = () =>
   new ErrorConflicto(

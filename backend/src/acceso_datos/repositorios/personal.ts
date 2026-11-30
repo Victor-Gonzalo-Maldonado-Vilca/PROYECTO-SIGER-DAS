@@ -96,6 +96,42 @@ export class RepositorioPersonalTypeORM implements RepositorioPersonal {
     );
     if (filas.length === 0) await this.registrarSueldoVigente(empleadoId, monto);
   }
+
+  async referencias(empleadoId: number): Promise<string[]> {
+    // Las operaciones guardan el usuario que las hizo: se revisa la cuenta vinculada al empleado.
+    const [f]: Fila[] = await this.em.query(
+      `SELECT u.estado AS cuenta,
+              (SELECT COUNT(*) FROM tab_trazabilidad t WHERE t.usuario_id = u.id)        AS ordenes,
+              (SELECT COUNT(*) FROM tab_cs c WHERE c.usuario_id = u.id)                  AS conformidades,
+              (SELECT COUNT(*) FROM tab_comprobante_oficial c WHERE c.usuario_id = u.id) AS comprobantes,
+              (SELECT COUNT(*) FROM tab_venta_moto v WHERE v.usuario_id = u.id)          AS ventas,
+              (SELECT COUNT(*) FROM tab_p p WHERE p.usuario_id = u.id)                   AS proformas,
+              (SELECT COUNT(*) FROM tab_dor d WHERE d.usuario_id = u.id)                 AS repuestos,
+              (SELECT COUNT(*) FROM tab_movimiento_producto m WHERE m.usuario_id = u.id) AS movimientos
+         FROM tab_empleado e
+         JOIN tab_usuario u ON u.id = e.usuario_id
+        WHERE e.id = $1`,
+      [empleadoId],
+    );
+    if (!f) return []; // sin cuenta vinculada no puede haber operado en el sistema
+    const n = (v: unknown) => Number(v);
+    const referencias: string[] = [];
+    if (f.cuenta === 'ACTIVA') referencias.push('cuenta de usuario activa');
+    if (n(f.ordenes) > 0) referencias.push(`${n(f.ordenes)} movimiento(s) de órdenes de servicio`);
+    if (n(f.conformidades) > 0) referencias.push(`${n(f.conformidades)} conformidad(es) de servicio`);
+    if (n(f.comprobantes) > 0) referencias.push(`${n(f.comprobantes)} comprobante(s) emitido(s)`);
+    if (n(f.ventas) > 0) referencias.push(`${n(f.ventas)} venta(s) de moto`);
+    if (n(f.proformas) > 0) referencias.push(`${n(f.proformas)} proforma(s)`);
+    if (n(f.repuestos) > 0) referencias.push(`${n(f.repuestos)} repuesto(s) imputado(s)`);
+    if (n(f.movimientos) > 0) referencias.push(`${n(f.movimientos)} movimiento(s) de inventario`);
+    return referencias;
+  }
+
+  async eliminar(empleadoId: number): Promise<void> {
+    // El historial de sueldos base pertenece al empleado y se va con él (sin filas huérfanas).
+    await this.em.query(`DELETE FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
+    await this.em.query(`DELETE FROM tab_empleado WHERE id = $1`, [empleadoId]);
+  }
 }
 
 export class ConsultaPersonalTypeORM implements ConsultaPersonal {

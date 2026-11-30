@@ -23,6 +23,7 @@ import { ConsultaProformasTypeORM } from './acceso_datos/repositorios/proformas'
 import { ConsultaPersonalTypeORM } from './acceso_datos/repositorios/personal';
 import { ActualizarEmpleado } from './aplicacion/personal/ActualizarEmpleado';
 import { ConsultarEmpleados } from './aplicacion/personal/ConsultarEmpleados';
+import { EliminarEmpleado } from './aplicacion/personal/EliminarEmpleado';
 import { RegistrarEmpleado } from './aplicacion/personal/RegistrarEmpleado';
 import { ConsultaVentasMotoTypeORM } from './acceso_datos/repositorios/ventas';
 import { RepositorioUsuariosTypeORM } from './acceso_datos/repositorios/usuarios';
@@ -97,6 +98,7 @@ async function iniciar() {
       registrarEmpleado: new RegistrarEmpleado(uow),
       consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),
       actualizarEmpleado: new ActualizarEmpleado(uow),
+      eliminarEmpleado: new EliminarEmpleado(uow),
       sunatSimulado: config.esProduccion ? undefined : sunat,
     },
     tokens,

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Personal: registro (ILA-0027), consulta con MOD-08 (ILA-0028) y edición con MOD-09 (ILA-0029).
+// Gestión de Personal: registro (ILA-0027), consulta MOD-08 (ILA-0028), edición MOD-09 (ILA-0029) y baja MOD-10 (ILA-0030).
 
 interface FilaEmpleado {
   id: number;
@@ -45,6 +45,8 @@ export default function Personal() {
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
   const [detalleId, setDetalleId] = useState<number | null>(null);
   const [edicionId, setEdicionId] = useState<number | null>(null);
+  const [aEliminar, setAEliminar] = useState<FilaEmpleado | null>(null);
+  const [errorBaja, setErrorBaja] = useState<string | null>(null);
   const consultas = useQueryClient();
 
   const lista = useQuery({
@@ -73,6 +75,22 @@ export default function Personal() {
   });
   const guardando = registro.isPending;
   const error = registro.error ? leerErrorApi(registro.error) : null;
+
+  // BTN-45: el backend verifica referencias (RN-PER-05) antes del DELETE.
+  const baja = useMutation({
+    mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/empleados/${id}`)).data,
+    onSuccess: (r) => {
+      setExito(r.mensaje); // paso 10: MSG-93
+      return consultas.invalidateQueries({ queryKey: ['empleados'] });
+    },
+    // ESP-0030 paso 4: con referencias, se cierra MOD-10 y se informa.
+    onError: (e) => {
+      const fallo = leerErrorApi(e);
+      setErrorBaja(fallo.mensaje);
+      return consultas.invalidateQueries({ queryKey: ['empleados'] });
+    },
+    onSettled: () => setAEliminar(null),
+  });
   const errorLista = lista.error ? leerErrorApi(lista.error) : null;
   const empleados = lista.data ?? [];
 
@@ -82,6 +100,7 @@ export default function Personal() {
   const nuevo = () => {
     setAbierto(true);
     setExito(null);
+    setErrorBaja(null);
     registro.reset();
   };
 
@@ -126,6 +145,7 @@ export default function Personal() {
       </div>
 
       {exito && <p className="mensaje exito">{exito}</p>}
+      {errorBaja && <p className="mensaje error">{errorBaja}</p>}
 
       {abierto && (
         <form className="tarjeta" onSubmit={guardar} noValidate>
@@ -243,10 +263,21 @@ export default function Personal() {
                         className="secundario"
                         onClick={() => {
                           setExito(null);
+                          setErrorBaja(null);
                           setEdicionId(e.id);
                         }}
                       >
                         Editar
+                      </button>
+                      <button
+                        className="secundario"
+                        onClick={() => {
+                          setExito(null);
+                          setErrorBaja(null);
+                          setAEliminar(e);
+                        }}
+                      >
+                        Eliminar
                       </button>
                     </td>
                   </tr>
@@ -288,6 +319,36 @@ export default function Personal() {
             <div className="acciones">
               <button type="button" className="secundario" onClick={() => setDetalleId(null)}>
                 Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {aEliminar && (
+        <div className="fondo-modal" onClick={() => !baja.isPending && setAEliminar(null)}>
+          <div className="modal" role="dialog" aria-label="Eliminar empleado" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              Eliminar empleado <span className="sutil">(MOD-10)</span>
+            </h3>
+            <dl className="ficha">
+              <dt>Nombre completo</dt>
+              <dd>{aEliminar.nombreCompleto}</dd>
+              <dt>DNI</dt>
+              <dd>{aEliminar.dni}</dd>
+            </dl>
+            {/* LBL-17 */}
+            <p className="mensaje alerta">
+              ¿Está seguro de que desea eliminar el registro del empleado {aEliminar.nombreCompleto} con DNI {aEliminar.dni}?
+              Esta acción es permanente e irreversible. El registro eliminado no podrá recuperarse y deberá ser creado
+              nuevamente si se requiere en el futuro.
+            </p>
+            <div className="acciones">
+              <button type="button" className="secundario" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
+                Cancelar
+              </button>
+              <button type="button" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
+                {baja.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
               </button>
             </div>
           </div>

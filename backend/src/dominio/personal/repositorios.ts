@@ -14,6 +14,10 @@ export interface RepositorioPersonal {
   actualizar(empleadoId: number, datos: Omit<DatosActualizacionEmpleado, 'sueldo'>): Promise<number>;
   // ILA-0029: cambia el monto del sueldo vigente; si no tiene uno, lo crea.
   actualizarSueldoVigente(empleadoId: number, monto: number): Promise<void>;
+  // ILA-0030 / RN-PER-05: registros que impiden la baja (vacío = puede eliminarse).
+  referencias(empleadoId: number): Promise<string[]>;
+  // ILA-0030 paso 8: DELETE del empleado junto con su historial de sueldos base.
+  eliminar(empleadoId: number): Promise<void>;
 }
 
 // Consultas de solo lectura de Gestión de Personal (ILA-0028).

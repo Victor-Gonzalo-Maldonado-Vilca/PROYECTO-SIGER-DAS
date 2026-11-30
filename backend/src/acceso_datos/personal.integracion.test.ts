@@ -2,6 +2,7 @@ import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ActualizarEmpleado } from '../aplicacion/personal/ActualizarEmpleado';
 import { ConsultarEmpleados } from '../aplicacion/personal/ConsultarEmpleados';
+import { EliminarEmpleado } from '../aplicacion/personal/EliminarEmpleado';
 import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
@@ -115,6 +116,27 @@ describe('MOD-07 Personal (integración)', () => {
     // Sigue habiendo un solo sueldo, el vigente, con el monto nuevo.
     const sueldos = await ds.query(`SELECT monto FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
     expect(sueldos.map((s: { monto: string }) => Number(s.monto))).toEqual([ganador]);
+  });
+
+  it('ILA-0030: elimina al empleado con su sueldo; si su cuenta registró operaciones, no lo elimina', async () => {
+    const registrar = new RegistrarEmpleado(uow);
+    const eliminar = new EliminarEmpleado(uow);
+    const libre = await registrar.ejecutar(empleado(7), gerente);
+    const conCuenta = await registrar.ejecutar(empleado(8), gerente);
+
+    const r = await eliminar.ejecutar(libre.empleadoId, gerente);
+    expect(r.codigo).toBe('MSG-93');
+    const [{ n }] = await ds.query(
+      `SELECT (SELECT COUNT(*) FROM tab_empleado WHERE id = $1) + (SELECT COUNT(*) FROM tab_sueldo_empleado WHERE empleado_id = $1) AS n`,
+      [libre.empleadoId],
+    );
+    expect(Number(n)).toBe(0);
+
+    // El gerente de prueba ya registró operaciones (datos demo): se vincula su cuenta al empleado.
+    await ds.query(`UPDATE tab_empleado SET usuario_id = $2 WHERE id = $1`, [conCuenta.empleadoId, gerente.id]);
+    await expect(eliminar.ejecutar(conCuenta.empleadoId, gerente)).rejects.toMatchObject({ codigo: 'EMPLEADO-CON-REFERENCIAS' });
+    const [{ existe }] = await ds.query(`SELECT COUNT(*) AS existe FROM tab_empleado WHERE id = $1`, [conCuenta.empleadoId]);
+    expect(Number(existe)).toBe(1);
   });
 
   it('un único sueldo vigente por empleado (índice parcial)', async () => {

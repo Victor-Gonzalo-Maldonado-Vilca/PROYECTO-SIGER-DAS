@@ -26,6 +26,7 @@ import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaM
 import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
 import type { ActualizarEmpleado } from '../../aplicacion/personal/ActualizarEmpleado';
 import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpleados';
+import type { EliminarEmpleado } from '../../aplicacion/personal/EliminarEmpleado';
 import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
 import { Modulos } from '../../dominio/seguridad/permisos';
@@ -67,6 +68,7 @@ export interface CasosDeUso {
   registrarEmpleado: RegistrarEmpleado;
   consultarEmpleados: ConsultarEmpleados;
   actualizarEmpleado: ActualizarEmpleado;
+  eliminarEmpleado: EliminarEmpleado;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
@@ -296,6 +298,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.actualizarEmpleado.ejecutar(leerIdEmpleado(req.params.id), req.body ?? {}, req.usuario)),
     ),
+  );
+
+  // ILA-0030: BTN-45 Confirmar eliminación en MOD-10
+  r.delete(
+    '/empleados/:id',
+    ...personal,
+    async(async (req, res) => res.json(await casos.eliminarEmpleado.ejecutar(leerIdEmpleado(req.params.id), req.usuario))),
   );
 
   // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------
