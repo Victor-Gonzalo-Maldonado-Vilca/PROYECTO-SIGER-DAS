@@ -29,6 +29,8 @@ import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpl
 import type { EliminarEmpleado } from '../../aplicacion/personal/EliminarEmpleado';
 import type { ConsultarSueldos } from '../../aplicacion/personal/ConsultarSueldos';
 import type { RegistrarSueldo } from '../../aplicacion/personal/RegistrarSueldo';
+import type { ConsultarPagosSueldo } from '../../aplicacion/personal/ConsultarPagosSueldo';
+import type { RegistrarPagoSueldo } from '../../aplicacion/personal/RegistrarPagoSueldo';
 import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
 import { Modulos } from '../../dominio/seguridad/permisos';
@@ -73,6 +75,8 @@ export interface CasosDeUso {
   eliminarEmpleado: EliminarEmpleado;
   registrarSueldo: RegistrarSueldo;
   consultarSueldos: ConsultarSueldos;
+  registrarPagoSueldo: RegistrarPagoSueldo;
+  consultarPagosSueldo: ConsultarPagosSueldo;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
@@ -327,6 +331,27 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/sueldos',
     ...personal,
     async(async (req, res) => res.status(201).json(await casos.registrarSueldo.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0048: TBL-34 (historial de pagos)
+  r.get(
+    '/pagos-sueldo',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarPagosSueldo.listar(req.usuario))),
+  );
+
+  // ILA-0048: SEL-26 con sueldo vigente para LBL-32
+  r.get(
+    '/pagos-sueldo/empleados',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarPagosSueldo.empleadosConSueldo(req.usuario))),
+  );
+
+  // ILA-0048: BTN-01 Guardar
+  r.post(
+    '/pagos-sueldo',
+    ...personal,
+    async(async (req, res) => res.status(201).json(await casos.registrarPagoSueldo.ejecutar(req.body ?? {}, req.usuario))),
   );
 
   // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------

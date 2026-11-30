@@ -5,7 +5,9 @@ import { ConsultarEmpleados } from '../aplicacion/personal/ConsultarEmpleados';
 import { EliminarEmpleado } from '../aplicacion/personal/EliminarEmpleado';
 import { ConsultarSueldos } from '../aplicacion/personal/ConsultarSueldos';
 import { RegistrarSueldo } from '../aplicacion/personal/RegistrarSueldo';
-import { ConsultaSueldosTypeORM } from './repositorios/sueldos';
+import { ConsultarPagosSueldo } from '../aplicacion/personal/ConsultarPagosSueldo';
+import { RegistrarPagoSueldo } from '../aplicacion/personal/RegistrarPagoSueldo';
+import { ConsultaPagosSueldoTypeORM, ConsultaSueldosTypeORM } from './repositorios/sueldos';
 import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
@@ -31,6 +33,11 @@ const empleado = (n: number) => ({
 async function limpiar() {
   const ids = `SELECT id FROM tab_empleado WHERE dni LIKE '991%'`;
   await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_empleado' AND entidad_id IN (${ids})`);
+  const pagos = `SELECT id FROM tab_pago_sueldo WHERE empleado_id IN (${ids})`;
+  const sueldos = `SELECT id FROM tab_sueldo_empleado WHERE empleado_id IN (${ids})`;
+  await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_pago_sueldo' AND entidad_id IN (${pagos})`);
+  await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_sueldo_empleado' AND entidad_id IN (${sueldos})`);
+  await ds.query(`DELETE FROM tab_pago_sueldo WHERE empleado_id IN (${ids})`);
   await ds.query(`DELETE FROM tab_sueldo_empleado WHERE empleado_id IN (${ids})`);
   await ds.query(`DELETE FROM tab_empleado WHERE dni LIKE '991%'`);
   // El código EMP-XXXX sale del id: se devuelve la secuencia para no dejar huecos.
@@ -159,6 +166,33 @@ describe('MOD-07 Personal (integración)', () => {
     expect(fila?.fechaVigencia).toMatch(/^2026-12-(01|15)$/);
     const opcion = (await consultar.empleados(gerente)).find((e) => e.id === empleadoId);
     expect(opcion?.tieneSueldoVigente).toBe(true);
+  });
+
+  it('ILA-0048: el pago queda ligado al sueldo vigente, aparece en TBL-34 e impide eliminar al empleado', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(10), gerente);
+    const r = await new RegistrarPagoSueldo(uow).ejecutar({ empleadoId, monto: 900, fechaPago: '2026-11-15' }, gerente);
+    expect(r.codigo).toBe('MSG-132');
+
+    const [pago] = await ds.query(
+      `SELECT p.monto, p.fecha_pago::text AS fecha, p.sueldo_empleado_id = s.id AS ligado
+         FROM tab_pago_sueldo p JOIN tab_sueldo_empleado s ON s.empleado_id = p.empleado_id AND s.vigente
+        WHERE p.id = $1`,
+      [r.pagoId],
+    );
+    expect(pago).toMatchObject({ fecha: '2026-11-15', ligado: true });
+    expect(Number(pago.monto)).toBe(900);
+
+    const consulta = new ConsultarPagosSueldo(new ConsultaPagosSueldoTypeORM(ds));
+    expect((await consulta.listar(gerente)).some((p) => p.id === r.pagoId)).toBe(true);
+    expect((await consulta.empleadosConSueldo(gerente)).find((e) => e.id === empleadoId)?.sueldo).toBe(1800);
+
+    await expect(new EliminarEmpleado(uow).ejecutar(empleadoId, gerente)).rejects.toMatchObject({
+      codigo: 'EMPLEADO-CON-REFERENCIAS',
+    });
+    // Si se borra el sueldo (ILA-0047), el pago se conserva sin la referencia.
+    await ds.query(`DELETE FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
+    const [sinSueldo] = await ds.query(`SELECT sueldo_empleado_id FROM tab_pago_sueldo WHERE id = $1`, [r.pagoId]);
+    expect(sinSueldo.sueldo_empleado_id).toBeNull();
   });
 
   it('un único sueldo vigente por empleado (índice parcial)', async () => {

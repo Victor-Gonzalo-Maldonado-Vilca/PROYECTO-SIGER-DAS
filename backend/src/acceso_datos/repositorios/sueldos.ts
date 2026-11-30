@@ -1,6 +1,18 @@
 import type { DataSource, EntityManager } from 'typeorm';
-import type { ConsultaSueldos, RepositorioSueldos } from '../../dominio/personal/repositorios';
-import type { DatosRegistroSueldo, FilaSueldo, OpcionEmpleado } from '../../dominio/personal/Sueldo';
+import type {
+  ConsultaPagosSueldo,
+  ConsultaSueldos,
+  RepositorioPagosSueldo,
+  RepositorioSueldos,
+} from '../../dominio/personal/repositorios';
+import type {
+  DatosRegistroPago,
+  DatosRegistroSueldo,
+  EmpleadoConSueldo,
+  FilaPago,
+  FilaSueldo,
+  OpcionEmpleado,
+} from '../../dominio/personal/Sueldo';
 import { traducirErrorBD } from '../erroresBD';
 
 type Fila = Record<string, unknown>;
@@ -38,6 +50,65 @@ export class RepositorioSueldosTypeORM implements RepositorioSueldos {
     } catch (error) {
       throw traducirErrorBD(error); // el índice parcial uq_sueldo_vigente_por_empleado -> MSG-124
     }
+  }
+
+  async vigente(empleadoId: number): Promise<number | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT id FROM tab_sueldo_empleado WHERE empleado_id = $1 AND vigente FOR SHARE`,
+      [empleadoId],
+    );
+    return f ? Number(f.id) : null;
+  }
+}
+
+export class RepositorioPagosSueldoTypeORM implements RepositorioPagosSueldo {
+  constructor(private readonly em: EntityManager) {}
+
+  async registrar(d: DatosRegistroPago, sueldoEmpleadoId: number, usuarioId: number): Promise<number> {
+    const [f]: Fila[] = await this.em.query(
+      `INSERT INTO tab_pago_sueldo (empleado_id, sueldo_empleado_id, monto, fecha_pago, usuario_id)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id`,
+      [d.empleadoId, sueldoEmpleadoId, d.monto, d.fechaPago, usuarioId],
+    );
+    return Number(f.id);
+  }
+}
+
+export class ConsultaPagosSueldoTypeORM implements ConsultaPagosSueldo {
+  constructor(private readonly ds: DataSource) {}
+
+  async listar(): Promise<FilaPago[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT p.id, p.empleado_id, e.codigo, e.nombre_completo, p.monto, p.fecha_pago::text AS fecha_pago
+         FROM tab_pago_sueldo p
+         JOIN tab_empleado e ON e.id = p.empleado_id
+     ORDER BY p.fecha_pago DESC, p.id DESC
+        LIMIT 500`,
+    );
+    return filas.map((f) => ({
+      id: Number(f.id),
+      empleadoId: Number(f.empleado_id),
+      codigoEmpleado: String(f.codigo),
+      empleado: String(f.nombre_completo),
+      monto: Number(f.monto),
+      fechaPago: String(f.fecha_pago),
+    }));
+  }
+
+  async empleadosConSueldo(): Promise<EmpleadoConSueldo[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT e.id, e.codigo, e.nombre_completo, s.monto
+         FROM tab_empleado e
+         JOIN tab_sueldo_empleado s ON s.empleado_id = e.id AND s.vigente
+     ORDER BY e.nombre_completo`,
+    );
+    return filas.map((f) => ({
+      id: Number(f.id),
+      codigo: String(f.codigo),
+      nombreCompleto: String(f.nombre_completo),
+      sueldo: Number(f.monto),
+    }));
   }
 }
 

@@ -23,7 +23,7 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
     const personal: Partial<RepositorioPersonal> = {
       bloquear: async (id) => (this.bd.empleados.includes(id) ? ({ id } as DetalleEmpleado) : null),
     };
-    const sueldos: RepositorioSueldos = {
+    const sueldos: Partial<RepositorioSueldos> = {
       tieneSueldoVigente: async (id) => tx.sueldos.some((s) => s.empleadoId === id),
       registrar: async (d) => {
         tx.sueldos.push(d);
@@ -32,7 +32,7 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
     };
     const resultado = await trabajo({
       personal: personal as RepositorioPersonal,
-      sueldos,
+      sueldos: sueldos as RepositorioSueldos,
       auditoria: { registrar: async (e) => void tx.auditoria.push(e) },
     } as RepositoriosTransaccionales);
     Object.assign(this.bd, tx);

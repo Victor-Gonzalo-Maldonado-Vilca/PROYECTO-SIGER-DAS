@@ -14,10 +14,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 0 | 0 | 4 | 1/3/0 |
-| MOD-07 Personal / RR.HH. | 5 | 0 | 4 | 1/2/1 |
+| MOD-07 Personal / RR.HH. | 6 | 0 | 3 | 1/2/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **30** | **7** | **49** | |
+| **Total (86 ILA)** | **31** | **7** | **48** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -110,7 +110,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0011 | ILA-0045 | ESP-0045 | Consultar historial de pagos por empleado y período | — | ⬜ | S |  |
 | EDU-0011 | ILA-0046 | ESP-0046 | Actualizar sueldo de empleado | — | ⬜ | M |  |
 | EDU-0011 | ILA-0047 | ESP-0047 | Eliminar registro de sueldo de empleado | — | ⬜ | M |  |
-| EDU-0011 | ILA-0048 | ESP-0048 | Registrar pago de sueldo | — | ⬜ | L |  |
+| EDU-0011 | ILA-0048 | ESP-0048 | Registrar pago de sueldo | CU-PER-09 | ✅ | — | `tab_pago_sueldo` (script 021); fuente de los gastos de planilla de MOD-09. |
 
 ## MOD-08 — Comprobantes de Pago
 

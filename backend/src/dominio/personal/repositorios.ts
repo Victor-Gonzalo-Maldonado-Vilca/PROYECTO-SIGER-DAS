@@ -1,5 +1,12 @@
 import type { DatosActualizacionEmpleado, DatosEmpleado, DetalleEmpleado, FilaEmpleado } from './Empleado';
-import type { DatosRegistroSueldo, FilaSueldo, OpcionEmpleado } from './Sueldo';
+import type {
+  DatosRegistroPago,
+  DatosRegistroSueldo,
+  EmpleadoConSueldo,
+  FilaPago,
+  FilaSueldo,
+  OpcionEmpleado,
+} from './Sueldo';
 
 // Repositorio transaccional de Tab_empleado y Tab_sueldo_empleado (MOD-07).
 export interface RepositorioPersonal {
@@ -27,6 +34,22 @@ export interface RepositorioSueldos {
   tieneSueldoVigente(empleadoId: number): Promise<boolean>;
   // ILA-0044 paso 8: INSERT del sueldo vigente; devuelve su id.
   registrar(datos: DatosRegistroSueldo): Promise<number>;
+  // ILA-0048: id del sueldo vigente (FOR SHARE: no se puede borrar hasta el COMMIT) o null.
+  vigente(empleadoId: number): Promise<number | null>;
+}
+
+// Repositorio transaccional de Tab_pago_sueldo (EDU-0011).
+export interface RepositorioPagosSueldo {
+  // ILA-0048 paso 9: INSERT del pago referenciado a su sueldo vigente; devuelve su id.
+  registrar(datos: DatosRegistroPago, sueldoEmpleadoId: number, usuarioId: number): Promise<number>;
+}
+
+// Consultas de solo lectura de pagos (INT-048 / INT-045).
+export interface ConsultaPagosSueldo {
+  // TBL-34: pagos del más reciente al más antiguo.
+  listar(): Promise<FilaPago[]>;
+  // SEL-26 de ILA-0048: solo empleados con sueldo vigente, con el monto para LBL-32.
+  empleadosConSueldo(): Promise<EmpleadoConSueldo[]>;
 }
 
 // Consultas de solo lectura de Gestión de Sueldos (INT-044).

@@ -98,6 +98,13 @@ export class RepositorioPersonalTypeORM implements RepositorioPersonal {
   }
 
   async referencias(empleadoId: number): Promise<string[]> {
+    const referencias: string[] = [];
+    // ILA-0048: los pagos de nómina apuntan directo al empleado.
+    const [p]: Fila[] = await this.em.query(`SELECT COUNT(*) AS pagos FROM tab_pago_sueldo WHERE empleado_id = $1`, [
+      empleadoId,
+    ]);
+    if (Number(p.pagos) > 0) referencias.push(`${Number(p.pagos)} pago(s) de sueldo`);
+
     // Las operaciones guardan el usuario que las hizo: se revisa la cuenta vinculada al empleado.
     const [f]: Fila[] = await this.em.query(
       `SELECT u.estado AS cuenta,
@@ -113,9 +120,8 @@ export class RepositorioPersonalTypeORM implements RepositorioPersonal {
         WHERE e.id = $1`,
       [empleadoId],
     );
-    if (!f) return []; // sin cuenta vinculada no puede haber operado en el sistema
+    if (!f) return referencias; // sin cuenta vinculada no puede haber operado en el sistema
     const n = (v: unknown) => Number(v);
-    const referencias: string[] = [];
     if (f.cuenta === 'ACTIVA') referencias.push('cuenta de usuario activa');
     if (n(f.ordenes) > 0) referencias.push(`${n(f.ordenes)} movimiento(s) de órdenes de servicio`);
     if (n(f.conformidades) > 0) referencias.push(`${n(f.conformidades)} conformidad(es) de servicio`);

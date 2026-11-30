@@ -26,7 +26,9 @@ import { ConsultarEmpleados } from './aplicacion/personal/ConsultarEmpleados';
 import { EliminarEmpleado } from './aplicacion/personal/EliminarEmpleado';
 import { ConsultarSueldos } from './aplicacion/personal/ConsultarSueldos';
 import { RegistrarSueldo } from './aplicacion/personal/RegistrarSueldo';
-import { ConsultaSueldosTypeORM } from './acceso_datos/repositorios/sueldos';
+import { ConsultaPagosSueldoTypeORM, ConsultaSueldosTypeORM } from './acceso_datos/repositorios/sueldos';
+import { ConsultarPagosSueldo } from './aplicacion/personal/ConsultarPagosSueldo';
+import { RegistrarPagoSueldo } from './aplicacion/personal/RegistrarPagoSueldo';
 import { RegistrarEmpleado } from './aplicacion/personal/RegistrarEmpleado';
 import { ConsultaVentasMotoTypeORM } from './acceso_datos/repositorios/ventas';
 import { RepositorioUsuariosTypeORM } from './acceso_datos/repositorios/usuarios';
@@ -104,6 +106,8 @@ async function iniciar() {
       eliminarEmpleado: new EliminarEmpleado(uow),
       registrarSueldo: new RegistrarSueldo(uow),
       consultarSueldos: new ConsultarSueldos(new ConsultaSueldosTypeORM(ds)),
+      registrarPagoSueldo: new RegistrarPagoSueldo(uow),
+      consultarPagosSueldo: new ConsultarPagosSueldo(new ConsultaPagosSueldoTypeORM(ds)),
       sunatSimulado: config.esProduccion ? undefined : sunat,
     },
     tokens,

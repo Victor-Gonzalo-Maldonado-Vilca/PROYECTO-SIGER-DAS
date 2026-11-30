@@ -72,6 +72,78 @@ export function validarRegistroSueldo(entrada: Record<string, unknown>): DatosRe
   return { empleadoId, monto: valor, fechaVigencia };
 }
 
+// ---------------- ILA-0048 Registrar pago de sueldo ----------------
+
+export interface DatosRegistroPago {
+  empleadoId: number;
+  monto: number;
+  fechaPago: string; // AAAA-MM-DD
+}
+
+// Fila de TBL-34 (Empleado, Monto, Fecha de pago, Acciones).
+export interface FilaPago {
+  id: number;
+  empleadoId: number;
+  codigoEmpleado: string;
+  empleado: string;
+  monto: number;
+  fechaPago: string;
+}
+
+// Opción de SEL-26 en ILA-0048, con el sueldo vigente para LBL-32.
+export interface EmpleadoConSueldo {
+  id: number;
+  codigo: string;
+  nombreCompleto: string;
+  sueldo: number;
+}
+
+// Fecha de hoy en Perú (AAAA-MM-DD), sin depender de la zona del servidor.
+export const hoyEnPeru = (): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(),
+  );
+
+const obligatorioPago = (etiqueta: string, campo: string) =>
+  new ErrorDominio('MSG-129', `El campo ${etiqueta} es obligatorio. Por favor, complételo para continuar.`, campo);
+
+// ILA-0048 pasos 6 a 8: obligatorios (MSG-129), monto (MSG-130) y fecha no futura (MSG-131).
+export function validarRegistroPago(entrada: Record<string, unknown>, hoy: string = hoyEnPeru()): DatosRegistroPago {
+  const empleado = texto(entrada.empleadoId);
+  const montoTexto = texto(entrada.monto);
+  const fechaPago = texto(entrada.fechaPago);
+
+  if (!empleado) throw obligatorioPago('Empleado', 'empleadoId');
+  if (!montoTexto) throw obligatorioPago('Monto', 'monto');
+  if (!fechaPago) throw obligatorioPago('Fecha de pago', 'fechaPago');
+
+  const empleadoId = Number(empleado);
+  if (!Number.isInteger(empleadoId) || empleadoId <= 0 || empleadoId > 2147483647) throw errorEmpleadoInexistente();
+  let monto: number;
+  try {
+    monto = validarMonto(entrada.monto);
+  } catch {
+    throw new ErrorDominio('MSG-130', 'El monto ingresado no es válido. Debe ser un valor numérico mayor a cero.', 'monto');
+  }
+  // Las fechas AAAA-MM-DD se comparan bien como texto.
+  if (!esFechaValida(fechaPago) || fechaPago > hoy) {
+    throw new ErrorDominio(
+      'MSG-131',
+      'La fecha de pago no es válida. Verifique que no corresponda a una fecha futura.',
+      'fechaPago',
+    );
+  }
+  return { empleadoId, monto, fechaPago };
+}
+
+// ESP-0048: el pago se referencia al sueldo vigente; la ficha no le asigna código.
+export const errorSinSueldoVigente = () =>
+  new ErrorConflicto(
+    'SIN-SUELDO-VIGENTE',
+    'El empleado seleccionado no tiene un sueldo base vigente. Registre un sueldo base antes de continuar.',
+    'empleadoId',
+  );
+
 export const errorEmpleadoInexistente = () =>
   new ErrorDominio('NO-ENCONTRADO', 'El empleado seleccionado no existe.', 'empleadoId');
 
