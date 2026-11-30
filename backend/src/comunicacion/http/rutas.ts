@@ -29,6 +29,7 @@ import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuent
 import type { ActualizarCuenta } from '../../aplicacion/seguridad/ActualizarCuenta';
 import type { DesactivarCuenta } from '../../aplicacion/seguridad/DesactivarCuenta';
 import type { ConsultarPerfiles } from '../../aplicacion/seguridad/ConsultarPerfiles';
+import type { ActualizarPerfil } from '../../aplicacion/seguridad/ActualizarPerfil';
 import type { RegistrarPerfil } from '../../aplicacion/seguridad/RegistrarPerfil';
 import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
@@ -51,7 +52,7 @@ import { errorSueldoYaEliminado } from '../../dominio/personal/Sueldo';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
-import { leerCriterio, leerIdCuenta, leerIdEmpleado, leerIdSueldo } from './esquemas/empleados';
+import { leerCriterio, leerIdCuenta, leerIdEmpleado, leerIdPerfil, leerIdSueldo } from './esquemas/empleados';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -101,6 +102,7 @@ export interface CasosDeUso {
   desactivarCuenta: DesactivarCuenta;
   registrarPerfil: RegistrarPerfil;
   consultarPerfiles: ConsultarPerfiles;
+  actualizarPerfil: ActualizarPerfil;
   // CU-SEG-06: revoca las sesiones de cuentas desactivadas.
   verificarSesion: VerificarSesion;
   consultarSueldos: ConsultarSueldos;
@@ -187,6 +189,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/perfiles',
     ...seguridad,
     async(async (req, res) => res.status(201).json(await casos.registrarPerfil.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0033: BTN-01 Guardar en MOD-12
+  r.put(
+    '/perfiles/:id',
+    ...seguridad,
+    async(async (req, res) =>
+      res.json(await casos.actualizarPerfil.ejecutar(leerIdPerfil(req.params.id), req.body ?? {}, req.usuario)),
+    ),
   );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------

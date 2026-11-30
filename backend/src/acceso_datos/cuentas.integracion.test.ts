@@ -171,7 +171,8 @@ describe('MOD-01 Cuentas de usuario (integración)', () => {
     const sesion = new IniciarSesion(usuarios, hash, { emitir: () => 'token' });
     const verificar = new VerificarSesion(usuarios);
     const desactivar = new DesactivarCuenta(uow);
-    await expect(verificar.ejecutar(usuarioId)).resolves.toBeUndefined();
+    const sesionAbierta = { id: usuarioId, usuario: 'it.baja', nombreCompleto: 'Cuenta IT 4', rol: Rol.GERENTE, modulos: [] };
+    await expect(verificar.ejecutar(sesionAbierta)).resolves.toMatchObject({ rol: Rol.GERENTE });
 
     // Dos Gerentes confirman a la vez: una sola baja, la otra ve la cuenta ya inactiva (MSG-160).
     const resultados = await Promise.allSettled([desactivar.ejecutar(usuarioId, gerente), desactivar.ejecutar(usuarioId, gerente)]);
@@ -185,7 +186,7 @@ describe('MOD-01 Cuentas de usuario (integración)', () => {
     expect(Number(vinculo.usuario_id)).toBe(usuarioId);
 
     await expect(sesion.ejecutar('it.baja', 'Gerente2026!')).rejects.toThrow('La cuenta está desactivada.');
-    await expect(verificar.ejecutar(usuarioId)).rejects.toThrow('Sesión no válida o expirada.');
+    await expect(verificar.ejecutar(sesionAbierta)).rejects.toThrow('Sesión no válida o expirada.');
     await expect(desactivar.ejecutar(gerente.id, gerente)).rejects.toMatchObject({ codigo: 'MSG-160' });
   });
 });

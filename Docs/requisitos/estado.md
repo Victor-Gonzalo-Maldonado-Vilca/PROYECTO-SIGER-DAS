@@ -8,7 +8,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | Módulo | ✅ | ◐ | ⬜ | Pendiente (S/M/L) |
 |---|---|---|---|---|
-| MOD-01 Seguridad y Permisos | 7 | 0 | 2 | 0/1/1 |
+| MOD-01 Seguridad y Permisos | 8 | 0 | 1 | 0/1/0 |
 | MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
 | MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
@@ -17,7 +17,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **44** | **7** | **35** | |
+| **Total (86 ILA)** | **45** | **7** | **34** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -25,7 +25,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 |---|---|---|---|---|---|---|---|
 | EDU-0008 | ILA-0031 | ESP-0031 | Registrar Perfil de Permisos | CU-SEG-07 | ✅ | — | Pantalla «Perfiles» (INT-031); MOD-07, MOD-09 y MOD-01 solo para el rol Gerente; nombre único (script 024). |
 | EDU-0008 | ILA-0032 | ESP-0032 | Consultar Perfil de Permisos | CU-SEG-08 | ✅ | — | Buscador INP-58 por nombre o rol y detalle MOD-11 con los módulos restringidos resaltados. |
-| EDU-0008 | ILA-0033 | ESP-0033 | Actualizar Perfil de Permisos | — | ⬜ | L |  |
+| EDU-0008 | ILA-0033 | ESP-0033 | Actualizar Perfil de Permisos | CU-SEG-09 | ✅ | — | MOD-12 con rol de solo lectura; bloqueo optimista (script 025); siempre alguien con MOD-01; cambios aplicados de inmediato. |
 | EDU-0008 | ILA-0034 | ESP-0034 | Eliminar Perfil de Permisos | — | ⬜ | M |  |
 | EDU-0017 | ILA-0066 | ESP-0066 | Inicio de Sesión y Restricción de Acceso por Perfil | — | ✅ | — | README: EDU-0017 «Inicio de sesión con JWT y RBAC». |
 | EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | CU-SEG-03 | ✅ | — | Pantalla «Usuarios» (INT-067); la cuenta se crea para un empleado sin cuenta (CU-SEG-03). |
@@ -160,7 +160,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 ## Observaciones para el reparto
 
 - **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
-- **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y el registro y la consulta de perfiles (ILA-0031 e ILA-0032) están hechos; faltan actualizar y eliminar perfiles (ILA-0033 e ILA-0034).
+- **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y el registro, la consulta y la actualización de perfiles (ILA-0031 a ILA-0033) están hechos; falta eliminar perfiles (ILA-0034).
 - **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).

@@ -16,7 +16,7 @@ declare module 'express-serve-static-core' {
 }
 
 /** Autenticación: exige "Authorization: Bearer <token>". */
-// CU-SEG-06: con `sesiones`, además rechaza el token de una cuenta desactivada.
+// CU-SEG-06 / CU-SEG-09: con `sesiones`, rechaza el token de una cuenta desactivada y toma los módulos actuales de su perfil.
 export function autenticar(tokens: ServicioTokenJwt, sesiones?: VerificarSesion) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     const cabecera = req.header('authorization') ?? '';
@@ -26,8 +26,7 @@ export function autenticar(tokens: ServicioTokenJwt, sesiones?: VerificarSesion)
     }
     try {
       const usuario = tokens.verificar(token);
-      if (sesiones) await sesiones.ejecutar(usuario.id);
-      req.usuario = usuario;
+      req.usuario = sesiones ? await sesiones.ejecutar(usuario) : usuario;
       next();
     } catch (error) {
       next(error);

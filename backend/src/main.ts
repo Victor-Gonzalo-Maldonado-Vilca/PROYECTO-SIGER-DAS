@@ -53,6 +53,7 @@ import { ActualizarCuenta } from './aplicacion/seguridad/ActualizarCuenta';
 import { DesactivarCuenta } from './aplicacion/seguridad/DesactivarCuenta';
 import { ConsultarPerfiles } from './aplicacion/seguridad/ConsultarPerfiles';
 import { RegistrarPerfil } from './aplicacion/seguridad/RegistrarPerfil';
+import { ActualizarPerfil } from './aplicacion/seguridad/ActualizarPerfil';
 import { ConsultaPerfilesTypeORM } from './acceso_datos/repositorios/perfiles';
 import { VerificarSesion } from './aplicacion/seguridad/VerificarSesion';
 import { ConsultaCuentasTypeORM } from './acceso_datos/repositorios/cuentas';
@@ -98,6 +99,7 @@ async function iniciar() {
       desactivarCuenta: new DesactivarCuenta(uow),
       registrarPerfil: new RegistrarPerfil(uow),
       consultarPerfiles: new ConsultarPerfiles(new ConsultaPerfilesTypeORM(ds)),
+      actualizarPerfil: new ActualizarPerfil(uow),
       verificarSesion: new VerificarSesion(new RepositorioUsuariosTypeORM(ds)),
       registrarVentaMoto: new RegistrarVentaMoto(uow),
       listarVentasMoto: new ListarVentasMoto(new ConsultaVentasMotoTypeORM(ds)),

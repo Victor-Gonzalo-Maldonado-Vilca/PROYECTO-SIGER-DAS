@@ -1,5 +1,5 @@
 import type { CuentaBloqueada, EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from './Cuenta';
-import type { FilaPerfil, ModuloCatalogo } from './Perfil';
+import type { FilaPerfil, ModuloCatalogo, PerfilBloqueado } from './Perfil';
 import type { CodigoModulo, Rol } from './permisos';
 
 // Empleado leído con bloqueo para crearle la cuenta (RN-SEG-05).
@@ -61,10 +61,19 @@ export interface NuevoPerfil {
 export interface RepositorioPerfiles {
   // CHK-01: catálogo de Tab_modulo.
   catalogoModulos(): Promise<ModuloCatalogo[]>;
-  // ILA-0031 paso 16: unicidad del nombre (sin distinguir mayúsculas).
-  existeNombre(nombre: string): Promise<boolean>;
+  // ILA-0031 paso 16 / ILA-0033 paso 15: unicidad del nombre (sin distinguir mayúsculas), excluyendo el perfil editado.
+  existeNombre(nombre: string, exceptoPerfilId?: number): Promise<boolean>;
   // ILA-0031 paso 17: INSERT del perfil con código PRF-NN y sus módulos.
   registrar(perfil: NuevoPerfil): Promise<{ id: number; codigo: string }>;
+  // ILA-0033: ids de los perfiles con MOD-01, bloqueados en orden de id ANTES que el perfil editado
+  // (dos ediciones simultáneas toman los bloqueos en el mismo orden y no se interbloquean).
+  bloquearPerfilesConSeguridad(): Promise<number[]>;
+  // ILA-0033 pasos 5 y 6: perfil con FOR UPDATE y sus módulos actuales.
+  bloquearPerfil(perfilId: number): Promise<PerfilBloqueado | null>;
+  // Cuentas ACTIVAS cuyo perfil está entre los indicados.
+  contarCuentasActivas(perfilIds: number[]): Promise<number>;
+  // ILA-0033 paso 16: nombre, descripción y módulos (rol inalterado); devuelve la nueva versión.
+  actualizar(perfilId: number, nombre: string, descripcion: string | null, modulos: CodigoModulo[]): Promise<number>;
 }
 
 // Consultas de solo lectura de Gestión de Permisos (INT-031).

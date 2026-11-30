@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Permisos (MOD-01, EDU-0008): registro INT-031 (ILA-0031 / CU-SEG-07) y consulta INT-032 con MOD-11 (ILA-0032 / CU-SEG-08).
+// Gestión de Permisos (MOD-01, EDU-0008): registro INT-031 (ILA-0031 / CU-SEG-07), consulta INT-032 con MOD-11 (ILA-0032 / CU-SEG-08)
+// y edición INT-033 con MOD-12 (ILA-0033 / CU-SEG-09).
 
 type Rol = 'GERENTE' | 'VENDEDOR' | 'MECANICO';
 
@@ -13,6 +14,7 @@ interface FilaPerfil {
   rol: Rol;
   descripcion: string | null;
   modulos: string[];
+  version: number;
 }
 
 interface Modulo {
@@ -37,6 +39,8 @@ export default function Perfiles() {
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
   const [avisoBusqueda, setAvisoBusqueda] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<FilaPerfil | null>(null);
+  // ILA-0033: perfil abierto en MOD-12.
+  const [aEditar, setAEditar] = useState<FilaPerfil | null>(null);
   const consultas = useQueryClient();
 
   // ILA-0032 pasos 2 a 9: TBL-26 por código, filtrada por INP-58.
@@ -69,8 +73,6 @@ export default function Perfiles() {
   const modulos = catalogo.data ?? [];
   const perfiles = lista.data ?? [];
   const nombreModulo = (codigo: string) => modulos.find((m) => m.codigo === codigo)?.nombre ?? codigo;
-  // Pasos 11 y 12: sin rol Gerente, los módulos restringidos quedan deshabilitados.
-  const bloqueado = (m: Modulo) => m.soloGerente && datos.rol !== 'GERENTE';
 
   const elegirRol = (rol: Rol | '') =>
     setDatos((d) => ({
@@ -80,11 +82,7 @@ export default function Perfiles() {
       modulos: rol === 'GERENTE' ? d.modulos : d.modulos.filter((c) => !modulos.find((m) => m.codigo === c)?.soloGerente),
     }));
 
-  const alternar = (codigo: string) =>
-    setDatos((d) => ({
-      ...d,
-      modulos: d.modulos.includes(codigo) ? d.modulos.filter((c) => c !== codigo) : [...d.modulos, codigo],
-    }));
+  const alternar = (codigo: string) => setDatos((d) => ({ ...d, modulos: alternarModulo(d.modulos, codigo) }));
 
   // BTN-46
   const nuevo = () => {
@@ -177,28 +175,15 @@ export default function Perfiles() {
             </label>
           </div>
 
-          <fieldset className={`modulos-perfil ${invalido('modulos') ? 'invalido' : ''}`} disabled={guardando}>
-            <legend>
-              Módulos habilitados <span className="sutil">(CHK-01)</span>
-            </legend>
-            {catalogo.isPending && <p className="sutil">Cargando…</p>}
-            {modulos.map((m) => (
-              <label key={m.codigo} className="casilla">
-                <input
-                  type="checkbox"
-                  checked={datos.modulos.includes(m.codigo)}
-                  onChange={() => alternar(m.codigo)}
-                  disabled={bloqueado(m)}
-                />
-                {m.nombre}
-                {m.soloGerente && <span className="estado SOLO_GERENTE">Solo Gerente</span>}
-              </label>
-            ))}
-          </fieldset>
-          <p className="sutil">
-            Los módulos financieros (Personal / RR.HH. y Financiero) y el de Seguridad y Permisos solo se habilitan para el rol
-            Gerente.
-          </p>
+          <CasillasModulos
+            modulos={modulos}
+            cargando={catalogo.isPending}
+            elegidos={datos.modulos}
+            rol={datos.rol}
+            invalido={invalido('modulos')}
+            deshabilitado={guardando}
+            alAlternar={alternar}
+          />
 
           {error && <p className="mensaje error">{error.mensaje}</p>}
 
@@ -256,7 +241,7 @@ export default function Perfiles() {
                 </tr>
               ) : (
                 perfiles.map((p) => (
-                  <tr key={p.id} className={detalle?.id === p.id ? 'seleccionada' : ''}>
+                  <tr key={p.id} className={detalle?.id === p.id || aEditar?.id === p.id ? 'seleccionada' : ''}>
                     <td>{p.codigo}</td>
                     <td>{p.nombre}</td>
                     <td>{ROLES[p.rol]}</td>
@@ -265,6 +250,16 @@ export default function Perfiles() {
                       {/* BTN-47 */}
                       <button className="secundario" onClick={() => setDetalle(p)}>
                         Ver detalle
+                      </button>{' '}
+                      {/* BTN-48 */}
+                      <button
+                        className="secundario"
+                        onClick={() => {
+                          setExito(null);
+                          setAEditar(p);
+                        }}
+                      >
+                        Editar
                       </button>
                     </td>
                   </tr>
@@ -319,6 +314,161 @@ export default function Perfiles() {
           </div>
         </div>
       )}
+
+      {aEditar && (
+        <ModalEdicionPerfil
+          perfil={aEditar}
+          modulos={modulos}
+          alCerrar={() => setAEditar(null)}
+          alGuardar={(mensaje) => {
+            // Paso 17: cierra MOD-12, TBL-26 ya se refrescó y se muestra MSG-100.
+            setAEditar(null);
+            setExito(mensaje);
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+const alternarModulo = (elegidos: string[], codigo: string) =>
+  elegidos.includes(codigo) ? elegidos.filter((c) => c !== codigo) : [...elegidos, codigo];
+
+// CHK-01 (ILA-0031 e ILA-0033): sin rol Gerente, los módulos restringidos quedan deshabilitados.
+function CasillasModulos(props: {
+  modulos: Modulo[];
+  cargando: boolean;
+  elegidos: string[];
+  rol: Rol | '';
+  invalido: boolean;
+  deshabilitado: boolean;
+  alAlternar: (codigo: string) => void;
+}) {
+  return (
+    <>
+      <fieldset className={`modulos-perfil ${props.invalido ? 'invalido' : ''}`} disabled={props.deshabilitado}>
+        <legend>
+          Módulos habilitados <span className="sutil">(CHK-01)</span>
+        </legend>
+        {props.cargando && <p className="sutil">Cargando…</p>}
+        {props.modulos.map((m) => (
+          <label key={m.codigo} className="casilla">
+            <input
+              type="checkbox"
+              checked={props.elegidos.includes(m.codigo)}
+              onChange={() => props.alAlternar(m.codigo)}
+              disabled={m.soloGerente && props.rol !== 'GERENTE'}
+            />
+            {m.nombre}
+            {m.soloGerente && <span className="estado SOLO_GERENTE">Solo Gerente</span>}
+          </label>
+        ))}
+      </fieldset>
+      <p className="sutil">
+        Los módulos financieros (Personal / RR.HH. y Financiero) y el de Seguridad y Permisos solo se habilitan para el rol Gerente.
+      </p>
+    </>
+  );
+}
+
+// MOD-12 (ILA-0033 / CU-SEG-09): el rol SEL-17 es de solo lectura (RN-SEG-14).
+function ModalEdicionPerfil(props: {
+  perfil: FilaPerfil;
+  modulos: Modulo[];
+  alCerrar: () => void;
+  alGuardar: (mensaje: string) => void;
+}) {
+  const { perfil } = props;
+  const [datos, setDatos] = useState({
+    nombre: perfil.nombre,
+    descripcion: perfil.descripcion ?? '',
+    modulos: perfil.modulos,
+  });
+  const consultas = useQueryClient();
+
+  // BTN-01: el backend valida MSG-94, MSG-95, MSG-96, la versión, los módulos restringidos y el acceso a Seguridad.
+  const edicion = useMutation({
+    mutationFn: async () =>
+      (await api.put<{ mensaje: string }>(`/perfiles/${perfil.id}`, { ...datos, version: perfil.version })).data,
+    onSuccess: async (r) => {
+      await consultas.invalidateQueries({ queryKey: ['perfiles'] });
+      await consultas.invalidateQueries({ queryKey: ['cuentas', 'opciones'] });
+      props.alGuardar(r.mensaje); // MSG-100
+    },
+  });
+  const guardando = edicion.isPending;
+  const error = edicion.error ? leerErrorApi(edicion.error) : null;
+  const invalido = (campo: string) => error?.campo === campo;
+
+  const guardar = (e: FormEvent) => {
+    e.preventDefault();
+    edicion.mutate();
+  };
+
+  return (
+    <div className="fondo-modal" onClick={() => !guardando && props.alCerrar()}>
+      <form
+        className="modal"
+        role="dialog"
+        aria-label="Editar perfil de permisos"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={guardar}
+        noValidate
+      >
+        <h3>
+          Editar perfil {perfil.codigo} <span className="sutil">(MOD-12)</span>
+        </h3>
+        <div className="rejilla">
+          <label className={invalido('nombre') ? 'invalido' : ''}>
+            Nombre del perfil <span className="sutil">(INP-56)</span>
+            <input
+              maxLength={60}
+              value={datos.nombre}
+              onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))}
+              aria-invalid={invalido('nombre')}
+              disabled={guardando}
+            />
+          </label>
+          <label>
+            Rol asociado <span className="sutil">(SEL-17)</span>
+            <input value={ROLES[perfil.rol]} disabled />
+          </label>
+          <label className={`completo ${invalido('descripcion') ? 'invalido' : ''}`}>
+            Descripción del perfil <span className="sutil">(INP-57)</span>
+            <textarea
+              rows={2}
+              maxLength={200}
+              value={datos.descripcion}
+              onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))}
+              aria-invalid={invalido('descripcion')}
+              disabled={guardando}
+            />
+          </label>
+        </div>
+        <CasillasModulos
+          modulos={props.modulos}
+          cargando={false}
+          elegidos={datos.modulos}
+          rol={perfil.rol}
+          invalido={invalido('modulos')}
+          deshabilitado={guardando}
+          alAlternar={(codigo) => setDatos((d) => ({ ...d, modulos: alternarModulo(d.modulos, codigo) }))}
+        />
+        <p className="sutil">Para cambiar el rol, registre un perfil nuevo. Los cambios se aplican a las cuentas con este perfil.</p>
+
+        {error && <p className="mensaje error">{error.mensaje}</p>}
+
+        <div className="acciones">
+          {/* BTN-02 */}
+          <button type="button" className="secundario" onClick={props.alCerrar} disabled={guardando}>
+            Cancelar
+          </button>
+          {/* BTN-01 */}
+          <button type="submit" disabled={guardando}>
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

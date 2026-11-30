@@ -20,6 +20,8 @@ export interface FilaPerfil {
   rol: Rol;
   descripcion: string | null;
   modulos: CodigoModulo[];
+  // ILA-0033: bloqueo optimista al editar (script 025).
+  version: number;
 }
 
 export interface DatosRegistroPerfil {
@@ -36,10 +38,10 @@ const texto = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, 
 const obligatorio = (campo: string, etiqueta: string) =>
   new ErrorDominio('MSG-94', `El campo ${etiqueta} es obligatorio. Por favor, complételo para continuar.`, campo);
 
-export const errorSinModulos = () =>
+export const errorSinModulos = (accion: 'registrado' | 'guardado' = 'registrado') =>
   new ErrorDominio(
     'MSG-95',
-    'Debe habilitar al menos un módulo para el perfil de permisos. Un perfil sin módulos asignados no puede ser registrado.',
+    `Debe habilitar al menos un módulo para el perfil de permisos. Un perfil sin módulos asignados no puede ser ${accion}.`,
     'modulos',
   );
 
@@ -73,14 +75,20 @@ export function validarRegistroPerfil(entrada: Record<string, unknown>): DatosRe
   if (!nombre) throw obligatorio('nombre', 'Nombre del Perfil');
   if (!rol) throw obligatorio('rol', 'Rol Asociado');
   if (!ROLES.includes(rol)) throw new ErrorDominio('VAL-PERFIL', 'El rol asociado debe ser Gerente, Vendedor o Mecánico.', 'rol');
+  validarNombreYDescripcion(nombre, descripcion);
+  const modulos = leerModulos(entrada.modulos);
+  if (modulos.length === 0) throw errorSinModulos();
+  return { nombre, rol: rol as Rol, descripcion: descripcion || null, modulos };
+}
+
+const leerModulos = (valor: unknown) =>
+  [...new Set((Array.isArray(valor) ? valor : []).filter((m): m is string => typeof m === 'string'))];
+
+function validarNombreYDescripcion(nombre: string, descripcion: string): void {
   if (nombre.length > 60) throw new ErrorDominio('VAL-PERFIL', 'El nombre del perfil admite como máximo 60 caracteres.', 'nombre');
   if (descripcion.length > 200) {
     throw new ErrorDominio('VAL-PERFIL', 'La descripción admite como máximo 200 caracteres.', 'descripcion');
   }
-  const lista = Array.isArray(entrada.modulos) ? entrada.modulos : [];
-  const modulos = [...new Set(lista.filter((m): m is string => typeof m === 'string'))];
-  if (modulos.length === 0) throw errorSinModulos();
-  return { nombre, rol: rol as Rol, descripcion: descripcion || null, modulos };
 }
 
 // ESP-0031 paso 7 / RN-SEG-12: los módulos existen y los restringidos solo van con el rol Gerente.
@@ -105,3 +113,53 @@ export function leerCriterioPerfiles(valor: unknown): string | undefined {
   }
   return criterio;
 }
+
+// ---------------- ILA-0033 Actualizar perfil ----------------
+
+export interface DatosActualizacionPerfil {
+  nombre: string;
+  descripcion: string | null;
+  modulos: string[];
+  version: number;
+}
+
+// Perfil leído con bloqueo para editarlo; el rol no cambia (RN-SEG-14).
+export interface PerfilBloqueado {
+  id: number;
+  codigo: string;
+  nombre: string;
+  rol: Rol;
+  descripcion: string | null;
+  modulos: CodigoModulo[];
+  version: number;
+}
+
+// ILA-0033 pasos 13 y 14: nombre (MSG-94) y al menos un módulo (MSG-95, RN-SEG-15); el rol no se recibe.
+export function validarActualizacionPerfil(entrada: Record<string, unknown>): DatosActualizacionPerfil {
+  const nombre = texto(entrada.nombre);
+  const descripcion = texto(entrada.descripcion);
+  if (!nombre) throw obligatorio('nombre', 'Nombre del Perfil');
+  validarNombreYDescripcion(nombre, descripcion);
+  const modulos = leerModulos(entrada.modulos);
+  if (modulos.length === 0) throw errorSinModulos('guardado');
+  const version = Number(entrada.version);
+  if (!Number.isInteger(version) || version < 1) throw errorPerfilModificado();
+  return { nombre, descripcion: descripcion || null, modulos, version };
+}
+
+export const errorPerfilInexistente = () => new ErrorDominio('NO-ENCONTRADO', 'El perfil de permisos no existe.');
+
+// RNF-0008: la ficha no da código ni texto literal.
+export const errorPerfilModificado = () =>
+  new ErrorConflicto(
+    'PERFIL-MODIFICADO',
+    'Otro usuario modificó este perfil mientras lo editaba. Cierre la ventana y vuelva a abrirla para ver los datos actuales.',
+  );
+
+// Decisión del integrante 2: siempre queda alguien que pueda administrar usuarios y perfiles.
+export const errorSinAccesoSeguridad = () =>
+  new ErrorConflicto(
+    'SIN-ACCESO-SEGURIDAD',
+    'Debe quedar al menos una cuenta activa con acceso a Seguridad y Permisos. Habilite ese módulo en otro perfil con cuentas activas antes de quitarlo de este.',
+    'modulos',
+  );
