@@ -122,3 +122,25 @@ export interface MovimientoKardex {
   observacion: string | null;
   usuario: string;
 }
+
+// MOD-06 Proveedores
+export interface Rubro {
+  id: number;
+  nombre: string;
+}
+
+export interface Proveedor {
+  id: number;
+  codigo: string;
+  nombre: string;
+  ruc: string;
+  direccion: string;
+  rubroId: number;
+  rubro: string;
+  contacto: string;
+  telefono: string | null;
+  correo: string | null;
+  precioCosto: number | null;
+  precioVenta: number | null;
+  version: number;
+}

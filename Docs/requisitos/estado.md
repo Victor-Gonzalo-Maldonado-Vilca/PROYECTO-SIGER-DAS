@@ -13,11 +13,11 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
-| MOD-06 Proveedores | 0 | 0 | 4 | 1/3/0 |
+| MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **38** | **7** | **41** | |
+| **Total (86 ILA)** | **42** | **7** | **37** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -93,10 +93,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
-| EDU-0006 | ILA-0023 | ESP-0023 | Registrar Proveedor | — | ⬜ | M |  |
-| EDU-0006 | ILA-0024 | ESP-0024 | Consultar Proveedor | — | ⬜ | S |  |
-| EDU-0006 | ILA-0025 | ESP-0025 | Actualizar Proveedor | — | ⬜ | M |  |
-| EDU-0006 | ILA-0026 | ESP-0026 | Eliminar Proveedor | — | ⬜ | M |  |
+| EDU-0006 | ILA-0023 | ESP-0023 | Registrar Proveedor | — | ✅ | — |  |
+| EDU-0006 | ILA-0024 | ESP-0024 | Consultar Proveedor | — | ✅ | — |  |
+| EDU-0006 | ILA-0025 | ESP-0025 | Actualizar Proveedor | — | ✅ | — |  |
+| EDU-0006 | ILA-0026 | ESP-0026 | Eliminar Proveedor | — | ✅ | — | Sin tablas relacionadas todavía: la verificación de dependencias (MSG-83) está preparada y hoy siempre pasa. |
 
 ## MOD-07 — Personal / RR.HH.
 
@@ -165,5 +165,5 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
-- **MOD-06, MOD-07 y MOD-09** no tienen nada implementado: son los bloques más grandes y los más fáciles de asignar completos a un integrante (MOD-07 depende de los empleados de ILA-0027; MOD-09 lee datos de ventas, comprobantes y gastos).
+- **MOD-07 y MOD-09** no tienen nada implementado: son los bloques más grandes y los más fáciles de asignar completos a un integrante (MOD-07 depende de los empleados de ILA-0027; MOD-09 lee datos de ventas, comprobantes y gastos).
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.

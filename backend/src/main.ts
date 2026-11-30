@@ -6,6 +6,11 @@ import { ConsultaInventarioTypeORM } from './acceso_datos/repositorios/inventari
 import { ConsultarInventario } from './aplicacion/inventario/ConsultarInventario';
 import { GestionarCategorias } from './aplicacion/inventario/GestionarCategorias';
 import { RegistrarMovimientos } from './aplicacion/inventario/RegistrarMovimientos';
+import { ConsultaProveedoresTypeORM } from './acceso_datos/repositorios/proveedores';
+import { EliminarProveedor } from './aplicacion/proveedores/EliminarProveedor';
+import { ActualizarProveedor } from './aplicacion/proveedores/ActualizarProveedor';
+import { ConsultarProveedores } from './aplicacion/proveedores/ConsultarProveedores';
+import { RegistrarProveedor } from './aplicacion/proveedores/RegistrarProveedor';
 import { ActualizarCliente } from './aplicacion/clientes/ActualizarCliente';
 import { ConsultarClientes } from './aplicacion/clientes/ConsultarClientes';
 import { InhabilitarCliente } from './aplicacion/clientes/InhabilitarCliente';
@@ -106,6 +111,10 @@ async function iniciar() {
       emitirBoleta: new EmitirBoleta(uow, procesadorSunat),
       consultarComprobantes: new ConsultarComprobantes(new ConsultaComprobantesTypeORM(ds), uow),
       reintentarEnvio: new ReintentarEnvio(procesadorSunat),
+      registrarProveedor: new RegistrarProveedor(uow),
+      actualizarProveedor: new ActualizarProveedor(uow),
+      eliminarProveedor: new EliminarProveedor(uow),
+      consultarProveedores: new ConsultarProveedores(new ConsultaProveedoresTypeORM(ds)),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),

@@ -43,7 +43,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 3. Antes de pedir revisión: `pnpm test` y `pnpm typecheck` en `backend/`, `pnpm build` en `frontend/`.
 4. El CI de GitHub (`.github/workflows/ci.yml`) debe quedar en verde.
 5. Otro integrante revisa y aprueba.
-6. Al integrar, avisa si hay un script nuevo en `db/init/` para que los demás lo apliquen.
+6. Al integrar, avisa si hay un script nuevo en `db/init/` y anótalo en [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main).
 
 ## Para no chocar
 

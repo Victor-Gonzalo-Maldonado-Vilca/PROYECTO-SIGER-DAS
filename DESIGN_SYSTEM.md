@@ -90,7 +90,7 @@ Componentes React reutilizables en `frontend/src/componentes/`: `PanelFirma` (fi
 - Un solo botón principal por grupo; cancelar y acciones menores son `secundario`.
 - El orden en `acciones` es: cancelar y luego confirmar.
 - Mientras se guarda, deshabilita los botones y cambia el texto (`Guardando…`).
-- Los errores del backend muestran código y mensaje: `MSG-102: …`.
+- Los mensajes se muestran con su texto literal, sin el código `MSG-*`; comprueba en pantalla que cada mensaje sí aparezca.
 - El color nunca es la única señal: toda pastilla lleva texto.
 - Agrega estilos al final de `estilos.css`, con un comentario de una línea que cite la ILA o el módulo.
 
@@ -118,3 +118,4 @@ No bloquean la entrega; corrígelas solo si tocas esa parte.
 - `textarea` no tiene el contorno de foco que sí tienen `input` y `select`.
 - Los modales no cierran con `Escape` ni retienen el foco.
 - Los tonos ámbar, azul, violeta y gris están repetidos como hex.
+- Varias pantallas anteriores a MOD-06 todavía muestran el código `MSG-*`.

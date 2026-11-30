@@ -204,3 +204,5 @@ tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 .filtros-pagos { align-items: flex-end; margin-bottom: 0.75rem; }
 .filtros-pagos label { display: flex; flex-direction: column; gap: 0.25rem; }
 .filtros.filtros-pagos input { min-width: 0; }
+/* ILA-0025: nombre y RUC en solo lectura */
+input[readonly] { background: var(--fondo); color: var(--sutil); }

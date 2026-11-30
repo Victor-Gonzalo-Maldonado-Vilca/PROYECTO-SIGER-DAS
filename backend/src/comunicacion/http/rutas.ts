@@ -11,6 +11,11 @@ import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepu
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
 import type { VincularComprobanteOrden } from '../../aplicacion/ordenes/VincularComprobanteOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
+import type { EliminarProveedor } from '../../aplicacion/proveedores/EliminarProveedor';
+import type { ActualizarProveedor } from '../../aplicacion/proveedores/ActualizarProveedor';
+import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
+import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
+import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
 import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCliente';
@@ -70,6 +75,10 @@ export interface CasosDeUso {
   emitirBoleta: EmitirBoleta;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
+  registrarProveedor: RegistrarProveedor;
+  consultarProveedores: ConsultarProveedores;
+  actualizarProveedor: ActualizarProveedor;
+  eliminarProveedor: EliminarProveedor;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -271,6 +280,74 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/proformas/:id',
     ...comercial,
     async(async (req, res) => res.json(await casos.gestionarProformas.eliminar(Number(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-06 Proveedores (EDU-0006, ILA-0023 a ILA-0026) ----------------
+  const proveedores = [conSesion, requiereModulo(Modulos.PROVEEDORES)];
+
+  // ILA-0024: TBL-24 con INP-46 (?q=)
+  r.get(
+    '/proveedores',
+    ...proveedores,
+    async(async (req, res) => res.json(await casos.consultarProveedores.listar(req.usuario, req.query.q))),
+  );
+
+  // SEL-15: catálogo de rubros (antes de /:id)
+  r.get(
+    '/proveedores/rubros',
+    ...proveedores,
+    async(async (req, res) => res.json(await casos.consultarProveedores.rubros(req.usuario))),
+  );
+
+  // ILA-0024: BTN-36 Ver Detalle
+  r.get(
+    '/proveedores/:id',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(await casos.consultarProveedores.detalle(req.usuario, leerIdProveedor(req.params.id))),
+    ),
+  );
+
+  // ILA-0023: BTN-01 Guardar
+  r.post(
+    '/proveedores',
+    ...proveedores,
+    async(async (req, res) =>
+      res.status(201).json(await casos.registrarProveedor.ejecutar(leerCuerpoProveedor(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0025: BTN-01 Guardar (MOD-06 modal)
+  r.put(
+    '/proveedores/:id',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(
+        await casos.actualizarProveedor.ejecutar(
+          leerIdProveedor(req.params.id),
+          leerCuerpoProveedor(req.body),
+          req.usuario,
+        ),
+      ),
+    ),
+  );
+
+  // ILA-0026: BTN-38 Eliminar (verifica dependencias antes de MOD-07)
+  r.get(
+    '/proveedores/:id/eliminacion',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(await casos.eliminarProveedor.verificar(leerIdProveedor(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ILA-0026: BTN-39 Confirmar Eliminación
+  r.delete(
+    '/proveedores/:id',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(await casos.eliminarProveedor.ejecutar(leerIdProveedor(req.params.id), req.usuario)),
+    ),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------
