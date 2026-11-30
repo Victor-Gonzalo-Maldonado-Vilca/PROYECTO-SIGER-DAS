@@ -1,0 +1,143 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { EntradaAuditoria } from '../../dominio/auditoria/RepositorioAuditoria';
+import { ErrorAutorizacion } from '../../dominio/compartido/errores';
+import type { Proveedor } from '../../dominio/proveedores/Proveedor';
+import type { RepositorioProveedores } from '../../dominio/proveedores/repositorios';
+import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
+import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
+import { RegistrarProveedor } from './RegistrarProveedor';
+
+class BaseFalsa {
+  proveedores: Proveedor[] = [];
+  rubros = [1, 2];
+  auditoria: EntradaAuditoria[] = [];
+}
+
+// Confirma los cambios solo si el caso de uso termina sin error (COMMIT/ROLLBACK).
+class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
+  constructor(private readonly bd: BaseFalsa) {}
+
+  async ejecutar<T>(trabajo: (repos: RepositoriosTransaccionales) => Promise<T>): Promise<T> {
+    const tx = { proveedores: this.bd.proveedores.map((p) => ({ ...p })), auditoria: [...this.bd.auditoria] };
+    const proveedores: Partial<RepositorioProveedores> = {
+      existeRuc: async (ruc) => tx.proveedores.some((p) => p.ruc === ruc),
+      existeRubro: async (id) => this.bd.rubros.includes(id),
+      registrar: async (d) => {
+        const id = tx.proveedores.length + 1;
+        const codigo = `PRV-${String(id).padStart(4, '0')}`;
+        tx.proveedores.push({ ...d, id, codigo, precioCosto: null, precioVenta: null, version: 1 });
+        return { id, codigo };
+      },
+    };
+    const resultado = await trabajo({
+      proveedores: proveedores as RepositorioProveedores,
+      auditoria: { registrar: async (e) => void tx.auditoria.push(e) },
+    } as RepositoriosTransaccionales);
+    Object.assign(this.bd, tx);
+    return resultado;
+  }
+}
+
+const usuario = (rol: Rol, modulos: UsuarioAutenticado['modulos']): UsuarioAutenticado => ({
+  id: 1,
+  usuario: rol.toLowerCase(),
+  nombreCompleto: rol,
+  rol,
+  modulos,
+});
+const gerente = usuario(Rol.GERENTE, [Modulos.PROVEEDORES]);
+const vendedor = usuario(Rol.VENDEDOR, [Modulos.VENTAS]);
+
+const datos = {
+  nombre: 'Repuestos del Sur SAC',
+  ruc: '20456789123',
+  direccion: 'Av. Parra 120',
+  rubroId: 1,
+  contacto: 'Ana Quispe',
+  telefono: '054 223344',
+  correo: 'ventas@delsur.pe',
+};
+
+let bd: BaseFalsa;
+let uow: UnidadDeTrabajoFalsa;
+
+beforeEach(() => {
+  bd = new BaseFalsa();
+  uow = new UnidadDeTrabajoFalsa(bd);
+});
+
+const sinCambios = () => {
+  expect(bd.proveedores).toHaveLength(0);
+  expect(bd.auditoria).toHaveLength(0);
+};
+
+describe('ILA-0023 Registrar proveedor', () => {
+  const registrar = (entrada: Record<string, unknown>, u = gerente) => new RegistrarProveedor(uow).ejecutar(entrada, u);
+
+  it('registra, audita y responde MSG-77', async () => {
+    const r = await registrar(datos);
+    expect(r).toEqual({
+      codigo: 'MSG-77',
+      mensaje: 'El proveedor ha sido registrado exitosamente en el sistema.',
+      proveedorId: 1,
+      codigoProveedor: 'PRV-0001',
+    });
+    expect(bd.proveedores[0]).toMatchObject(datos);
+    expect(bd.auditoria[0]).toMatchObject({ accion: 'REGISTRAR_PROVEEDOR', entidadId: 1 });
+  });
+
+  it('acepta teléfono y correo vacíos', async () => {
+    await registrar({ ...datos, telefono: '', correo: undefined });
+    expect(bd.proveedores[0]).toMatchObject({ telefono: null, correo: null });
+  });
+
+  it.each([
+    ['nombre', 'Nombre del Proveedor'],
+    ['ruc', 'RUC'],
+    ['direccion', 'Dirección'],
+    ['rubroId', 'Rubro'],
+    ['contacto', 'Nombre de Contacto'],
+  ])('exige %s con MSG-74', async (campo, etiqueta) => {
+    await expect(registrar({ ...datos, [campo]: '  ' })).rejects.toMatchObject({
+      codigo: 'MSG-74',
+      message: `El campo ${etiqueta} es obligatorio. Por favor, complételo para continuar.`,
+      campo,
+    });
+    sinCambios();
+  });
+
+  it.each(['2045678912', '204567891234', '20-45678912', '20456 78912', '2045678912A'])(
+    'rechaza el RUC %s con MSG-75',
+    async (ruc) => {
+      await expect(registrar({ ...datos, ruc })).rejects.toMatchObject({
+        codigo: 'MSG-75',
+        message:
+          'El RUC ingresado no es válido. Debe contener exactamente 11 dígitos numéricos sin espacios ni caracteres especiales.',
+        campo: 'ruc',
+      });
+      sinCambios();
+    },
+  );
+
+  it('rechaza un RUC ya registrado con MSG-76', async () => {
+    await registrar(datos);
+    await expect(registrar({ ...datos, nombre: 'Otro' })).rejects.toMatchObject({
+      codigo: 'MSG-76',
+      message:
+        'El proveedor con el RUC ingresado ya se encuentra registrado en el sistema. No es posible crear un registro duplicado.',
+      campo: 'ruc',
+    });
+    expect(bd.proveedores).toHaveLength(1);
+    expect(bd.auditoria).toHaveLength(1);
+  });
+
+  it('rechaza un rubro que no está en el catálogo', async () => {
+    await expect(registrar({ ...datos, rubroId: 99 })).rejects.toMatchObject({ campo: 'rubroId' });
+    sinCambios();
+  });
+
+  it('exige permiso sobre MOD-06', async () => {
+    await expect(registrar(datos, vendedor)).rejects.toThrow(ErrorAutorizacion);
+    sinCambios();
+  });
+});

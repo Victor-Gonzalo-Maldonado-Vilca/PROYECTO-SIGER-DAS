@@ -6,6 +6,7 @@ import { ConsultaInventarioTypeORM } from './acceso_datos/repositorios/inventari
 import { ConsultarInventario } from './aplicacion/inventario/ConsultarInventario';
 import { GestionarCategorias } from './aplicacion/inventario/GestionarCategorias';
 import { RegistrarMovimientos } from './aplicacion/inventario/RegistrarMovimientos';
+import { RegistrarProveedor } from './aplicacion/proveedores/RegistrarProveedor';
 import { ActualizarCliente } from './aplicacion/clientes/ActualizarCliente';
 import { ConsultarClientes } from './aplicacion/clientes/ConsultarClientes';
 import { InhabilitarCliente } from './aplicacion/clientes/InhabilitarCliente';
@@ -83,6 +84,7 @@ async function iniciar() {
       emitirBoleta: new EmitirBoleta(uow, procesadorSunat),
       consultarComprobantes: new ConsultarComprobantes(new ConsultaComprobantesTypeORM(ds), uow),
       reintentarEnvio: new ReintentarEnvio(procesadorSunat),
+      registrarProveedor: new RegistrarProveedor(uow),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),

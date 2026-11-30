@@ -11,6 +11,8 @@ import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepu
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
 import type { VincularComprobanteOrden } from '../../aplicacion/ordenes/VincularComprobanteOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
+import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
+import { leerCuerpoProveedor } from './esquemas/proveedores';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
 import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCliente';
@@ -53,6 +55,7 @@ export interface CasosDeUso {
   emitirBoleta: EmitirBoleta;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
+  registrarProveedor: RegistrarProveedor;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -198,6 +201,18 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/proformas/:id',
     ...comercial,
     async(async (req, res) => res.json(await casos.gestionarProformas.eliminar(Number(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-06 Proveedores (EDU-0006, ILA-0023 a ILA-0026) ----------------
+  const proveedores = [conSesion, requiereModulo(Modulos.PROVEEDORES)];
+
+  // ILA-0023: BTN-01 Guardar
+  r.post(
+    '/proveedores',
+    ...proveedores,
+    async(async (req, res) =>
+      res.status(201).json(await casos.registrarProveedor.ejecutar(leerCuerpoProveedor(req.body), req.usuario)),
+    ),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------
