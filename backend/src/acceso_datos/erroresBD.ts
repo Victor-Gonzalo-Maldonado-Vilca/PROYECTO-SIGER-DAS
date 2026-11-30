@@ -1,6 +1,7 @@
 import { QueryFailedError } from 'typeorm';
 import { ErrorConflicto } from '../dominio/compartido/errores';
 import { errorRucDuplicado } from '../dominio/proveedores/Proveedor';
+import { errorPerfilConCuentasActivasAlConfirmar, errorPerfilDuplicado } from '../dominio/seguridad/Perfil';
 
 /** Restricción única de PostgreSQL -> mensaje del catálogo. */
 const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
@@ -69,6 +70,9 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'El empleado seleccionado ya cuenta con una cuenta de usuario. Cada empleado admite una sola cuenta de acceso.',
     'empleadoId',
   ),
+  // ILA-0031: dos registros simultáneos del mismo nombre de perfil (script 024 y la restricción original).
+  uq_perfil_nombre: errorPerfilDuplicado(),
+  tab_perfil_permiso_nombre_perfil_key: errorPerfilDuplicado(),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',
@@ -87,6 +91,10 @@ export function traducirErrorBD(error: unknown): unknown {
     // RN-INV-04: se registró un producto en la categoría mientras se eliminaba.
     if (driver.code === '23503' && driver.constraint === 'fk_producto_categoria') {
       return new ErrorConflicto('CATEGORIA-CON-PRODUCTOS', 'No se puede eliminar la categoría porque tiene productos asociados');
+    }
+    // ILA-0034: se asignó el perfil a una cuenta mientras se eliminaba.
+    if (driver.code === '23503' && driver.constraint === 'tab_usuario_perfil_id_fkey') {
+      return errorPerfilConCuentasActivasAlConfirmar();
     }
     if (driver.code === '23505' && driver.constraint && RESTRICCIONES_UNICAS[driver.constraint]) {
       const base = RESTRICCIONES_UNICAS[driver.constraint];

@@ -132,8 +132,8 @@ export default function Personal() {
   const errorDetalle = detalle.error ? leerErrorApi(detalle.error) : null;
   const vacio =
     criterio === undefined
-      ? 'MSG-90: No se encontraron empleados registrados en el sistema. Puede iniciar el registro de un nuevo empleado.'
-      : 'MSG-91: No se encontraron empleados que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.';
+      ? 'No se encontraron empleados registrados en el sistema. Puede iniciar el registro de un nuevo empleado.'
+      : 'No se encontraron empleados que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.';
 
   const invalido = (campo: string) => error?.campo === campo;
 
@@ -187,7 +187,6 @@ export default function Personal() {
 
           {error && (
             <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
             </p>
           )}
@@ -224,7 +223,6 @@ export default function Personal() {
         </div>
         {errorLista && (
           <p className="mensaje error">
-            {errorLista.codigo && <strong>{errorLista.codigo}: </strong>}
             {errorLista.mensaje}
           </p>
         )}
@@ -470,7 +468,6 @@ function FormularioEdicion(props: { empleado: DetalleEmpleado; alCerrar: () => v
 
       {error && (
         <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </p>
       )}

@@ -77,6 +77,8 @@ docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-ent
 | `021_pago_sueldo.sql` | Integrante 2 | MOD-07 Pagos de sueldo (`tab_pago_sueldo`, gastos de planilla para MOD-09) |
 | `022_cuenta_version.sql` | Integrante 2 | MOD-01 Bloqueo optimista al editar cuentas |
 | `023_cuenta_desactivacion.sql` | Integrante 2 | MOD-01 Fecha de baja al desactivar cuentas |
+| `024_perfil_nombre_unico.sql` | Integrante 2 | MOD-01 Nombre de perfil único sin distinguir mayúsculas |
+| `025_perfil_version.sql` | Integrante 2 | MOD-01 Bloqueo optimista al editar perfiles |
 | `060_proveedores.sql` | Integrante 1 | MOD-06 Proveedores |
 
 Quien agrega un script a `db/init/` suma su fila en esta tabla en el mismo Pull Request. Una base creada desde cero ya los incluye.

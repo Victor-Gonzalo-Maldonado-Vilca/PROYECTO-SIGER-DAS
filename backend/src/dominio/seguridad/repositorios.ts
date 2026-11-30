@@ -1,5 +1,6 @@
 import type { CuentaBloqueada, EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from './Cuenta';
-import type { Rol } from './permisos';
+import type { FilaPerfil, ModuloCatalogo, PerfilBloqueado } from './Perfil';
+import type { CodigoModulo, Rol } from './permisos';
 
 // Empleado leído con bloqueo para crearle la cuenta (RN-SEG-05).
 export interface EmpleadoParaCuenta {
@@ -47,4 +48,42 @@ export interface ConsultaCuentas {
   empleadosSinCuenta(): Promise<EmpleadoSinCuenta[]>;
   // SEL-37.
   perfiles(): Promise<OpcionPerfil[]>;
+}
+
+export interface NuevoPerfil {
+  nombre: string;
+  rol: Rol;
+  descripcion: string | null;
+  modulos: CodigoModulo[];
+}
+
+// Repositorio transaccional de Tab_PRF (tab_perfil_permiso) y sus módulos (tab_perfil_modulo).
+export interface RepositorioPerfiles {
+  // CHK-01: catálogo de Tab_modulo.
+  catalogoModulos(): Promise<ModuloCatalogo[]>;
+  // ILA-0031 paso 16 / ILA-0033 paso 15: unicidad del nombre (sin distinguir mayúsculas), excluyendo el perfil editado.
+  existeNombre(nombre: string, exceptoPerfilId?: number): Promise<boolean>;
+  // ILA-0031 paso 17: INSERT del perfil con código PRF-NN y sus módulos.
+  registrar(perfil: NuevoPerfil): Promise<{ id: number; codigo: string }>;
+  // ILA-0033: ids de los perfiles con MOD-01, bloqueados en orden de id ANTES que el perfil editado
+  // (dos ediciones simultáneas toman los bloqueos en el mismo orden y no se interbloquean).
+  bloquearPerfilesConSeguridad(): Promise<number[]>;
+  // ILA-0033 pasos 5 y 6: perfil con FOR UPDATE y sus módulos actuales.
+  bloquearPerfil(perfilId: number): Promise<PerfilBloqueado | null>;
+  // Cuentas ACTIVAS cuyo perfil está entre los indicados.
+  contarCuentasActivas(perfilIds: number[]): Promise<number>;
+  // ILA-0033 paso 16: nombre, descripción y módulos (rol inalterado); devuelve la nueva versión.
+  actualizar(perfilId: number, nombre: string, descripcion: string | null, modulos: CodigoModulo[]): Promise<number>;
+  // ILA-0034 paso 5: cuentas que usan ESE perfil (decisión del integrante 2), activas e inactivas.
+  contarCuentasDelPerfil(perfilId: number): Promise<{ activas: number; inactivas: number }>;
+  // ILA-0034 paso 10: DELETE del perfil; sus módulos se borran en cascada.
+  eliminar(perfilId: number): Promise<void>;
+}
+
+// Consultas de solo lectura de Gestión de Permisos (INT-031).
+export interface ConsultaPerfiles {
+  // TBL-26 por código; con criterio, coincidencia parcial en nombre o rol (ILA-0032).
+  listar(criterio?: string): Promise<FilaPerfil[]>;
+  // CHK-01.
+  modulos(): Promise<ModuloCatalogo[]>;
 }

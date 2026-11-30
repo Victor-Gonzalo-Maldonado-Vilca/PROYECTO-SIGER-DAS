@@ -28,6 +28,10 @@ import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta
 import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
 import type { ActualizarCuenta } from '../../aplicacion/seguridad/ActualizarCuenta';
 import type { DesactivarCuenta } from '../../aplicacion/seguridad/DesactivarCuenta';
+import type { ConsultarPerfiles } from '../../aplicacion/seguridad/ConsultarPerfiles';
+import type { ActualizarPerfil } from '../../aplicacion/seguridad/ActualizarPerfil';
+import type { EliminarPerfil } from '../../aplicacion/seguridad/EliminarPerfil';
+import type { RegistrarPerfil } from '../../aplicacion/seguridad/RegistrarPerfil';
 import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
@@ -49,7 +53,7 @@ import { errorSueldoYaEliminado } from '../../dominio/personal/Sueldo';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
-import { leerCriterio, leerIdCuenta, leerIdEmpleado, leerIdSueldo } from './esquemas/empleados';
+import { leerCriterio, leerIdCuenta, leerIdEmpleado, leerIdPerfil, leerIdSueldo } from './esquemas/empleados';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -97,6 +101,10 @@ export interface CasosDeUso {
   consultarCuentas: ConsultarCuentas;
   actualizarCuenta: ActualizarCuenta;
   desactivarCuenta: DesactivarCuenta;
+  registrarPerfil: RegistrarPerfil;
+  consultarPerfiles: ConsultarPerfiles;
+  actualizarPerfil: ActualizarPerfil;
+  eliminarPerfil: EliminarPerfil;
   // CU-SEG-06: revoca las sesiones de cuentas desactivadas.
   verificarSesion: VerificarSesion;
   consultarSueldos: ConsultarSueldos;
@@ -161,6 +169,51 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/cuentas/:id/desactivar',
     ...seguridad,
     async(async (req, res) => res.json(await casos.desactivarCuenta.ejecutar(leerIdCuenta(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-01 Gestión de Permisos (EDU-0008, INT-031) ----------------
+  // ILA-0031 / ILA-0032: TBL-26 con INP-58 (?q)
+  r.get(
+    '/perfiles',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.consultarPerfiles.listar(req.usuario, leerCriterio(req.query.q)))),
+  );
+
+  // ILA-0031: CHK-01 con los módulos de Tab_modulo
+  r.get(
+    '/perfiles/modulos',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.consultarPerfiles.modulos(req.usuario))),
+  );
+
+  // ILA-0031: BTN-01 Guardar
+  r.post(
+    '/perfiles',
+    ...seguridad,
+    async(async (req, res) => res.status(201).json(await casos.registrarPerfil.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0033: BTN-01 Guardar en MOD-12
+  r.put(
+    '/perfiles/:id',
+    ...seguridad,
+    async(async (req, res) =>
+      res.json(await casos.actualizarPerfil.ejecutar(leerIdPerfil(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0034: BTN-49 Eliminar (verifica antes de abrir MOD-13)
+  r.get(
+    '/perfiles/:id/eliminacion',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.eliminarPerfil.verificar(leerIdPerfil(req.params.id), req.usuario))),
+  );
+
+  // ILA-0034: BTN-50 Confirmar Eliminación
+  r.delete(
+    '/perfiles/:id',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.eliminarPerfil.ejecutar(leerIdPerfil(req.params.id), req.usuario))),
   );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------

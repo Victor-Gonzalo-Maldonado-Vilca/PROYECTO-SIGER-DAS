@@ -37,9 +37,17 @@ export class RepositorioUsuariosTypeORM implements RepositorioUsuarios, Consulta
     await this.ds.query('UPDATE tab_usuario SET ultimo_ingreso = NOW() WHERE id = $1', [id]);
   }
 
-  // CU-SEG-06: se consulta en cada petición autenticada (búsqueda por clave primaria).
-  async cuentaActiva(id: number): Promise<boolean> {
-    const filas: unknown[] = await this.ds.query(`SELECT 1 FROM tab_usuario WHERE id = $1 AND estado = 'ACTIVA'`, [id]);
-    return filas.length > 0;
+  // CU-SEG-06 / CU-SEG-09: se consulta en cada petición autenticada (búsqueda por clave primaria).
+  async permisosVigentes(id: number): Promise<{ rol: Rol; modulos: CodigoModulo[] } | null> {
+    const [f]: Array<Record<string, unknown>> = await this.ds.query(
+      `SELECT p.rol_asociado,
+              COALESCE(ARRAY(SELECT pm.modulo_codigo FROM tab_perfil_modulo pm
+                              WHERE pm.perfil_id = p.id ORDER BY pm.modulo_codigo), '{}') AS modulos
+         FROM tab_usuario u
+         JOIN tab_perfil_permiso p ON p.id = u.perfil_id
+        WHERE u.id = $1 AND u.estado = 'ACTIVA'`,
+      [id],
+    );
+    return f ? { rol: f.rol_asociado as Rol, modulos: f.modulos as CodigoModulo[] } : null;
   }
 }

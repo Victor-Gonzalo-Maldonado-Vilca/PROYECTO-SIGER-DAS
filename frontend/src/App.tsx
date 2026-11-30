@@ -11,6 +11,7 @@ import OrdenesServicio from './paginas/OrdenesServicio';
 import Personal from './paginas/Personal';
 import Sueldos from './paginas/Sueldos';
 import Usuarios from './paginas/Usuarios';
+import Perfiles from './paginas/Perfiles';
 import Proformas from './paginas/Proformas';
 import Proveedores from './paginas/Proveedores';
 import VentasMoto from './paginas/VentasMoto';
@@ -41,6 +42,8 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'sueldos', titulo: 'Sueldos', modulo: 'MOD-07', rol: 'GERENTE', componente: Sueldos },
   // ILA-0067: Gestión de Usuarios (permiso GestionUsuarios = MOD-01)
   { clave: 'usuarios', titulo: 'Usuarios', modulo: 'MOD-01', componente: Usuarios },
+  // ILA-0031: Gestión de Permisos (perfiles, MOD-01)
+  { clave: 'perfiles', titulo: 'Perfiles', modulo: 'MOD-01', componente: Perfiles },
 ];
 
 export default function App() {

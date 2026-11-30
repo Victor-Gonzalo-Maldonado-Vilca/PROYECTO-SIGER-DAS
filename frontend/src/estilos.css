@@ -206,3 +206,15 @@ tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 .filtros.filtros-pagos input { min-width: 0; }
 /* ILA-0025: nombre y RUC en solo lectura */
 input[readonly] { background: var(--fondo); color: var(--sutil); }
+
+/* ILA-0031 — INP-57 a todo el ancho y CHK-01 en columnas */
+.rejilla > label.completo { grid-column: 1 / -1; }
+.modulos-perfil { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.5rem 1rem; border: 1px solid var(--borde); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0 0.5rem; }
+.modulos-perfil legend { padding: 0 0.25rem; font-weight: 600; }
+.modulos-perfil.invalido { border-color: var(--error-texto); background: var(--error-fondo); }
+.modulos-perfil label.casilla:has(input:disabled) { color: var(--sutil); }
+.estado.SOLO_GERENTE { background: var(--error-fondo); color: var(--error-texto); }
+
+/* ILA-0032 — módulos de MOD-11, uno por línea */
+.modulos-detalle { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: grid; gap: 0.4rem; }
+.modulos-detalle .estado.SOLO_GERENTE { margin-left: 0.4rem; }
