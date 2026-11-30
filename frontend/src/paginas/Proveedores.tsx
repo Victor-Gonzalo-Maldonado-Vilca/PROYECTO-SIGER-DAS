@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { CamposProveedor, type FormularioProveedor } from '../componentes/CamposProveedor';
+import { ConfirmarEliminacion, DetalleProveedor } from '../componentes/ModalesProveedor';
 import type { Proveedor, Rubro } from '../tipos';
 
 /**
@@ -33,7 +34,6 @@ const aFormulario = (p: Proveedor): FormularioProveedor => ({
   precioVenta: p.precioVenta?.toFixed(2) ?? '',
 });
 
-const soles = (n: number | null) => (n === null ? '—' : `S/ ${n.toFixed(2)}`);
 const conCodigo = (e: ErrorApi) => (e.codigo?.startsWith('MSG') ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
 const obtener = async (id: number) => (await api.get<Proveedor>(`/proveedores/${id}`)).data;
 
@@ -274,38 +274,7 @@ export default function Proveedores() {
         </div>
       </div>
 
-      {detalle && (
-        <div className="fondo-modal" onClick={() => setDetalle(null)}>
-          <div className="modal" role="dialog" aria-label="Detalle del proveedor" onClick={(e) => e.stopPropagation()}>
-            <h3>Detalle del proveedor</h3>
-            <dl className="ficha">
-              <dt>Código</dt>
-              <dd>{detalle.codigo}</dd>
-              <dt>Nombre</dt>
-              <dd>{detalle.nombre}</dd>
-              <dt>RUC</dt>
-              <dd>{detalle.ruc}</dd>
-              <dt>Dirección</dt>
-              <dd>{detalle.direccion}</dd>
-              <dt>Rubro</dt>
-              <dd>{detalle.rubro}</dd>
-              <dt>Nombre de Contacto</dt>
-              <dd>{detalle.contacto}</dd>
-              <dt>Teléfono</dt>
-              <dd>{detalle.telefono ?? '—'}</dd>
-              <dt>Correo Electrónico</dt>
-              <dd>{detalle.correo ?? '—'}</dd>
-              <dt>Precio de Costo</dt>
-              <dd>{soles(detalle.precioCosto)}</dd>
-              <dt>Precio de Venta</dt>
-              <dd>{soles(detalle.precioVenta)}</dd>
-            </dl>
-            <div className="acciones">
-              <button onClick={() => setDetalle(null)}>Cerrar</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {detalle && <DetalleProveedor proveedor={detalle} cerrar={() => setDetalle(null)} />}
 
       {edicion && (
         <div className="fondo-modal">
@@ -346,32 +315,16 @@ export default function Proveedores() {
       )}
 
       {aEliminar && (
-        <div className="fondo-modal">
-          <div className="modal" role="dialog" aria-label="Confirmar eliminación">
-            <h3>Eliminar proveedor</h3>
-            {/* LBL-16 */}
-            <p>
-              ¿Está seguro de que desea eliminar al proveedor {aEliminar.nombre} con RUC {aEliminar.ruc}? Esta acción es
-              permanente e irreversible y no podrá deshacerse una vez confirmada.
-            </p>
-            {eliminar.error && <p className="mensaje error">{conCodigo(leerErrorApi(eliminar.error))}</p>}
-            <div className="acciones">
-              <button
-                className="secundario"
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setAEliminar(null);
-                }}
-              >
-                Cancelar
-              </button>
-              <button disabled={eliminar.isPending} onClick={() => eliminar.mutate(aEliminar.id)}>
-                {eliminar.isPending ? 'Eliminando…' : 'Confirmar Eliminación'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmarEliminacion
+          proveedor={aEliminar}
+          error={eliminar.error ? conCodigo(leerErrorApi(eliminar.error)) : null}
+          eliminando={eliminar.isPending}
+          cancelar={() => {
+            limpiarAvisos();
+            setAEliminar(null);
+          }}
+          confirmar={() => eliminar.mutate(aEliminar.id)}
+        />
       )}
     </section>
   );
