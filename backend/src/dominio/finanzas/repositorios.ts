@@ -1,3 +1,4 @@
+import type { DatosGasto, GastoOperativo } from './GastoOperativo';
 import type { DatosTipoTransaccion, EstadoTipoTransaccion, TipoTransaccionNegocio } from './TipoTransaccionNegocio';
 
 /** Repositorio transaccional de Tab_tipo_transaccion (MOD-09). */
@@ -24,4 +25,40 @@ export interface FiltroTiposTransaccion {
 export interface ConsultaTiposTransaccion {
   listar(filtro: FiltroTiposTransaccion): Promise<TipoTransaccionNegocio[]>;
   detalle(tipoId: number): Promise<TipoTransaccionNegocio | null>;
+}
+
+/** Repositorio transaccional de Tab_gasto_operativo (MOD-09). */
+export interface RepositorioGastos {
+  existeCategoria(categoriaId: number): Promise<boolean>;
+  /** `usuarioId` queda como trazabilidad del gasto. */
+  registrar(datos: DatosGasto, usuarioId: number): Promise<number>;
+  /** Lee el gasto bloqueándolo (FOR UPDATE) hasta el COMMIT. */
+  bloquear(gastoId: number): Promise<GastoOperativo | null>;
+  /** Devuelve la nueva versión. */
+  actualizar(gastoId: number, datos: DatosGasto): Promise<number>;
+  eliminar(gastoId: number): Promise<void>;
+}
+
+export interface CategoriaGasto {
+  id: number;
+  nombre: string;
+}
+
+/** Fila de TBL-32. */
+export interface FilaGasto extends GastoOperativo {
+  categoria: string;
+}
+
+/** SEL-13 y SEL-14. */
+export interface FiltroGastos {
+  categoriaId?: number;
+  desde?: string;
+  hasta?: string;
+}
+
+/** Consultas de solo lectura (ILA-0040). */
+export interface ConsultaGastos {
+  listar(filtro: FiltroGastos): Promise<FilaGasto[]>;
+  detalle(gastoId: number): Promise<FilaGasto | null>;
+  categorias(): Promise<CategoriaGasto[]>;
 }

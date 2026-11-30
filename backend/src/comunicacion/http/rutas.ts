@@ -16,6 +16,11 @@ import type { ActualizarProveedor } from '../../aplicacion/proveedores/Actualiza
 import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
+import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
+import type { RegistrarGasto } from '../../aplicacion/finanzas/RegistrarGasto';
+import type { ConsultarGastos } from '../../aplicacion/finanzas/ConsultarGastos';
+import type { ActualizarGasto } from '../../aplicacion/finanzas/ActualizarGasto';
+import type { EliminarGasto } from '../../aplicacion/finanzas/EliminarGasto';
 import { leerCuerpoTipoTransaccion, leerIdTipoTransaccion } from './esquemas/tiposTransaccion';
 import type { RegistrarTipoTransaccion } from '../../aplicacion/finanzas/RegistrarTipoTransaccion';
 import type { ConsultarTiposTransaccion } from '../../aplicacion/finanzas/ConsultarTiposTransaccion';
@@ -71,6 +76,10 @@ export interface CasosDeUso {
   consultarTiposTransaccion: ConsultarTiposTransaccion;
   actualizarTipoTransaccion: ActualizarTipoTransaccion;
   eliminarTipoTransaccion: EliminarTipoTransaccion;
+  registrarGasto: RegistrarGasto;
+  consultarGastos: ConsultarGastos;
+  actualizarGasto: ActualizarGasto;
+  eliminarGasto: EliminarGasto;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -353,6 +362,56 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
         ),
       ),
     ),
+  );
+
+  // ---------------- MOD-09 Gastos operativos (EDU-0010, ILA-0039 a ILA-0042) ----------------
+
+  // ILA-0040: TBL-32 con SEL-13 (?categoriaId=) y SEL-14 (?desde=&hasta=)
+  r.get(
+    '/gastos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarGastos.listar(req.usuario, req.query))),
+  );
+
+  // SEL-12: catálogo de categorías (antes de /:id)
+  r.get(
+    '/gastos/categorias',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarGastos.categorias(req.usuario))),
+  );
+
+  // ILA-0041: BTN-03 Editar
+  r.get(
+    '/gastos/:id',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarGastos.detalle(req.usuario, leerIdGasto(req.params.id)))),
+  );
+
+  // ILA-0039: BTN-01 Guardar
+  r.post(
+    '/gastos',
+    ...finanzas,
+    async(async (req, res) =>
+      res.status(201).json(await casos.registrarGasto.ejecutar(leerCuerpoGasto(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0041: BTN-01 Guardar (MOD-18 modal)
+  r.put(
+    '/gastos/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.actualizarGasto.ejecutar(leerIdGasto(req.params.id), leerCuerpoGasto(req.body), req.usuario),
+      ),
+    ),
+  );
+
+  // ILA-0042: BTN-20 Confirmar (MOD-19 modal)
+  r.delete(
+    '/gastos/:id',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.eliminarGasto.ejecutar(leerIdGasto(req.params.id), req.usuario))),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------

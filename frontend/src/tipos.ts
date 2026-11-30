@@ -155,3 +155,19 @@ export interface TipoTransaccionNegocio {
   fechaCreacion: string;
   version: number;
 }
+
+// MOD-09 Gastos operativos
+export interface CategoriaGasto {
+  id: number;
+  nombre: string;
+}
+
+export interface Gasto {
+  id: number;
+  concepto: string;
+  monto: number;
+  fecha: string;
+  categoriaId: number;
+  categoria: string;
+  version: number;
+}

@@ -44,6 +44,11 @@ import { RegistrarTipoTransaccion } from './aplicacion/finanzas/RegistrarTipoTra
 import { ConsultarTiposTransaccion } from './aplicacion/finanzas/ConsultarTiposTransaccion';
 import { ActualizarTipoTransaccion } from './aplicacion/finanzas/ActualizarTipoTransaccion';
 import { EliminarTipoTransaccion } from './aplicacion/finanzas/EliminarTipoTransaccion';
+import { ConsultaGastosTypeORM } from './acceso_datos/repositorios/gastos';
+import { RegistrarGasto } from './aplicacion/finanzas/RegistrarGasto';
+import { ConsultarGastos } from './aplicacion/finanzas/ConsultarGastos';
+import { ActualizarGasto } from './aplicacion/finanzas/ActualizarGasto';
+import { EliminarGasto } from './aplicacion/finanzas/EliminarGasto';
 import { crearApp } from './comunicacion/http/app';
 import { ServicioHashBcrypt, ServicioTokenJwt } from './comunicacion/seguridad/adaptadores';
 import { iniciarJobReintentos } from './integraciones/JobReintentos';
@@ -101,6 +106,10 @@ async function iniciar() {
       actualizarTipoTransaccion: new ActualizarTipoTransaccion(uow),
       eliminarTipoTransaccion: new EliminarTipoTransaccion(uow),
       consultarTiposTransaccion: new ConsultarTiposTransaccion(new ConsultaTiposTransaccionTypeORM(ds)),
+      registrarGasto: new RegistrarGasto(uow),
+      actualizarGasto: new ActualizarGasto(uow),
+      eliminarGasto: new EliminarGasto(uow),
+      consultarGastos: new ConsultarGastos(new ConsultaGastosTypeORM(ds)),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),

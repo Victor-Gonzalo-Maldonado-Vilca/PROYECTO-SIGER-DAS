@@ -8,6 +8,7 @@ import {
   RepositorioPendientesTypeORM,
   RepositorioTransaccionesFacturablesTypeORM,
 } from './repositorios/comprobantes';
+import { RepositorioGastosTypeORM } from './repositorios/gastos';
 import {
   RepositorioConformidadesTypeORM,
   RepositorioHistorialOrdenTypeORM,
@@ -45,6 +46,7 @@ export class UnidadDeTrabajoTypeORM implements UnidadDeTrabajo {
         inventario: new RepositorioInventarioTypeORM(em),
         proveedores: new RepositorioProveedoresTypeORM(em),
         tiposTransaccion: new RepositorioTiposTransaccionTypeORM(em),
+        gastos: new RepositorioGastosTypeORM(em),
         auditoria: new RepositorioAuditoriaTypeORM(em),
       }),
     );

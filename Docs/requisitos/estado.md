@@ -16,8 +16,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 0 | 0 | 9 | 1/5/3 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
-| MOD-09 Financiero y Reportes | 4 | 0 | 15 | 1/13/1 |
-| **Total (86 ILA)** | **33** | **7** | **46** | |
+| MOD-09 Financiero y Reportes | 8 | 0 | 11 | 1/10/0 |
+| **Total (86 ILA)** | **37** | **7** | **42** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -130,10 +130,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0003 | ILA-0009 | ESP-0009 | Consultar los tipos de transacción registrados | — | ✅ | — |  |
 | EDU-0003 | ILA-0010 | ESP-0010 | Actualización de información de tipos de transacción | — | ✅ | — |  |
 | EDU-0003 | ILA-0011 | ESP-0011 | Eliminar tipos de transacción | — | ✅ | — |  |
-| EDU-0010 | ILA-0039 | ESP-0039 | Registro de Gasto Operativo | — | ⬜ | L |  |
-| EDU-0010 | ILA-0040 | ESP-0040 | Consulta de Gastos Operativos | — | ⬜ | M |  |
-| EDU-0010 | ILA-0041 | ESP-0041 | Actualización de Gastos Operativos | — | ⬜ | M |  |
-| EDU-0010 | ILA-0042 | ESP-0042 | Eliminación de Gastos Operativos | — | ⬜ | M |  |
+| EDU-0010 | ILA-0039 | ESP-0039 | Registro de Gasto Operativo | — | ✅ | — |  |
+| EDU-0010 | ILA-0040 | ESP-0040 | Consulta de Gastos Operativos | — | ✅ | — |  |
+| EDU-0010 | ILA-0041 | ESP-0041 | Actualización de Gastos Operativos | — | ✅ | — |  |
+| EDU-0010 | ILA-0042 | ESP-0042 | Eliminación de Gastos Operativos | — | ✅ | — |  |
 | EDU-0010 | ILA-0043 | ESP-0043 | Calcular utilidad del período | — | ⬜ | M |  |
 | EDU-0014 | ILA-0056 | ESP-0056 | Registro de Ingreso por Área de Negocio | — | ⬜ | M |  |
 | EDU-0014 | ILA-0057 | ESP-0057 | Eliminar Ingreso Registrado (con Auditoría) | — | ⬜ | M |  |
@@ -165,7 +165,8 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
-- **MOD-07** no tiene nada implementado (depende de los empleados de ILA-0027). **MOD-09** solo tiene los tipos de transacción (ILA-0008 a ILA-0011); faltan gastos, ingresos, utilidad y reportes.
+- **MOD-07** no tiene nada implementado (depende de los empleados de ILA-0027). **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) y los gastos operativos (ILA-0039 a ILA-0042); faltan ingresos, utilidad y reportes.
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.
 > - ILA-0008 a ILA-0011: el permiso se aplica como el módulo `MOD-09` (solo el Gerente), aunque la ilación nombra al recepcionista. La ilación no define los motivos de SEL-11; se usan «Registrado por error», «Registro duplicado», «Línea de negocio descontinuada» y «Otro». El texto de MSG-42 se toma de ESP-0011. Las cuatro interfaces se unifican en una pantalla.
 > - ILA-0011: ninguna tabla referencia a los tipos de transacción; `tieneOperacionesActivas` devuelve siempre falso (MSG-44 preparado) y debe ampliarse al crear la primera relación.
+> - ILA-0039 a ILA-0042: el permiso es el del módulo `MOD-09`. En ILA-0041 se usan MSG-35, MSG-36, MSG-115 y MSG-116 (la ilación los numera de dos formas) y la fecha también se valida al editar (MSG-37). La categoría «Otros» se agregó a las tres de la ilación. No hay campo de comprobante porque la ilación no define su control. Una categoría inexistente responde `VAL-GASTO` y una edición concurrente `GASTO-MODIFICADO`.
