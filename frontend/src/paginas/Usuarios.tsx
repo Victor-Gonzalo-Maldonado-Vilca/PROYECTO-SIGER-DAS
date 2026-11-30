@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Usuarios (MOD-01, EDU-0017, INT-067): TBL-44 con SEL-41 y registro de cuentas (ILA-0067 / CU-SEG-03).
+// Gestión de Usuarios (MOD-01, EDU-0017): registro y listado INT-067 (ILA-0067 / CU-SEG-03) y detalle LBL-40 de INT-068 (ILA-0068).
 
 type Rol = 'GERENTE' | 'VENDEDOR' | 'MECANICO';
 
@@ -13,6 +13,7 @@ interface FilaCuenta {
   perfil: string;
   estado: 'ACTIVA' | 'INACTIVA';
   codigoEmpleado: string | null;
+  ultimoIngreso: string | null;
 }
 
 interface Opciones {
@@ -23,6 +24,11 @@ interface Opciones {
 const ROLES: Record<Rol, string> = { GERENTE: 'Gerente', VENDEDOR: 'Vendedor', MECANICO: 'Mecánico' };
 const ESTADOS: Record<FilaCuenta['estado'], string> = { ACTIVA: 'Activo', INACTIVA: 'Inactivo' };
 const VACIO = { empleadoId: '', usuario: '', contrasena: '', confirmacion: '', perfilId: '' };
+const MSG_156 = 'No se encontraron cuentas de usuario que coincidan con el criterio de búsqueda ingresado.';
+
+// Fecha y hora del último acceso en hora de Perú, sin depender de la zona del navegador.
+const fechaHora = (iso: string) =>
+  new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
 export default function Usuarios() {
   const [abierto, setAbierto] = useState(false);
@@ -30,6 +36,8 @@ export default function Usuarios() {
   const [exito, setExito] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
+  // ILA-0068: LBL-40 se alimenta de la fila elegida, sin otra consulta (ESP-0068).
+  const [detalle, setDetalle] = useState<FilaCuenta | null>(null);
   const consultas = useQueryClient();
 
   // Pasos 3 y 4: TBL-44, filtrada por SEL-41 al pulsar BTN-13.
@@ -98,6 +106,12 @@ export default function Usuarios() {
   const limpiarFiltro = () => {
     setTexto('');
     setCriterio(undefined);
+  };
+
+  // BTN-87: cierra LBL-40 y vuelve al listado completo, sin escribir en la BD.
+  const cerrarDetalle = () => {
+    setDetalle(null);
+    limpiarFiltro();
   };
 
   const campoTexto = (clave: 'usuario' | 'contrasena' | 'confirmacion', etiqueta: string, codigo: string, tipo = 'text') => (
@@ -174,12 +188,7 @@ export default function Usuarios() {
           </div>
           <p className="sutil">La contraseña debe tener al menos 8 caracteres.</p>
 
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
+          {error && <p className="mensaje error">{error.mensaje}</p>}
 
           <div className="acciones">
             <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
@@ -192,15 +201,44 @@ export default function Usuarios() {
         </form>
       )}
 
+      {detalle && (
+        <div className="tarjeta" role="region" aria-label="Detalle de la cuenta">
+          <h3>
+            Detalle de la cuenta <span className="sutil">(LBL-40)</span>
+          </h3>
+          <dl className="ficha">
+            <dt>Nombre completo</dt>
+            <dd>{detalle.nombreCompleto}</dd>
+            <dt>Usuario</dt>
+            <dd>{detalle.usuario}</dd>
+            <dt>Perfil</dt>
+            <dd>{detalle.perfil}</dd>
+            <dt>Estado</dt>
+            <dd>
+              <span className={`estado ${detalle.estado}`}>{ESTADOS[detalle.estado]}</span>
+            </dd>
+            <dt>Último acceso</dt>
+            <dd>{detalle.ultimoIngreso ? fechaHora(detalle.ultimoIngreso) : 'Nunca ha iniciado sesión'}</dd>
+            <dt>Empleado</dt>
+            <dd>{detalle.codigoEmpleado ?? 'Sin empleado vinculado'}</dd>
+          </dl>
+          <div className="acciones">
+            <button type="button" className="secundario" onClick={cerrarDetalle}>
+              Cerrar detalle
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="tarjeta">
         <div className="encabezado">
           <h3>
-            Usuarios registrados <span className="sutil">(TBL-44)</span>
+            Usuarios registrados <span className="sutil">(TBL-44 / TBL-45)</span>
           </h3>
           <form className="busqueda compacta" onSubmit={buscar}>
             <input
               placeholder="Nombre o usuario"
-              aria-label="Buscar usuario por nombre o usuario (SEL-41)"
+              aria-label="Buscar usuario por nombre o usuario (SEL-41 / SEL-38)"
               maxLength={120}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -221,22 +259,19 @@ export default function Usuarios() {
                 <th>Perfil</th>
                 <th>Estado</th>
                 <th>Empleado</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
               {cuentas.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="sutil">
-                    {lista.isPending
-                      ? 'Cargando…'
-                      : criterio
-                        ? 'No se encontraron cuentas que coincidan con la búsqueda.'
-                        : 'No hay cuentas de usuario registradas.'}
+                  <td colSpan={6} className="sutil">
+                    {lista.isPending ? 'Cargando…' : criterio ? MSG_156 : 'No existen cuentas de usuario registradas.'}
                   </td>
                 </tr>
               ) : (
                 cuentas.map((c) => (
-                  <tr key={c.id}>
+                  <tr key={c.id} className={detalle?.id === c.id ? 'seleccionada' : ''}>
                     <td>{c.nombreCompleto}</td>
                     <td>{c.usuario}</td>
                     <td>{c.perfil}</td>
@@ -244,6 +279,11 @@ export default function Usuarios() {
                       <span className={`estado ${c.estado}`}>{ESTADOS[c.estado]}</span>
                     </td>
                     <td className={c.codigoEmpleado ? '' : 'sutil'}>{c.codigoEmpleado ?? '—'}</td>
+                    <td>
+                      <button className="secundario" onClick={() => setDetalle(c)}>
+                        Ver detalle
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}

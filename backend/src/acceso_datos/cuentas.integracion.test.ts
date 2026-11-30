@@ -93,6 +93,11 @@ describe('MOD-01 Cuentas de usuario (integración)', () => {
     const consulta = new ConsultarCuentas(new ConsultaCuentasTypeORM(ds));
     const filas = await consulta.listar(gerente, 'it.mec');
     expect(filas).toEqual([expect.objectContaining({ usuario: 'it.mecanico', estado: 'ACTIVA', codigoEmpleado: expect.any(String) })]);
+    // ILA-0068: LBL-40 muestra el último acceso, que el inicio de sesión de arriba acaba de registrar.
+    const segundos = (Date.now() - Date.parse(filas[0].ultimoIngreso ?? '')) / 1000;
+    expect(segundos).toBeGreaterThanOrEqual(-5);
+    expect(segundos).toBeLessThan(60);
+    expect(await consulta.listar(gerente, 'zzz-no-existe')).toEqual([]);
     expect(JSON.stringify(filas)).not.toContain('$2');
     expect((await consulta.opciones(gerente)).empleados.some((x) => x.id === empleadoId)).toBe(false);
   });

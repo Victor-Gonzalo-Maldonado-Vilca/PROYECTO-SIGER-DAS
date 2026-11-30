@@ -73,7 +73,7 @@ export class ConsultaCuentasTypeORM implements ConsultaCuentas {
     // % y _ escritos se buscan como texto, no como comodines.
     const patron = criterio ? `%${criterio.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
     const filas: Fila[] = await this.ds.query(
-      `SELECT u.id, u.usuario, u.nombre_completo, u.estado, p.nombre_perfil, e.codigo
+      `SELECT u.id, u.usuario, u.nombre_completo, u.estado, u.ultimo_ingreso, p.nombre_perfil, e.codigo
          FROM tab_usuario u
          JOIN tab_perfil_permiso p ON p.id = u.perfil_id
     LEFT JOIN tab_empleado e ON e.usuario_id = u.id
@@ -88,6 +88,8 @@ export class ConsultaCuentasTypeORM implements ConsultaCuentas {
       perfil: String(f.nombre_perfil),
       estado: f.estado as FilaCuenta['estado'],
       codigoEmpleado: f.codigo == null ? null : String(f.codigo),
+      // TIMESTAMPTZ llega como Date; se envía en ISO y la pantalla lo muestra en hora de Perú.
+      ultimoIngreso: f.ultimo_ingreso == null ? null : new Date(f.ultimo_ingreso as string | Date).toISOString(),
     }));
   }
 

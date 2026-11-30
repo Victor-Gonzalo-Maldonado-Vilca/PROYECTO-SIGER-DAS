@@ -10,7 +10,7 @@ export interface DatosRegistroCuenta {
   perfilId: number;
 }
 
-// Fila de TBL-44 (nombre completo, usuario, perfil, estado).
+// Fila de TBL-44 / TBL-45; también alimenta LBL-40 (ILA-0068) sin otra consulta.
 export interface FilaCuenta {
   id: number;
   usuario: string;
@@ -18,6 +18,8 @@ export interface FilaCuenta {
   perfil: string;
   estado: 'ACTIVA' | 'INACTIVA';
   codigoEmpleado: string | null;
+  // ISO 8601; null si nunca inició sesión.
+  ultimoIngreso: string | null;
 }
 
 // Selector de empleado: solo los que aún no tienen cuenta (RN-SEG-05).
