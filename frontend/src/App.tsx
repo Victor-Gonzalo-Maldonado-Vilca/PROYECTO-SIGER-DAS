@@ -9,6 +9,7 @@ import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
 import Proformas from './paginas/Proformas';
+import Proveedores from './paginas/Proveedores';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
@@ -29,6 +30,7 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'vincular', titulo: 'Vincular comprobante', modulo: 'MOD-02', rol: 'GERENTE', componente: VincularComprobante },
   { clave: 'inventario', titulo: 'Inventario', modulo: 'MOD-03', componente: Inventario },
   { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
+  { clave: 'proveedores', titulo: 'Proveedores', modulo: 'MOD-06', componente: Proveedores },
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
 ];
 

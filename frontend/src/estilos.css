@@ -191,3 +191,6 @@ tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 .estado.PENDIENTE { background: #fff4e0; color: #8a5a00; }
 .estado.APROBADA { background: var(--exito-fondo); color: var(--exito-texto); }
 .estado.RECHAZADA { background: var(--error-fondo); color: var(--error-texto); }
+
+/* ILA-0025: nombre y RUC en solo lectura */
+input[readonly] { background: var(--fondo); color: var(--sutil); }
