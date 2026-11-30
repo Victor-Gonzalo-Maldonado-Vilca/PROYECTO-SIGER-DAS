@@ -21,6 +21,7 @@ import { ConsultarProformas } from './aplicacion/ventas/ConsultarProformas';
 import { GestionarProformas } from './aplicacion/ventas/GestionarProformas';
 import { ConsultaProformasTypeORM } from './acceso_datos/repositorios/proformas';
 import { ConsultaPersonalTypeORM } from './acceso_datos/repositorios/personal';
+import { ActualizarEmpleado } from './aplicacion/personal/ActualizarEmpleado';
 import { ConsultarEmpleados } from './aplicacion/personal/ConsultarEmpleados';
 import { RegistrarEmpleado } from './aplicacion/personal/RegistrarEmpleado';
 import { ConsultaVentasMotoTypeORM } from './acceso_datos/repositorios/ventas';
@@ -95,6 +96,7 @@ async function iniciar() {
       consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
       registrarEmpleado: new RegistrarEmpleado(uow),
       consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),
+      actualizarEmpleado: new ActualizarEmpleado(uow),
       sunatSimulado: config.esProduccion ? undefined : sunat,
     },
     tokens,

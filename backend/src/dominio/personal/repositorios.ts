@@ -1,4 +1,4 @@
-import type { DatosEmpleado, DetalleEmpleado, FilaEmpleado } from './Empleado';
+import type { DatosActualizacionEmpleado, DatosEmpleado, DetalleEmpleado, FilaEmpleado } from './Empleado';
 
 // Repositorio transaccional de Tab_empleado y Tab_sueldo_empleado (MOD-07).
 export interface RepositorioPersonal {
@@ -8,6 +8,12 @@ export interface RepositorioPersonal {
   registrar(datos: DatosEmpleado): Promise<{ id: number; codigo: string }>;
   // Sueldo vigente del empleado (Vista Lógica Fig08: un único sueldo vigente).
   registrarSueldoVigente(empleadoId: number, monto: number): Promise<number>;
+  // ILA-0029: lee el empleado con su sueldo vigente bloqueándolo (FOR UPDATE) hasta el COMMIT.
+  bloquear(empleadoId: number): Promise<DetalleEmpleado | null>;
+  // ILA-0029 paso 12: UPDATE de dirección, teléfono y cargo; devuelve la nueva versión.
+  actualizar(empleadoId: number, datos: Omit<DatosActualizacionEmpleado, 'sueldo'>): Promise<number>;
+  // ILA-0029: cambia el monto del sueldo vigente; si no tiene uno, lo crea.
+  actualizarSueldoVigente(empleadoId: number, monto: number): Promise<void>;
 }
 
 // Consultas de solo lectura de Gestión de Personal (ILA-0028).

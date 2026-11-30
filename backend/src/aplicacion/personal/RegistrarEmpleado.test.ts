@@ -20,7 +20,7 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
 
   async ejecutar<T>(trabajo: (repos: RepositoriosTransaccionales) => Promise<T>): Promise<T> {
     const tx = { empleados: [...this.bd.empleados], sueldos: [...this.bd.sueldos], auditoria: [...this.bd.auditoria] };
-    const personal: RepositorioPersonal = {
+    const personal: Partial<RepositorioPersonal> = {
       existeDni: async (dni) => tx.empleados.some((e) => e.dni === dni),
       registrar: async (d) => {
         const id = tx.empleados.length + 1;
@@ -35,7 +35,7 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
       },
     };
     const resultado = await trabajo({
-      personal,
+      personal: personal as RepositorioPersonal,
       auditoria: { registrar: async (e) => void tx.auditoria.push(e) },
     } as RepositoriosTransaccionales);
     Object.assign(this.bd, tx);

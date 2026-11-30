@@ -1,5 +1,10 @@
 import type { DataSource, EntityManager } from 'typeorm';
-import type { DatosEmpleado, DetalleEmpleado, FilaEmpleado } from '../../dominio/personal/Empleado';
+import type {
+  DatosActualizacionEmpleado,
+  DatosEmpleado,
+  DetalleEmpleado,
+  FilaEmpleado,
+} from '../../dominio/personal/Empleado';
 import type { ConsultaPersonal, RepositorioPersonal } from '../../dominio/personal/repositorios';
 import type { Rol } from '../../dominio/seguridad/permisos';
 import { traducirErrorBD } from '../erroresBD';
@@ -14,6 +19,25 @@ const aFila = (f: Fila): FilaEmpleado => ({
   cargo: String(f.cargo),
   rol: f.rol as Rol,
 });
+
+const aDetalle = (f: Fila): DetalleEmpleado => ({
+  ...aFila(f),
+  direccion: String(f.direccion),
+  telefono: String(f.telefono),
+  sueldo: f.sueldo == null ? null : Number(f.sueldo),
+  version: Number(f.version),
+});
+
+// Empleado con su sueldo vigente (puede no tener uno).
+const SELECT_DETALLE = `
+  SELECT e.id, e.codigo, e.nombre_completo, e.dni, e.direccion, e.telefono, e.cargo, e.rol, e.version,
+         s.monto AS sueldo
+    FROM tab_empleado e
+LEFT JOIN tab_sueldo_empleado s ON s.empleado_id = e.id AND s.vigente
+   WHERE e.id = $1`;
+
+// Fecha de Perú: la BD trabaja en UTC y después de las 19:00 ya sería el día siguiente.
+const HOY_PERU = `(NOW() AT TIME ZONE 'America/Lima')::DATE`;
 
 export class RepositorioPersonalTypeORM implements RepositorioPersonal {
   constructor(private readonly em: EntityManager) {}
@@ -38,14 +62,39 @@ export class RepositorioPersonalTypeORM implements RepositorioPersonal {
   }
 
   async registrarSueldoVigente(empleadoId: number, monto: number): Promise<number> {
-    // Fecha de Perú: la BD trabaja en UTC y después de las 19:00 ya sería el día siguiente.
     const [f]: Fila[] = await this.em.query(
       `INSERT INTO tab_sueldo_empleado (empleado_id, monto, fecha_vigencia, vigente)
-       VALUES ($1, $2, (NOW() AT TIME ZONE 'America/Lima')::DATE, TRUE)
+       VALUES ($1, $2, ${HOY_PERU}, TRUE)
        RETURNING id`,
       [empleadoId, monto],
     );
     return Number(f.id);
+  }
+
+  async bloquear(empleadoId: number): Promise<DetalleEmpleado | null> {
+    // FOR UPDATE OF e: el lado opcional del LEFT JOIN no se puede bloquear.
+    const [f]: Fila[] = await this.em.query(`${SELECT_DETALLE} FOR UPDATE OF e`, [empleadoId]);
+    return f ? aDetalle(f) : null;
+  }
+
+  async actualizar(empleadoId: number, d: Omit<DatosActualizacionEmpleado, 'sueldo'>): Promise<number> {
+    // Con UPDATE ... RETURNING, el driver de PostgreSQL devuelve [filas, cantidad].
+    const [[f]]: [Fila[], number] = await this.em.query(
+      `UPDATE tab_empleado
+          SET direccion = $2, telefono = $3, cargo = $4, version = version + 1
+        WHERE id = $1
+    RETURNING version`,
+      [empleadoId, d.direccion, d.telefono, d.cargo],
+    );
+    return Number(f.version);
+  }
+
+  async actualizarSueldoVigente(empleadoId: number, monto: number): Promise<void> {
+    const [filas]: [Fila[], number] = await this.em.query(
+      `UPDATE tab_sueldo_empleado SET monto = $2 WHERE empleado_id = $1 AND vigente RETURNING id`,
+      [empleadoId, monto],
+    );
+    if (filas.length === 0) await this.registrarSueldoVigente(empleadoId, monto);
   }
 }
 
@@ -71,19 +120,7 @@ export class ConsultaPersonalTypeORM implements ConsultaPersonal {
   }
 
   async detalle(empleadoId: number): Promise<DetalleEmpleado | null> {
-    const [f]: Fila[] = await this.ds.query(
-      `SELECT e.id, e.codigo, e.nombre_completo, e.dni, e.direccion, e.telefono, e.cargo, e.rol, s.monto AS sueldo
-         FROM tab_empleado e
-    LEFT JOIN tab_sueldo_empleado s ON s.empleado_id = e.id AND s.vigente
-        WHERE e.id = $1`,
-      [empleadoId],
-    );
-    if (!f) return null;
-    return {
-      ...aFila(f),
-      direccion: String(f.direccion),
-      telefono: String(f.telefono),
-      sueldo: f.sueldo == null ? null : Number(f.sueldo),
-    };
+    const [f]: Fila[] = await this.ds.query(SELECT_DETALLE, [empleadoId]);
+    return f ? aDetalle(f) : null;
   }
 }

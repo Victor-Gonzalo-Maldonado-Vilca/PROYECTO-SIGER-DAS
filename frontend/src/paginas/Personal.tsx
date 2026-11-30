@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// INT-027/INT-028 Gestión de Personal: registro (ILA-0027) y consulta con detalle MOD-08 (ILA-0028).
+// Gestión de Personal: registro (ILA-0027), consulta con MOD-08 (ILA-0028) y edición con MOD-09 (ILA-0029).
 
 interface FilaEmpleado {
   id: number;
@@ -17,6 +17,7 @@ interface DetalleEmpleado extends FilaEmpleado {
   direccion: string;
   telefono: string;
   sueldo: number | null;
+  version: number;
 }
 
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -43,6 +44,7 @@ export default function Personal() {
   const [texto, setTexto] = useState('');
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
   const [detalleId, setDetalleId] = useState<number | null>(null);
+  const [edicionId, setEdicionId] = useState<number | null>(null);
   const consultas = useQueryClient();
 
   const lista = useQuery({
@@ -234,8 +236,17 @@ export default function Personal() {
                     <td>{e.cargo}</td>
                     <td>{ROLES[e.rol] ?? e.rol}</td>
                     <td>
-                      <button className="secundario enlinea" onClick={() => setDetalleId(e.id)}>
+                      <button className="secundario" onClick={() => setDetalleId(e.id)}>
                         Ver detalle
+                      </button>
+                      <button
+                        className="secundario"
+                        onClick={() => {
+                          setExito(null);
+                          setEdicionId(e.id);
+                        }}
+                      >
+                        Editar
                       </button>
                     </td>
                   </tr>
@@ -282,6 +293,135 @@ export default function Personal() {
           </div>
         </div>
       )}
+
+      {edicionId !== null && (
+        <ModalEdicion
+          empleadoId={edicionId}
+          alCerrar={() => setEdicionId(null)}
+          alGuardar={(mensaje) => {
+            setEdicionId(null);
+            setExito(mensaje); // paso 14: MSG-92
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+// MOD-09 (ILA-0029): carga el empleado y muestra el formulario solo cuando hay datos.
+function ModalEdicion(props: { empleadoId: number; alCerrar: () => void; alGuardar: (mensaje: string) => void }) {
+  const empleado = useQuery({
+    queryKey: ['empleados', 'detalle', props.empleadoId],
+    queryFn: async () => (await api.get<DetalleEmpleado>(`/empleados/${props.empleadoId}`)).data,
+    gcTime: 0,
+  });
+  const errorCarga = empleado.error ? leerErrorApi(empleado.error) : null;
+
+  return (
+    <div className="fondo-modal" onClick={props.alCerrar}>
+      <div className="modal" role="dialog" aria-label="Editar empleado" onClick={(e) => e.stopPropagation()}>
+        <h3>
+          Editar empleado <span className="sutil">(MOD-09)</span>
+        </h3>
+        {empleado.isPending && <p className="sutil">Cargando…</p>}
+        {errorCarga && <p className="mensaje error">{errorCarga.mensaje}</p>}
+        {empleado.data ? (
+          <FormularioEdicion empleado={empleado.data} alCerrar={props.alCerrar} alGuardar={props.alGuardar} />
+        ) : (
+          <div className="acciones">
+            <button type="button" className="secundario" onClick={props.alCerrar}>
+              Cancelar
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FormularioEdicion(props: { empleado: DetalleEmpleado; alCerrar: () => void; alGuardar: (mensaje: string) => void }) {
+  const { empleado } = props;
+  const [datos, setDatos] = useState({
+    direccion: empleado.direccion,
+    telefono: empleado.telefono,
+    cargo: empleado.cargo,
+    sueldo: empleado.sueldo === null ? '' : String(empleado.sueldo),
+  });
+  const consultas = useQueryClient();
+
+  // BTN-01: pasos 10 a 14; el backend valida MSG-85 y MSG-87.
+  const edicion = useMutation({
+    mutationFn: async () =>
+      (await api.put<{ mensaje: string }>(`/empleados/${empleado.id}`, { ...datos, version: empleado.version })).data,
+    onSuccess: async (r) => {
+      await consultas.invalidateQueries({ queryKey: ['empleados'] });
+      props.alGuardar(r.mensaje);
+    },
+  });
+  const guardando = edicion.isPending;
+  const error = edicion.error ? leerErrorApi(edicion.error) : null;
+  const invalido = (campo: string) => error?.campo === campo;
+
+  const guardar = (e: FormEvent) => {
+    e.preventDefault();
+    edicion.mutate();
+  };
+
+  const editables: Array<{ clave: keyof typeof datos; etiqueta: string; codigo: string; tipo?: string }> = [
+    { clave: 'direccion', etiqueta: 'Dirección', codigo: 'INP-51' },
+    { clave: 'telefono', etiqueta: 'Teléfono', codigo: 'INP-52' },
+    { clave: 'cargo', etiqueta: 'Cargo', codigo: 'INP-53' },
+    { clave: 'sueldo', etiqueta: 'Sueldo (S/)', codigo: 'INP-54', tipo: 'number' },
+  ];
+
+  return (
+    <form onSubmit={guardar} noValidate>
+      <div className="rejilla">
+        {/* INP-49, INP-50 y SEL-16 en solo lectura: el rol se cambia en Gestión de Permisos (EDU-0008). */}
+        <label>
+          Nombre completo <span className="sutil">(INP-49)</span>
+          <input value={empleado.nombreCompleto} disabled />
+        </label>
+        <label>
+          DNI <span className="sutil">(INP-50)</span>
+          <input value={empleado.dni} disabled />
+        </label>
+        <label>
+          Rol <span className="sutil">(SEL-16)</span>
+          <input value={ROLES[empleado.rol] ?? empleado.rol} disabled />
+        </label>
+        {editables.map((c) => (
+          <label key={c.clave} className={invalido(c.clave) ? 'invalido' : ''}>
+            {c.etiqueta} <span className="sutil">({c.codigo})</span>
+            <input
+              type={c.tipo ?? 'text'}
+              inputMode={c.clave === 'telefono' ? 'numeric' : undefined}
+              min={c.tipo === 'number' ? 0 : undefined}
+              step={c.tipo === 'number' ? '0.01' : undefined}
+              value={datos[c.clave]}
+              onChange={(e) => setDatos((d) => ({ ...d, [c.clave]: e.target.value }))}
+              aria-invalid={invalido(c.clave)}
+              disabled={guardando}
+            />
+          </label>
+        ))}
+      </div>
+
+      {error && (
+        <p className="mensaje error">
+          {error.codigo && <strong>{error.codigo}: </strong>}
+          {error.mensaje}
+        </p>
+      )}
+
+      <div className="acciones">
+        <button type="button" className="secundario" onClick={props.alCerrar} disabled={guardando}>
+          Cancelar
+        </button>
+        <button type="submit" disabled={guardando}>
+          {guardando ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+    </form>
   );
 }

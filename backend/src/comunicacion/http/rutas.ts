@@ -24,6 +24,7 @@ import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarCli
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
 import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaMoto';
 import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
+import type { ActualizarEmpleado } from '../../aplicacion/personal/ActualizarEmpleado';
 import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpleados';
 import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
@@ -65,6 +66,7 @@ export interface CasosDeUso {
   consultarInventario: ConsultarInventario;
   registrarEmpleado: RegistrarEmpleado;
   consultarEmpleados: ConsultarEmpleados;
+  actualizarEmpleado: ActualizarEmpleado;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
@@ -285,6 +287,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/empleados',
     ...personal,
     async(async (req, res) => res.status(201).json(await casos.registrarEmpleado.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0029: BTN-01 Guardar en MOD-09
+  r.put(
+    '/empleados/:id',
+    ...personal,
+    async(async (req, res) =>
+      res.json(await casos.actualizarEmpleado.ejecutar(leerIdEmpleado(req.params.id), req.body ?? {}, req.usuario)),
+    ),
   );
 
   // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------

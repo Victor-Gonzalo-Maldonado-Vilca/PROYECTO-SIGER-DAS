@@ -16,6 +16,7 @@ const ana: DetalleEmpleado = {
   direccion: 'Av. Ejército 101',
   telefono: '959111222',
   sueldo: 1500.5,
+  version: 1,
 };
 
 // Consulta falsa que recuerda el criterio recibido.

@@ -32,6 +32,8 @@ export interface DetalleEmpleado extends FilaEmpleado {
   direccion: string;
   telefono: string;
   sueldo: number | null;
+  // ILA-0029: versión que MOD-09 devuelve al guardar (bloqueo optimista).
+  version: number;
 }
 
 const ROLES: readonly string[] = Object.values(Rol);
@@ -91,6 +93,14 @@ export function validarRegistroEmpleado(entrada: Record<string, unknown>): Datos
     throw new ErrorDominio('VAL-EMPLEADO', 'Seleccione un rol válido: Gerente, Vendedor o Mecánico.', 'rol');
   }
 
+  if (nombreCompleto.length > 120) throw errorLongitud('Nombre Completo', 120, 'nombreCompleto');
+  const telefonoNormalizado = validarFormatoContacto(direccion, telefono, cargo);
+
+  return { nombreCompleto, dni, direccion, telefono: telefonoNormalizado, cargo, rol: rol as Rol, sueldo: monto };
+}
+
+// Formato de los datos editables (ILA-0027 e ILA-0029); devuelve el teléfono normalizado.
+function validarFormatoContacto(direccion: string, telefono: string, cargo: string): string {
   const telefonoNormalizado = normalizarTelefono(telefono);
   if (!telefonoNormalizado) {
     throw new ErrorDominio(
@@ -99,12 +109,42 @@ export function validarRegistroEmpleado(entrada: Record<string, unknown>): Datos
       'telefono',
     );
   }
-  if (nombreCompleto.length > 120) throw errorLongitud('Nombre Completo', 120, 'nombreCompleto');
   if (direccion.length > 200) throw errorLongitud('Dirección', 200, 'direccion');
   if (cargo.length > 60) throw errorLongitud('Cargo', 60, 'cargo');
-
-  return { nombreCompleto, dni, direccion, telefono: telefonoNormalizado, cargo, rol: rol as Rol, sueldo: monto };
+  return telefonoNormalizado;
 }
+
+// ILA-0029: solo dirección, teléfono, cargo y sueldo; nombre, DNI y rol son inmutables (RN-PER-04).
+export interface DatosActualizacionEmpleado {
+  direccion: string;
+  telefono: string;
+  cargo: string;
+  sueldo: number;
+}
+
+// ILA-0029 pasos 10 y 11: obligatorios (MSG-85) y sueldo (MSG-87); lo demás de la entrada se ignora.
+export function validarActualizacionEmpleado(entrada: Record<string, unknown>): DatosActualizacionEmpleado {
+  const direccion = texto(entrada.direccion);
+  const telefono = texto(entrada.telefono);
+  const cargo = texto(entrada.cargo);
+  const sueldo = entrada.sueldo;
+
+  if (!direccion) throw obligatorio('Dirección', 'direccion');
+  if (!telefono) throw obligatorio('Teléfono', 'telefono');
+  if (!cargo) throw obligatorio('Cargo', 'cargo');
+  if (sueldo == null || texto(sueldo) === '') throw obligatorio('Sueldo', 'sueldo');
+  const monto = validarSueldo(sueldo);
+  const telefonoNormalizado = validarFormatoContacto(direccion, telefono, cargo);
+
+  return { direccion, telefono: telefonoNormalizado, cargo, sueldo: monto };
+}
+
+// Bloqueo optimista: otro usuario guardó cambios después de que se abrió MOD-09.
+export const errorEmpleadoModificado = () =>
+  new ErrorConflicto(
+    'EMPLEADO-MODIFICADO',
+    'Otro usuario modificó este empleado mientras lo editaba. Cierre la ventana y vuelva a abrirla para ver los datos actuales.',
+  );
 
 // ILA-0028 / ESP-0028 paso 2: INP-55 vacío al presionar BTN-13.
 export function validarCriterioBusqueda(valor: string): string {

@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ActualizarEmpleado } from '../aplicacion/personal/ActualizarEmpleado';
 import { ConsultarEmpleados } from '../aplicacion/personal/ConsultarEmpleados';
 import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
@@ -93,6 +94,27 @@ describe('MOD-07 Personal (integración)', () => {
 
     const detalle = await consultar.detalle(gerente, a.empleadoId);
     expect(detalle).toMatchObject({ dni: dni(4), direccion: 'Calle Prueba 123', telefono: '959000111', sueldo: 1800 });
+  });
+
+  it('ILA-0029: actualiza datos y sueldo vigente; dos ediciones con la misma versión -> una gana', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(6), gerente);
+    const actualizar = new ActualizarEmpleado(uow);
+    const cambio = (cargo: string, sueldo: number) => ({ direccion: 'Calle Nueva 9', telefono: '958000222', cargo, sueldo, version: 1 });
+
+    const resultados = await Promise.allSettled([
+      actualizar.ejecutar(empleadoId, cambio('Jefe de Taller', 2100), gerente),
+      actualizar.ejecutar(empleadoId, cambio('Ayudante', 1200), gerente),
+    ]);
+    expect(resultados.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    const rechazo = resultados.find((x) => x.status === 'rejected') as PromiseRejectedResult;
+    expect(rechazo.reason).toMatchObject({ codigo: 'EMPLEADO-MODIFICADO' });
+
+    const detalle = await new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)).detalle(gerente, empleadoId);
+    const ganador = detalle.cargo === 'Jefe de Taller' ? 2100 : 1200;
+    expect(detalle).toMatchObject({ direccion: 'Calle Nueva 9', version: 2, sueldo: ganador, dni: dni(6) });
+    // Sigue habiendo un solo sueldo, el vigente, con el monto nuevo.
+    const sueldos = await ds.query(`SELECT monto FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
+    expect(sueldos.map((s: { monto: string }) => Number(s.monto))).toEqual([ganador]);
   });
 
   it('un único sueldo vigente por empleado (índice parcial)', async () => {
