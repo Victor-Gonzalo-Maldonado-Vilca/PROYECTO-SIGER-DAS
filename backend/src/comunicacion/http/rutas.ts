@@ -30,10 +30,12 @@ import type { EliminarEmpleado } from '../../aplicacion/personal/EliminarEmplead
 import type { ConsultarSueldos } from '../../aplicacion/personal/ConsultarSueldos';
 import type { RegistrarSueldo } from '../../aplicacion/personal/RegistrarSueldo';
 import type { ActualizarSueldo } from '../../aplicacion/personal/ActualizarSueldo';
+import type { EliminarSueldo } from '../../aplicacion/personal/EliminarSueldo';
 import type { ConsultarPagosSueldo } from '../../aplicacion/personal/ConsultarPagosSueldo';
 import type { RegistrarPagoSueldo } from '../../aplicacion/personal/RegistrarPagoSueldo';
 import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
+import { errorSueldoYaEliminado } from '../../dominio/personal/Sueldo';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
@@ -76,6 +78,7 @@ export interface CasosDeUso {
   eliminarEmpleado: EliminarEmpleado;
   registrarSueldo: RegistrarSueldo;
   actualizarSueldo: ActualizarSueldo;
+  eliminarSueldo: EliminarSueldo;
   consultarSueldos: ConsultarSueldos;
   registrarPagoSueldo: RegistrarPagoSueldo;
   consultarPagosSueldo: ConsultarPagosSueldo;
@@ -341,6 +344,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ...personal,
     async(async (req, res) =>
       res.json(await casos.actualizarSueldo.ejecutar(leerIdSueldo(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0047: BTN-20 Confirmar eliminación en MOD-21
+  r.delete(
+    '/sueldos/:id',
+    ...personal,
+    async(async (req, res) =>
+      res.json(await casos.eliminarSueldo.ejecutar(leerIdSueldo(req.params.id, errorSueldoYaEliminado), req.usuario)),
     ),
   );
 

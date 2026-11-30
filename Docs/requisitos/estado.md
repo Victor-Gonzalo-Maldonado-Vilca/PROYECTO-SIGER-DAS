@@ -14,10 +14,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 0 | 0 | 4 | 1/3/0 |
-| MOD-07 Personal / RR.HH. | 8 | 0 | 1 | 0/1/0 |
+| MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **33** | **7** | **46** | |
+| **Total (86 ILA)** | **34** | **7** | **45** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -105,11 +105,11 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0007 | ILA-0027 | ESP-0027 | Registrar Empleado | CU-PER-01 | ✅ | — | El sueldo inicial va a `tab_sueldo_empleado` como sueldo vigente (ver avance.md). |
 | EDU-0007 | ILA-0028 | ESP-0028 | Consultar Empleado | CU-PER-02 | ✅ | — | El detalle MOD-08 muestra el sueldo vigente de `tab_sueldo_empleado`. |
 | EDU-0007 | ILA-0029 | ESP-0029 | Actualizar Empleado | CU-PER-03 | ✅ | — | El sueldo editado actualiza el sueldo vigente de `tab_sueldo_empleado`. |
-| EDU-0007 | ILA-0030 | ESP-0030 | Eliminar Empleado | CU-PER-04 | ✅ | — | Referencias revisadas a través de la cuenta vinculada; falta sumar pagos de nómina con ILA-0048. |
+| EDU-0007 | ILA-0030 | ESP-0030 | Eliminar Empleado | CU-PER-04 | ✅ | — | Referencias revisadas a través de la cuenta vinculada y los pagos de sueldo (ILA-0048). |
 | EDU-0011 | ILA-0044 | ESP-0044 | Registrar sueldo base de empleado | CU-PER-05 | ✅ | — | Pantalla «Sueldos» (INT-044), solo Gerente. |
 | EDU-0011 | ILA-0045 | ESP-0045 | Consultar historial de pagos por empleado y período | CU-PER-06 | ✅ | — | Filtros SEL-26 y SEL-14 en la pestaña «Pagos» de Sueldos, solo Gerente. |
 | EDU-0011 | ILA-0046 | ESP-0046 | Actualizar sueldo de empleado | CU-PER-07 | ✅ | — | MOD-20 desde BTN-03 en TBL-33, solo Gerente. |
-| EDU-0011 | ILA-0047 | ESP-0047 | Eliminar registro de sueldo de empleado | — | ⬜ | M |  |
+| EDU-0011 | ILA-0047 | ESP-0047 | Eliminar registro de sueldo de empleado | CU-PER-08 | ✅ | — | MOD-21 desde BTN-04 en TBL-33; los pagos se conservan sin la referencia al sueldo. |
 | EDU-0011 | ILA-0048 | ESP-0048 | Registrar pago de sueldo | CU-PER-09 | ✅ | — | `tab_pago_sueldo` (script 021); fuente de los gastos de planilla de MOD-09. |
 
 ## MOD-08 — Comprobantes de Pago

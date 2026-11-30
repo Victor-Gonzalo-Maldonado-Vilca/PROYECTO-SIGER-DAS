@@ -11,10 +11,10 @@ export function leerIdEmpleado(valor: unknown): number {
   return resultado.data;
 }
 
-// ILA-0046: un id imposible equivale a un sueldo que ya no existe (MSG-115).
-export function leerIdSueldo(valor: unknown): number {
+// ILA-0046 / ILA-0047: un id imposible equivale a un sueldo que ya no existe (MSG-115 o MSG-127).
+export function leerIdSueldo(valor: unknown, error: () => Error = errorSueldoInexistente): number {
   const resultado = idEmpleado.safeParse(valor);
-  if (!resultado.success) throw errorSueldoInexistente();
+  if (!resultado.success) throw error();
   return resultado.data;
 }
 

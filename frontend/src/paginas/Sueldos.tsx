@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044) con edición MOD-20 (ILA-0046), pagos INT-048 (ILA-0048) e historial INT-045 (ILA-0045).
+// Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044) con edición MOD-20 (ILA-0046) y eliminación MOD-21 (ILA-0047), pagos INT-048 (ILA-0048) e historial INT-045 (ILA-0045).
 
 interface FilaSueldo {
   id: number;
@@ -78,13 +78,14 @@ export default function Sueldos() {
   );
 }
 
-// INT-044: TBL-33 y registro de sueldo base (ILA-0044); BTN-03 abre MOD-20 (ILA-0046).
+// INT-044: TBL-33 y registro de sueldo base (ILA-0044); BTN-03 abre MOD-20 (ILA-0046) y BTN-04 abre MOD-21 (ILA-0047).
 function SueldosBase() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
   const [exito, setExito] = useState<string | null>(null);
   const [enEdicion, setEnEdicion] = useState<FilaSueldo | null>(null);
-  // MSG-115: se muestra fuera del modal, que ya se cerró.
+  const [aEliminar, setAEliminar] = useState<FilaSueldo | null>(null);
+  // MSG-115 y MSG-127: se muestran fuera del modal, que ya se cerró.
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
   const consultas = useQueryClient();
 
@@ -108,6 +109,20 @@ function SueldosBase() {
       return consultas.invalidateQueries({ queryKey: ['sueldos'] });
     },
   });
+  // BTN-20: el backend responde MSG-128 o MSG-127; en ambos casos se cierra MOD-21 y se refresca TBL-33.
+  const baja = useMutation({
+    mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/sueldos/${id}`)).data,
+    onSuccess: (r) => setExito(r.mensaje),
+    onError: (e) => {
+      const fallo = leerErrorApi(e);
+      setErrorEdicion(fallo.codigo ? `${fallo.codigo}: ${fallo.mensaje}` : fallo.mensaje);
+    },
+    onSettled: () => {
+      setAEliminar(null);
+      return consultas.invalidateQueries({ queryKey: ['sueldos'] });
+    },
+  });
+
   const guardando = registro.isPending;
   const error = registro.error ? leerErrorApi(registro.error) : null;
   const errorLista = lista.error ?? empleados.error;
@@ -128,6 +143,13 @@ function SueldosBase() {
     setExito(null);
     setErrorEdicion(null);
     setEnEdicion(s);
+  };
+
+  // BTN-04
+  const pedirBaja = (s: FilaSueldo) => {
+    setExito(null);
+    setErrorEdicion(null);
+    setAEliminar(s);
   };
 
   // BTN-02: descarta los datos sin escribir en la BD.
@@ -252,9 +274,12 @@ function SueldosBase() {
                     <td>{s.empleado}</td>
                     <td>{soles(s.monto)}</td>
                     <td>{fecha(s.fechaVigencia)}</td>
-                    <td>
+                    <td className="acciones-fila">
                       <button className="secundario" onClick={() => editar(s)}>
                         Editar
+                      </button>
+                      <button className="secundario" onClick={() => pedirBaja(s)}>
+                        Eliminar
                       </button>
                     </td>
                   </tr>
@@ -264,6 +289,38 @@ function SueldosBase() {
           </table>
         </div>
       </div>
+
+      {aEliminar && (
+        <div className="fondo-modal" onClick={() => !baja.isPending && setAEliminar(null)}>
+          <div className="modal" role="dialog" aria-label="Eliminar sueldo base" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              Eliminar sueldo base <span className="sutil">(MOD-21)</span>
+            </h3>
+            <dl className="ficha">
+              <dt>Empleado</dt>
+              <dd>
+                {aEliminar.codigoEmpleado} · {aEliminar.empleado}
+              </dd>
+              <dt>Monto</dt>
+              <dd>{soles(aEliminar.monto)}</dd>
+              <dt>Fecha de vigencia</dt>
+              <dd>{fecha(aEliminar.fechaVigencia)}</dd>
+            </dl>
+            <p className="mensaje alerta">
+              <strong>MSG-126: </strong>
+              ¿Está seguro de eliminar el registro de sueldo de este empleado? Esta acción no se puede deshacer.
+            </p>
+            <div className="acciones">
+              <button type="button" className="secundario" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
+                Cancelar
+              </button>
+              <button type="button" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
+                {baja.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {enEdicion && (
         <ModalEdicionSueldo

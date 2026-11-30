@@ -108,6 +108,10 @@ export const errorSueldoInexistente = () =>
     'El registro de sueldo que intenta actualizar ya no existe. Puede haber sido eliminado previamente.',
   );
 
+// MSG-127 (ILA-0047): el sueldo ya fue eliminado por otra sesión.
+export const errorSueldoYaEliminado = () =>
+  new ErrorConflicto('MSG-127', 'El registro ya no existe o fue eliminado previamente.');
+
 // ---------------- ILA-0048 Registrar pago de sueldo ----------------
 
 export interface DatosRegistroPago {

@@ -6,6 +6,7 @@ import { EliminarEmpleado } from '../aplicacion/personal/EliminarEmpleado';
 import { ConsultarSueldos } from '../aplicacion/personal/ConsultarSueldos';
 import { RegistrarSueldo } from '../aplicacion/personal/RegistrarSueldo';
 import { ActualizarSueldo } from '../aplicacion/personal/ActualizarSueldo';
+import { EliminarSueldo } from '../aplicacion/personal/EliminarSueldo';
 import { ConsultarPagosSueldo } from '../aplicacion/personal/ConsultarPagosSueldo';
 import { RegistrarPagoSueldo } from '../aplicacion/personal/RegistrarPagoSueldo';
 import { ConsultaPagosSueldoTypeORM, ConsultaSueldosTypeORM } from './repositorios/sueldos';
@@ -242,6 +243,28 @@ describe('MOD-07 Personal (integración)', () => {
     await expect(actualizar.ejecutar(sueldoId, { monto: '2200', fechaVigencia: '2026-12-01' }, gerente)).rejects.toMatchObject({
       codigo: 'MSG-115',
     });
+  });
+
+  it('ILA-0047: elimina el sueldo conservando los pagos, permite registrar otro y responde MSG-127 si se repite', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(14), gerente);
+    const pago = await new RegistrarPagoSueldo(uow).ejecutar({ empleadoId, monto: 900, fechaPago: '2026-11-15' }, gerente);
+    const [{ id: sueldoId }] = await ds.query(`SELECT id FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
+    const eliminar = new EliminarSueldo(uow);
+
+    try {
+      expect((await eliminar.ejecutar(sueldoId, gerente)).codigo).toBe('MSG-128');
+      expect(await ds.query(`SELECT 1 FROM tab_sueldo_empleado WHERE id = $1`, [sueldoId])).toHaveLength(0);
+      const [p] = await ds.query(`SELECT sueldo_empleado_id FROM tab_pago_sueldo WHERE id = $1`, [pago.pagoId]);
+      expect(p.sueldo_empleado_id).toBeNull();
+
+      await expect(eliminar.ejecutar(sueldoId, gerente)).rejects.toMatchObject({ codigo: 'MSG-127' });
+      // Sin sueldo vigente, ILA-0044 vuelve a aceptar un sueldo base para el empleado.
+      const r = await new RegistrarSueldo(uow).ejecutar({ empleadoId, monto: 1900, fechaVigencia: '2026-12-01' }, gerente);
+      expect(r.codigo).toBe('MSG-125');
+    } finally {
+      // limpiar() no alcanza la auditoría de un sueldo que ya no existe.
+      await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_sueldo_empleado' AND entidad_id = $1`, [sueldoId]);
+    }
   });
 
   it('un único sueldo vigente por empleado (índice parcial)', async () => {

@@ -85,6 +85,10 @@ export class RepositorioSueldosTypeORM implements RepositorioSueldos {
       d.fechaVigencia,
     ]);
   }
+
+  async eliminar(sueldoId: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_sueldo_empleado WHERE id = $1`, [sueldoId]);
+  }
 }
 
 export class RepositorioPagosSueldoTypeORM implements RepositorioPagosSueldo {

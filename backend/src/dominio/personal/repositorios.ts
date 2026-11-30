@@ -43,6 +43,8 @@ export interface RepositorioSueldos {
   bloquear(sueldoId: number): Promise<SueldoRegistrado | null>;
   // ILA-0046 paso 9: UPDATE de monto y fecha de vigencia.
   actualizar(sueldoId: number, datos: DatosActualizacionSueldo): Promise<void>;
+  // ILA-0047 paso 6: DELETE definitivo; los pagos que lo referenciaban quedan sin referencia (ON DELETE SET NULL).
+  eliminar(sueldoId: number): Promise<void>;
 }
 
 // Repositorio transaccional de Tab_pago_sueldo (EDU-0011).
