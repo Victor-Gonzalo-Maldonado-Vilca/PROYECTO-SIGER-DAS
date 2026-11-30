@@ -42,6 +42,12 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'La orden de servicio ya tiene una proforma pendiente o aprobada.',
     'ordenId',
   ),
+  // ILA-0027 (RN-PER-01): dos registros simultáneos del mismo DNI.
+  uq_empleado_dni: new ErrorConflicto(
+    'MSG-88',
+    'Ya existe un empleado registrado con el DNI ingresado. Por favor, verifique el dato para evitar la duplicidad en el registro de personal.',
+    'dni',
+  ),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',

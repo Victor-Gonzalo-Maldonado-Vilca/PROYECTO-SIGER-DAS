@@ -1,0 +1,89 @@
+import type { DataSource } from 'typeorm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ConsultarEmpleados } from '../aplicacion/personal/ConsultarEmpleados';
+import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
+import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
+import { crearFuenteDatos } from './fuenteDatos';
+import { ConsultaPersonalTypeORM } from './repositorios/personal';
+import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
+
+// MOD-07 contra PostgreSQL REAL (pnpm test:integracion); los DNI de prueba empiezan con 991.
+let ds: DataSource;
+let gerente: UsuarioAutenticado;
+let uow: UnidadDeTrabajoTypeORM;
+
+const dni = (n: number) => `991${String(n).padStart(5, '0')}`;
+const empleado = (n: number) => ({
+  nombreCompleto: `Empleado IT ${n}`,
+  dni: dni(n),
+  direccion: 'Calle Prueba 123',
+  telefono: '959000111',
+  cargo: 'Mecánico de Taller',
+  sueldo: 1800,
+  rol: 'MECANICO',
+});
+
+async function limpiar() {
+  const ids = `SELECT id FROM tab_empleado WHERE dni LIKE '991%'`;
+  await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_empleado' AND entidad_id IN (${ids})`);
+  await ds.query(`DELETE FROM tab_sueldo_empleado WHERE empleado_id IN (${ids})`);
+  await ds.query(`DELETE FROM tab_empleado WHERE dni LIKE '991%'`);
+  // El código EMP-XXXX sale del id: se devuelve la secuencia para no dejar huecos.
+  await ds.query(
+    `SELECT setval(pg_get_serial_sequence('tab_empleado', 'id'), COALESCE((SELECT MAX(id) FROM tab_empleado), 0) + 1, false)`,
+  );
+}
+
+beforeAll(async () => {
+  ds = crearFuenteDatos();
+  await ds.initialize();
+  const [g] = await ds.query(`SELECT id FROM tab_usuario WHERE usuario = 'gerente'`);
+  gerente = { id: Number(g.id), usuario: 'gerente', nombreCompleto: 'Gerente', rol: Rol.GERENTE, modulos: [Modulos.PERSONAL] };
+  uow = new UnidadDeTrabajoTypeORM(ds);
+});
+
+beforeEach(limpiar);
+
+afterAll(async () => {
+  await limpiar();
+  await ds.destroy();
+});
+
+describe('MOD-07 Personal (integración)', () => {
+  it('ILA-0027: guarda el empleado con código EMP-XXXX y su sueldo vigente', async () => {
+    const r = await new RegistrarEmpleado(uow).ejecutar(empleado(1), gerente);
+    expect(r.codigoEmpleado).toMatch(/^EMP-\d{4,}$/);
+    const [s] = await ds.query(
+      `SELECT monto, vigente, fecha_vigencia = (NOW() AT TIME ZONE 'America/Lima')::DATE AS hoy_en_peru
+         FROM tab_sueldo_empleado WHERE empleado_id = $1`,
+      [r.empleadoId],
+    );
+    expect(Number(s.monto)).toBe(1800);
+    expect(s.vigente).toBe(true);
+    expect(s.hoy_en_peru).toBe(true);
+    const lista = await new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)).listar(gerente);
+    expect(lista.find((e) => e.id === r.empleadoId)).toMatchObject({ dni: dni(1), rol: 'MECANICO' });
+  });
+
+  it('ILA-0027: dos registros simultáneos del mismo DNI -> uno se guarda y el otro recibe MSG-88', async () => {
+    const registrar = new RegistrarEmpleado(uow);
+    const resultados = await Promise.allSettled([
+      registrar.ejecutar(empleado(2), gerente),
+      registrar.ejecutar({ ...empleado(2), nombreCompleto: 'Otro IT' }, gerente),
+    ]);
+    expect(resultados.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    const rechazo = resultados.find((x) => x.status === 'rejected') as PromiseRejectedResult;
+    expect(rechazo.reason).toMatchObject({ codigo: 'MSG-88' });
+    const [{ n }] = await ds.query(`SELECT COUNT(*) AS n FROM tab_empleado WHERE dni = $1`, [dni(2)]);
+    expect(Number(n)).toBe(1);
+  });
+
+  it('un único sueldo vigente por empleado (índice parcial)', async () => {
+    const r = await new RegistrarEmpleado(uow).ejecutar(empleado(3), gerente);
+    await expect(
+      ds.query(`INSERT INTO tab_sueldo_empleado (empleado_id, monto, fecha_vigencia) VALUES ($1, 2000, CURRENT_DATE)`, [
+        r.empleadoId,
+      ]),
+    ).rejects.toThrow(/uq_sueldo_vigente_por_empleado/);
+  });
+});

@@ -12,6 +12,7 @@ import type {
   RepositorioRepuestosOrden,
 } from '../../dominio/ordenes/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
+import type { RepositorioPersonal } from '../../dominio/personal/repositorios';
 import type { RepositorioMotos, RepositorioProformas, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
 
 /**
@@ -31,6 +32,7 @@ export interface RepositoriosTransaccionales {
   comprobantes: RepositorioComprobantes;
   pendientes: RepositorioPendientes;
   inventario: RepositorioInventario;
+  personal: RepositorioPersonal;
   auditoria: RepositorioAuditoria;
 }
 

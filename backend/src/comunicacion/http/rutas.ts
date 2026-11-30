@@ -24,6 +24,8 @@ import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarCli
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
 import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaMoto';
 import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
+import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpleados';
+import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
@@ -60,6 +62,8 @@ export interface CasosDeUso {
   gestionarCategorias: GestionarCategorias;
   registrarMovimientos: RegistrarMovimientos;
   consultarInventario: ConsultarInventario;
+  registrarEmpleado: RegistrarEmpleado;
+  consultarEmpleados: ConsultarEmpleados;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
@@ -256,6 +260,23 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.inhabilitarCliente.reactivar(Number(req.params.id), req.body ?? {}, req.usuario)),
     ),
+  );
+
+  // ---------------- MOD-07 Personal / RR.HH. (EDU-0007, INT-027) ----------------
+  const personal = [conSesion, requiereModulo(Modulos.PERSONAL)];
+
+  // ILA-0027 paso 2: TBL-25
+  r.get(
+    '/empleados',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarEmpleados.listar(req.usuario))),
+  );
+
+  // ILA-0027: BTN-01 Guardar
+  r.post(
+    '/empleados',
+    ...personal,
+    async(async (req, res) => res.status(201).json(await casos.registrarEmpleado.ejecutar(req.body ?? {}, req.usuario))),
   );
 
   // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------

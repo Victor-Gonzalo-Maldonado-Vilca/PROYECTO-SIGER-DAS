@@ -8,6 +8,7 @@ import Conformidades from './paginas/Conformidades';
 import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
+import Personal from './paginas/Personal';
 import Proformas from './paginas/Proformas';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
@@ -30,6 +31,8 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'inventario', titulo: 'Inventario', modulo: 'MOD-03', componente: Inventario },
   { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
+  // ILA-0027: MOD-07 es financiero, solo lo habilita el perfil Gerente
+  { clave: 'personal', titulo: 'Personal', modulo: 'MOD-07', componente: Personal },
 ];
 
 export default function App() {

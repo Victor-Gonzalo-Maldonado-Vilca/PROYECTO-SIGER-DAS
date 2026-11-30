@@ -20,6 +20,9 @@ import { VincularComprobanteOrden } from './aplicacion/ordenes/VincularComproban
 import { ConsultarProformas } from './aplicacion/ventas/ConsultarProformas';
 import { GestionarProformas } from './aplicacion/ventas/GestionarProformas';
 import { ConsultaProformasTypeORM } from './acceso_datos/repositorios/proformas';
+import { ConsultaPersonalTypeORM } from './acceso_datos/repositorios/personal';
+import { ConsultarEmpleados } from './aplicacion/personal/ConsultarEmpleados';
+import { RegistrarEmpleado } from './aplicacion/personal/RegistrarEmpleado';
 import { ConsultaVentasMotoTypeORM } from './acceso_datos/repositorios/ventas';
 import { RepositorioUsuariosTypeORM } from './acceso_datos/repositorios/usuarios';
 import { UnidadDeTrabajoTypeORM } from './acceso_datos/UnidadDeTrabajoTypeORM';
@@ -90,6 +93,8 @@ async function iniciar() {
       gestionarCategorias: new GestionarCategorias(uow),
       registrarMovimientos: new RegistrarMovimientos(uow),
       consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
+      registrarEmpleado: new RegistrarEmpleado(uow),
+      consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),
       sunatSimulado: config.esProduccion ? undefined : sunat,
     },
     tokens,
