@@ -16,8 +16,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 0 | 0 | 9 | 1/5/3 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
-| MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **29** | **7** | **50** | |
+| MOD-09 Financiero y Reportes | 4 | 0 | 15 | 1/13/1 |
+| **Total (86 ILA)** | **33** | **7** | **46** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -126,10 +126,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
-| EDU-0003 | ILA-0008 | ESP-0008 | Registrar tipos de transacción del negocio | — | ⬜ | M |  |
-| EDU-0003 | ILA-0009 | ESP-0009 | Consultar los tipos de transacción registrados | — | ⬜ | S |  |
-| EDU-0003 | ILA-0010 | ESP-0010 | Actualización de información de tipos de transacción | — | ⬜ | L |  |
-| EDU-0003 | ILA-0011 | ESP-0011 | Eliminar tipos de transacción | — | ⬜ | L |  |
+| EDU-0003 | ILA-0008 | ESP-0008 | Registrar tipos de transacción del negocio | — | ✅ | — |  |
+| EDU-0003 | ILA-0009 | ESP-0009 | Consultar los tipos de transacción registrados | — | ✅ | — |  |
+| EDU-0003 | ILA-0010 | ESP-0010 | Actualización de información de tipos de transacción | — | ✅ | — |  |
+| EDU-0003 | ILA-0011 | ESP-0011 | Eliminar tipos de transacción | — | ✅ | — |  |
 | EDU-0010 | ILA-0039 | ESP-0039 | Registro de Gasto Operativo | — | ⬜ | L |  |
 | EDU-0010 | ILA-0040 | ESP-0040 | Consulta de Gastos Operativos | — | ⬜ | M |  |
 | EDU-0010 | ILA-0041 | ESP-0041 | Actualización de Gastos Operativos | — | ⬜ | M |  |
@@ -165,5 +165,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
-- **MOD-07 y MOD-09** no tienen nada implementado: son los bloques más grandes y los más fáciles de asignar completos a un integrante (MOD-07 depende de los empleados de ILA-0027; MOD-09 lee datos de ventas, comprobantes y gastos).
+- **MOD-07** no tiene nada implementado (depende de los empleados de ILA-0027). **MOD-09** solo tiene los tipos de transacción (ILA-0008 a ILA-0011); faltan gastos, ingresos, utilidad y reportes.
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.
+> - ILA-0008 a ILA-0011: el permiso se aplica como el módulo `MOD-09` (solo el Gerente), aunque la ilación nombra al recepcionista. La ilación no define los motivos de SEL-11; se usan «Registrado por error», «Registro duplicado», «Línea de negocio descontinuada» y «Otro». El texto de MSG-42 se toma de ESP-0011. Las cuatro interfaces se unifican en una pantalla.
+> - ILA-0011: ninguna tabla referencia a los tipos de transacción; `tieneOperacionesActivas` devuelve siempre falso (MSG-44 preparado) y debe ampliarse al crear la primera relación.

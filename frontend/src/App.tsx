@@ -10,6 +10,7 @@ import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
 import Proformas from './paginas/Proformas';
 import Proveedores from './paginas/Proveedores';
+import TiposTransaccion from './paginas/TiposTransaccion';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
@@ -32,6 +33,7 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
   { clave: 'proveedores', titulo: 'Proveedores', modulo: 'MOD-06', componente: Proveedores },
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
+  { clave: 'tipos-transaccion', titulo: 'Tipos de transacción', modulo: 'MOD-09', componente: TiposTransaccion },
 ];
 
 export default function App() {

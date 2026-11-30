@@ -39,6 +39,11 @@ import { ListarVentasMoto } from './aplicacion/ventas/ListarVentasMoto';
 import { AsociarClienteVentaMoto } from './aplicacion/ventas/AsociarClienteVentaMoto';
 import { EditarVentaMoto } from './aplicacion/ventas/EditarVentaMoto';
 import { RegistrarVentaMoto } from './aplicacion/ventas/RegistrarVentaMoto';
+import { ConsultaTiposTransaccionTypeORM } from './acceso_datos/repositorios/tiposTransaccion';
+import { RegistrarTipoTransaccion } from './aplicacion/finanzas/RegistrarTipoTransaccion';
+import { ConsultarTiposTransaccion } from './aplicacion/finanzas/ConsultarTiposTransaccion';
+import { ActualizarTipoTransaccion } from './aplicacion/finanzas/ActualizarTipoTransaccion';
+import { EliminarTipoTransaccion } from './aplicacion/finanzas/EliminarTipoTransaccion';
 import { crearApp } from './comunicacion/http/app';
 import { ServicioHashBcrypt, ServicioTokenJwt } from './comunicacion/seguridad/adaptadores';
 import { iniciarJobReintentos } from './integraciones/JobReintentos';
@@ -92,6 +97,10 @@ async function iniciar() {
       actualizarProveedor: new ActualizarProveedor(uow),
       eliminarProveedor: new EliminarProveedor(uow),
       consultarProveedores: new ConsultarProveedores(new ConsultaProveedoresTypeORM(ds)),
+      registrarTipoTransaccion: new RegistrarTipoTransaccion(uow),
+      actualizarTipoTransaccion: new ActualizarTipoTransaccion(uow),
+      eliminarTipoTransaccion: new EliminarTipoTransaccion(uow),
+      consultarTiposTransaccion: new ConsultarTiposTransaccion(new ConsultaTiposTransaccionTypeORM(ds)),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),

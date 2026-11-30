@@ -144,3 +144,14 @@ export interface Proveedor {
   precioVenta: number | null;
   version: number;
 }
+
+// MOD-09 Tipos de transacción
+export interface TipoTransaccionNegocio {
+  id: number;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  estado: 'ACTIVO' | 'INACTIVO';
+  fechaCreacion: string;
+  version: number;
+}

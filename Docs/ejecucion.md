@@ -74,6 +74,7 @@ docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-ent
 | Script | Agregado por | Qué habilita |
 |---|---|---|
 | `060_proveedores.sql` | Integrante 1 | MOD-06 Proveedores |
+| `061_tipos_transaccion.sql` | Integrante 1 | MOD-09 Tipos de transacción |
 
 Quien agrega un script a `db/init/` suma su fila en esta tabla en el mismo Pull Request. Una base creada desde cero ya los incluye.
 

@@ -16,6 +16,11 @@ import type { ActualizarProveedor } from '../../aplicacion/proveedores/Actualiza
 import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
+import { leerCuerpoTipoTransaccion, leerIdTipoTransaccion } from './esquemas/tiposTransaccion';
+import type { RegistrarTipoTransaccion } from '../../aplicacion/finanzas/RegistrarTipoTransaccion';
+import type { ConsultarTiposTransaccion } from '../../aplicacion/finanzas/ConsultarTiposTransaccion';
+import type { ActualizarTipoTransaccion } from '../../aplicacion/finanzas/ActualizarTipoTransaccion';
+import type { EliminarTipoTransaccion } from '../../aplicacion/finanzas/EliminarTipoTransaccion';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
 import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCliente';
@@ -62,6 +67,10 @@ export interface CasosDeUso {
   consultarProveedores: ConsultarProveedores;
   actualizarProveedor: ActualizarProveedor;
   eliminarProveedor: EliminarProveedor;
+  registrarTipoTransaccion: RegistrarTipoTransaccion;
+  consultarTiposTransaccion: ConsultarTiposTransaccion;
+  actualizarTipoTransaccion: ActualizarTipoTransaccion;
+  eliminarTipoTransaccion: EliminarTipoTransaccion;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -274,6 +283,75 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ...proveedores,
     async(async (req, res) =>
       res.json(await casos.eliminarProveedor.ejecutar(leerIdProveedor(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ---------------- MOD-09 Tipos de transacción (EDU-0003, ILA-0008 a ILA-0011) ----------------
+  const finanzas = [conSesion, requiereModulo(Modulos.FINANCIERO)];
+
+  // ILA-0009: TBL-09 con INP-12 (?nombre=) y SEL-07 (?estado=)
+  r.get(
+    '/tipos-transaccion',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarTiposTransaccion.listar(req.usuario, req.query))),
+  );
+
+  // ILA-0009: BTN-14 Ver Detalle
+  r.get(
+    '/tipos-transaccion/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(await casos.consultarTiposTransaccion.detalle(req.usuario, leerIdTipoTransaccion(req.params.id))),
+    ),
+  );
+
+  // ILA-0008: BTN-01 Guardar
+  r.post(
+    '/tipos-transaccion',
+    ...finanzas,
+    async(async (req, res) =>
+      res
+        .status(201)
+        .json(await casos.registrarTipoTransaccion.ejecutar(leerCuerpoTipoTransaccion(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0010: BTN-01 Guardar
+  r.put(
+    '/tipos-transaccion/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.actualizarTipoTransaccion.ejecutar(
+          leerIdTipoTransaccion(req.params.id),
+          leerCuerpoTipoTransaccion(req.body),
+          req.usuario,
+        ),
+      ),
+    ),
+  );
+
+  // ILA-0011: BTN-17 Seleccionar (verifica dependencias antes de MOD-04)
+  r.get(
+    '/tipos-transaccion/:id/eliminacion',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(await casos.eliminarTipoTransaccion.verificar(leerIdTipoTransaccion(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ILA-0011: BTN-18 Confirmar Eliminación (motivo y observaciones en el cuerpo)
+  r.delete(
+    '/tipos-transaccion/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.eliminarTipoTransaccion.ejecutar(
+          leerIdTipoTransaccion(req.params.id),
+          leerCuerpoTipoTransaccion(req.body),
+          req.usuario,
+        ),
+      ),
     ),
   );
 

@@ -1,11 +1,14 @@
 import { QueryFailedError } from 'typeorm';
 import { ErrorConflicto } from '../dominio/compartido/errores';
+import { errorNombreRegistrado } from '../dominio/finanzas/TipoTransaccionNegocio';
 import { errorRucDuplicado } from '../dominio/proveedores/Proveedor';
 
 /** Restricción única de PostgreSQL -> mensaje del catálogo. */
 const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
   // ILA-0023: dos registros simultáneos del mismo RUC.
   uq_proveedor_ruc: errorRucDuplicado(),
+  // ILA-0008: dos registros simultáneos del mismo nombre.
+  uq_tipo_transaccion_nombre: errorNombreRegistrado(),
   uq_moto_numero_motor: new ErrorConflicto('MSG-46', 'N.° de motor duplicado', 'numeroMotor'),
   uq_moto_numero_chasis: new ErrorConflicto('MSG-47', 'N.° de chasis duplicado', 'numeroChasis'),
   // ILA-0001 / RN-TAL-02: dos recepciones simultáneas de la misma moto o placa.
