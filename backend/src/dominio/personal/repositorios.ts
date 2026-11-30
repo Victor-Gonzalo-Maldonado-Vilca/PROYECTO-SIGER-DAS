@@ -1,5 +1,6 @@
 import type { DatosActualizacionEmpleado, DatosEmpleado, DetalleEmpleado, FilaEmpleado } from './Empleado';
 import type {
+  DatosActualizacionSueldo,
   DatosRegistroPago,
   DatosRegistroSueldo,
   EmpleadoConSueldo,
@@ -7,6 +8,7 @@ import type {
   FilaSueldo,
   FiltroPagos,
   OpcionEmpleado,
+  SueldoRegistrado,
 } from './Sueldo';
 
 // Repositorio transaccional de Tab_empleado y Tab_sueldo_empleado (MOD-07).
@@ -37,6 +39,10 @@ export interface RepositorioSueldos {
   registrar(datos: DatosRegistroSueldo): Promise<number>;
   // ILA-0048: id del sueldo vigente (FOR SHARE: no se puede borrar hasta el COMMIT) o null.
   vigente(empleadoId: number): Promise<number | null>;
+  // ILA-0046 paso 8: lee el sueldo bloqueándolo (FOR UPDATE) hasta el COMMIT; null = ya no existe.
+  bloquear(sueldoId: number): Promise<SueldoRegistrado | null>;
+  // ILA-0046 paso 9: UPDATE de monto y fecha de vigencia.
+  actualizar(sueldoId: number, datos: DatosActualizacionSueldo): Promise<void>;
 }
 
 // Repositorio transaccional de Tab_pago_sueldo (EDU-0011).

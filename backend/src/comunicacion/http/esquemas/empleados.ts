@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { errorEmpleadoNoEncontrado } from '../../../dominio/personal/Empleado';
+import { errorSueldoInexistente } from '../../../dominio/personal/Sueldo';
 
 // MOD-07: id entero positivo dentro del rango INTEGER de PostgreSQL.
 const idEmpleado = z.coerce.number().int().positive().max(2147483647);
@@ -7,6 +8,13 @@ const idEmpleado = z.coerce.number().int().positive().max(2147483647);
 export function leerIdEmpleado(valor: unknown): number {
   const resultado = idEmpleado.safeParse(valor);
   if (!resultado.success) throw errorEmpleadoNoEncontrado();
+  return resultado.data;
+}
+
+// ILA-0046: un id imposible equivale a un sueldo que ya no existe (MSG-115).
+export function leerIdSueldo(valor: unknown): number {
+  const resultado = idEmpleado.safeParse(valor);
+  if (!resultado.success) throw errorSueldoInexistente();
   return resultado.data;
 }
 

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044), pagos INT-048 (ILA-0048) e historial INT-045 (ILA-0045).
+// Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044) con edición MOD-20 (ILA-0046), pagos INT-048 (ILA-0048) e historial INT-045 (ILA-0045).
 
 interface FilaSueldo {
   id: number;
@@ -78,11 +78,14 @@ export default function Sueldos() {
   );
 }
 
-// INT-044: TBL-33 y registro de sueldo base (ILA-0044).
+// INT-044: TBL-33 y registro de sueldo base (ILA-0044); BTN-03 abre MOD-20 (ILA-0046).
 function SueldosBase() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
   const [exito, setExito] = useState<string | null>(null);
+  const [enEdicion, setEnEdicion] = useState<FilaSueldo | null>(null);
+  // MSG-115: se muestra fuera del modal, que ya se cerró.
+  const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
   const consultas = useQueryClient();
 
   const lista = useQuery({
@@ -116,7 +119,15 @@ function SueldosBase() {
   const nuevo = () => {
     setAbierto(true);
     setExito(null);
+    setErrorEdicion(null);
     registro.reset();
+  };
+
+  // BTN-03
+  const editar = (s: FilaSueldo) => {
+    setExito(null);
+    setErrorEdicion(null);
+    setEnEdicion(s);
   };
 
   // BTN-02: descarta los datos sin escribir en la BD.
@@ -141,6 +152,7 @@ function SueldosBase() {
       )}
 
       {exito && <p className="mensaje exito">{exito}</p>}
+      {errorEdicion && <p className="mensaje error">{errorEdicion}</p>}
       {errorLista && <p className="mensaje error">{leerErrorApi(errorLista).mensaje}</p>}
 
       {abierto && (
@@ -240,7 +252,11 @@ function SueldosBase() {
                     <td>{s.empleado}</td>
                     <td>{soles(s.monto)}</td>
                     <td>{fecha(s.fechaVigencia)}</td>
-                    <td className="sutil">—</td>
+                    <td>
+                      <button className="secundario" onClick={() => editar(s)}>
+                        Editar
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -248,7 +264,113 @@ function SueldosBase() {
           </table>
         </div>
       </div>
+
+      {enEdicion && (
+        <ModalEdicionSueldo
+          sueldo={enEdicion}
+          alCerrar={() => setEnEdicion(null)}
+          alTerminar={(r) => {
+            setEnEdicion(null);
+            if (r.ok) setExito(r.mensaje); // MSG-116
+            else setErrorEdicion(r.mensaje); // MSG-115
+          }}
+        />
+      )}
     </>
+  );
+}
+
+// MOD-20 (ILA-0046): SEL-26 en solo lectura; monto (INP-54) y fecha de vigencia (INP-71) editables.
+function ModalEdicionSueldo(props: {
+  sueldo: FilaSueldo;
+  alCerrar: () => void;
+  alTerminar: (r: { ok: boolean; mensaje: string }) => void;
+}) {
+  const { sueldo } = props;
+  const [datos, setDatos] = useState({ monto: String(sueldo.monto), fechaVigencia: sueldo.fechaVigencia });
+  const consultas = useQueryClient();
+
+  // BTN-01: el backend valida MSG-122, MSG-123 y MSG-115.
+  const edicion = useMutation({
+    mutationFn: async () => (await api.put<{ mensaje: string }>(`/sueldos/${sueldo.id}`, datos)).data,
+    onSuccess: async (r) => {
+      await consultas.invalidateQueries({ queryKey: ['sueldos'] });
+      props.alTerminar({ ok: true, mensaje: r.mensaje });
+    },
+    onError: async (e) => {
+      const error = leerErrorApi(e);
+      if (error.codigo !== 'MSG-115') return;
+      // Paso 6: cierra MOD-20 y refresca TBL-33.
+      await consultas.invalidateQueries({ queryKey: ['sueldos'] });
+      props.alTerminar({ ok: false, mensaje: `MSG-115: ${error.mensaje}` });
+    },
+  });
+  const guardando = edicion.isPending;
+  const error = edicion.error ? leerErrorApi(edicion.error) : null;
+  const invalido = (campo: string) => error?.campo === campo;
+
+  const guardar = (e: FormEvent) => {
+    e.preventDefault();
+    edicion.mutate();
+  };
+
+  // BTN-02: cierra sin escribir.
+  const cerrar = () => !guardando && props.alCerrar();
+
+  return (
+    <div className="fondo-modal" onClick={cerrar}>
+      <div className="modal" role="dialog" aria-label="Editar sueldo base" onClick={(e) => e.stopPropagation()}>
+        <h3>
+          Editar sueldo base <span className="sutil">(MOD-20)</span>
+        </h3>
+        <form onSubmit={guardar} noValidate>
+          <div className="rejilla">
+            <label>
+              Empleado <span className="sutil">(SEL-26)</span>
+              <input value={`${sueldo.codigoEmpleado} · ${sueldo.empleado}`} disabled />
+            </label>
+            <label className={invalido('monto') ? 'invalido' : ''}>
+              Monto (S/) <span className="sutil">(INP-54)</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={datos.monto}
+                onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
+                aria-invalid={invalido('monto')}
+                disabled={guardando}
+              />
+            </label>
+            <label className={invalido('fechaVigencia') ? 'invalido' : ''}>
+              Fecha de vigencia <span className="sutil">(INP-71)</span>
+              <input
+                type="date"
+                value={datos.fechaVigencia}
+                onChange={(e) => setDatos((d) => ({ ...d, fechaVigencia: e.target.value }))}
+                aria-invalid={invalido('fechaVigencia')}
+                disabled={guardando}
+              />
+            </label>
+          </div>
+
+          {error && error.codigo !== 'MSG-115' && (
+            <p className="mensaje error">
+              {error.codigo && <strong>{error.codigo}: </strong>}
+              {error.mensaje}
+            </p>
+          )}
+
+          <div className="acciones">
+            <button type="button" className="secundario" onClick={cerrar} disabled={guardando}>
+              Cancelar
+            </button>
+            <button type="submit" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 

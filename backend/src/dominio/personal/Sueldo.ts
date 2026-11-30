@@ -72,6 +72,42 @@ export function validarRegistroSueldo(entrada: Record<string, unknown>): DatosRe
   return { empleadoId, monto: valor, fechaVigencia };
 }
 
+// ---------------- ILA-0046 Actualizar sueldo de empleado ----------------
+
+// MOD-20: el empleado (SEL-26) no se edita; solo monto y fecha de vigencia.
+export interface DatosActualizacionSueldo {
+  monto: number;
+  fechaVigencia: string; // AAAA-MM-DD
+}
+
+// Valores del registro bloqueado, para la auditoría.
+export interface SueldoRegistrado extends DatosActualizacionSueldo {
+  id: number;
+  empleadoId: number;
+}
+
+// ILA-0046 pasos 6 y 7: obligatorios (MSG-122) y monto (MSG-123).
+export function validarActualizacionSueldo(entrada: Record<string, unknown>): DatosActualizacionSueldo {
+  const monto = texto(entrada.monto);
+  const fechaVigencia = texto(entrada.fechaVigencia);
+
+  if (!monto) throw obligatorio('Monto', 'monto');
+  if (!fechaVigencia) throw obligatorio('Fecha de vigencia', 'fechaVigencia');
+
+  const valor = validarMonto(entrada.monto);
+  if (!esFechaValida(fechaVigencia)) {
+    throw new ErrorDominio('VAL-SUELDO', 'Ingrese una fecha de vigencia válida (día/mes/año).', 'fechaVigencia');
+  }
+  return { monto: valor, fechaVigencia };
+}
+
+// MSG-115: el sueldo fue eliminado (ILA-0047) por otra sesión.
+export const errorSueldoInexistente = () =>
+  new ErrorConflicto(
+    'MSG-115',
+    'El registro de sueldo que intenta actualizar ya no existe. Puede haber sido eliminado previamente.',
+  );
+
 // ---------------- ILA-0048 Registrar pago de sueldo ----------------
 
 export interface DatosRegistroPago {

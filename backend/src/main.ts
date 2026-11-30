@@ -26,6 +26,7 @@ import { ConsultarEmpleados } from './aplicacion/personal/ConsultarEmpleados';
 import { EliminarEmpleado } from './aplicacion/personal/EliminarEmpleado';
 import { ConsultarSueldos } from './aplicacion/personal/ConsultarSueldos';
 import { RegistrarSueldo } from './aplicacion/personal/RegistrarSueldo';
+import { ActualizarSueldo } from './aplicacion/personal/ActualizarSueldo';
 import { ConsultaPagosSueldoTypeORM, ConsultaSueldosTypeORM } from './acceso_datos/repositorios/sueldos';
 import { ConsultarPagosSueldo } from './aplicacion/personal/ConsultarPagosSueldo';
 import { RegistrarPagoSueldo } from './aplicacion/personal/RegistrarPagoSueldo';
@@ -105,6 +106,7 @@ async function iniciar() {
       actualizarEmpleado: new ActualizarEmpleado(uow),
       eliminarEmpleado: new EliminarEmpleado(uow),
       registrarSueldo: new RegistrarSueldo(uow),
+      actualizarSueldo: new ActualizarSueldo(uow),
       consultarSueldos: new ConsultarSueldos(new ConsultaSueldosTypeORM(ds)),
       registrarPagoSueldo: new RegistrarPagoSueldo(uow),
       consultarPagosSueldo: new ConsultarPagosSueldo(new ConsultaPagosSueldoTypeORM(ds)),

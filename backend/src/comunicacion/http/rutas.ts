@@ -29,6 +29,7 @@ import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpl
 import type { EliminarEmpleado } from '../../aplicacion/personal/EliminarEmpleado';
 import type { ConsultarSueldos } from '../../aplicacion/personal/ConsultarSueldos';
 import type { RegistrarSueldo } from '../../aplicacion/personal/RegistrarSueldo';
+import type { ActualizarSueldo } from '../../aplicacion/personal/ActualizarSueldo';
 import type { ConsultarPagosSueldo } from '../../aplicacion/personal/ConsultarPagosSueldo';
 import type { RegistrarPagoSueldo } from '../../aplicacion/personal/RegistrarPagoSueldo';
 import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
@@ -36,7 +37,7 @@ import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProfor
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
-import { leerCriterio, leerIdEmpleado } from './esquemas/empleados';
+import { leerCriterio, leerIdEmpleado, leerIdSueldo } from './esquemas/empleados';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -74,6 +75,7 @@ export interface CasosDeUso {
   actualizarEmpleado: ActualizarEmpleado;
   eliminarEmpleado: EliminarEmpleado;
   registrarSueldo: RegistrarSueldo;
+  actualizarSueldo: ActualizarSueldo;
   consultarSueldos: ConsultarSueldos;
   registrarPagoSueldo: RegistrarPagoSueldo;
   consultarPagosSueldo: ConsultarPagosSueldo;
@@ -331,6 +333,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/sueldos',
     ...personal,
     async(async (req, res) => res.status(201).json(await casos.registrarSueldo.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0046: BTN-01 Guardar en MOD-20
+  r.put(
+    '/sueldos/:id',
+    ...personal,
+    async(async (req, res) =>
+      res.json(await casos.actualizarSueldo.ejecutar(leerIdSueldo(req.params.id), req.body ?? {}, req.usuario)),
+    ),
   );
 
   // ILA-0045: TBL-34 con SEL-26 (?empleadoId) y SEL-14 (?desde, ?hasta), todos opcionales

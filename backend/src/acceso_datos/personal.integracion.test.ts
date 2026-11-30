@@ -5,6 +5,7 @@ import { ConsultarEmpleados } from '../aplicacion/personal/ConsultarEmpleados';
 import { EliminarEmpleado } from '../aplicacion/personal/EliminarEmpleado';
 import { ConsultarSueldos } from '../aplicacion/personal/ConsultarSueldos';
 import { RegistrarSueldo } from '../aplicacion/personal/RegistrarSueldo';
+import { ActualizarSueldo } from '../aplicacion/personal/ActualizarSueldo';
 import { ConsultarPagosSueldo } from '../aplicacion/personal/ConsultarPagosSueldo';
 import { RegistrarPagoSueldo } from '../aplicacion/personal/RegistrarPagoSueldo';
 import { ConsultaPagosSueldoTypeORM, ConsultaSueldosTypeORM } from './repositorios/sueldos';
@@ -213,6 +214,33 @@ describe('MOD-07 Personal (integración)', () => {
     expect(await ids({ empleadoId: String(b.empleadoId), hasta: '2026-10-14' })).toEqual([]);
     await expect(consulta.listar(gerente, { desde: '2026-10-31', hasta: '2026-10-01' })).rejects.toMatchObject({
       codigo: 'MSG-113',
+    });
+  });
+
+  it('ILA-0046: actualiza monto y fecha de vigencia del sueldo; MSG-115 si ya fue eliminado', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(13), gerente);
+    const [{ id: sueldoId }] = await ds.query(`SELECT id FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
+    const actualizar = new ActualizarSueldo(uow);
+
+    const r = await actualizar.ejecutar(sueldoId, { monto: '2100.50', fechaVigencia: '2026-12-01' }, gerente);
+    expect(r.codigo).toBe('MSG-116');
+    const [fila] = await ds.query(
+      `SELECT monto, fecha_vigencia::text AS fecha, vigente FROM tab_sueldo_empleado WHERE id = $1`,
+      [sueldoId],
+    );
+    expect(fila).toMatchObject({ fecha: '2026-12-01', vigente: true });
+    expect(Number(fila.monto)).toBe(2100.5);
+    const [auditoria] = await ds.query(
+      `SELECT detalle FROM tab_auditoria WHERE entidad = 'Tab_sueldo_empleado' AND entidad_id = $1 AND accion = 'ACTUALIZAR_SUELDO'`,
+      [sueldoId],
+    );
+    expect(auditoria.detalle.anterior.monto).toBe(1800);
+
+    // Otro Gerente lo elimina (ILA-0047) antes de que este guarde.
+    await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_sueldo_empleado' AND entidad_id = $1`, [sueldoId]);
+    await ds.query(`DELETE FROM tab_sueldo_empleado WHERE id = $1`, [sueldoId]);
+    await expect(actualizar.ejecutar(sueldoId, { monto: '2200', fechaVigencia: '2026-12-01' }, gerente)).rejects.toMatchObject({
+      codigo: 'MSG-115',
     });
   });
 

@@ -6,6 +6,7 @@ import type {
   RepositorioSueldos,
 } from '../../dominio/personal/repositorios';
 import type {
+  DatosActualizacionSueldo,
   DatosRegistroPago,
   DatosRegistroSueldo,
   EmpleadoConSueldo,
@@ -13,6 +14,7 @@ import type {
   FiltroPagos,
   FilaSueldo,
   OpcionEmpleado,
+  SueldoRegistrado,
 } from '../../dominio/personal/Sueldo';
 import { traducirErrorBD } from '../erroresBD';
 
@@ -59,6 +61,29 @@ export class RepositorioSueldosTypeORM implements RepositorioSueldos {
       [empleadoId],
     );
     return f ? Number(f.id) : null;
+  }
+
+  async bloquear(sueldoId: number): Promise<SueldoRegistrado | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT id, empleado_id, monto, fecha_vigencia::text AS fecha_vigencia
+         FROM tab_sueldo_empleado WHERE id = $1 FOR UPDATE`,
+      [sueldoId],
+    );
+    if (!f) return null;
+    return {
+      id: Number(f.id),
+      empleadoId: Number(f.empleado_id),
+      monto: Number(f.monto),
+      fechaVigencia: String(f.fecha_vigencia),
+    };
+  }
+
+  async actualizar(sueldoId: number, d: DatosActualizacionSueldo): Promise<void> {
+    await this.em.query(`UPDATE tab_sueldo_empleado SET monto = $2, fecha_vigencia = $3 WHERE id = $1`, [
+      sueldoId,
+      d.monto,
+      d.fechaVigencia,
+    ]);
   }
 }
 
