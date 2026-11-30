@@ -1,5 +1,6 @@
 import type { CuentaBloqueada, EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from './Cuenta';
-import type { Rol } from './permisos';
+import type { FilaPerfil, ModuloCatalogo } from './Perfil';
+import type { CodigoModulo, Rol } from './permisos';
 
 // Empleado leído con bloqueo para crearle la cuenta (RN-SEG-05).
 export interface EmpleadoParaCuenta {
@@ -47,4 +48,29 @@ export interface ConsultaCuentas {
   empleadosSinCuenta(): Promise<EmpleadoSinCuenta[]>;
   // SEL-37.
   perfiles(): Promise<OpcionPerfil[]>;
+}
+
+export interface NuevoPerfil {
+  nombre: string;
+  rol: Rol;
+  descripcion: string | null;
+  modulos: CodigoModulo[];
+}
+
+// Repositorio transaccional de Tab_PRF (tab_perfil_permiso) y sus módulos (tab_perfil_modulo).
+export interface RepositorioPerfiles {
+  // CHK-01: catálogo de Tab_modulo.
+  catalogoModulos(): Promise<ModuloCatalogo[]>;
+  // ILA-0031 paso 16: unicidad del nombre (sin distinguir mayúsculas).
+  existeNombre(nombre: string): Promise<boolean>;
+  // ILA-0031 paso 17: INSERT del perfil con código PRF-NN y sus módulos.
+  registrar(perfil: NuevoPerfil): Promise<{ id: number; codigo: string }>;
+}
+
+// Consultas de solo lectura de Gestión de Permisos (INT-031).
+export interface ConsultaPerfiles {
+  // TBL-26.
+  listar(): Promise<FilaPerfil[]>;
+  // CHK-01.
+  modulos(): Promise<ModuloCatalogo[]>;
 }

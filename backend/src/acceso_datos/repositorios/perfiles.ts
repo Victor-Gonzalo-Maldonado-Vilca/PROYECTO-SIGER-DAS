@@ -1,0 +1,81 @@
+import type { DataSource, EntityManager } from 'typeorm';
+import { esSoloGerente, type FilaPerfil, type ModuloCatalogo } from '../../dominio/seguridad/Perfil';
+import type { CodigoModulo, Rol } from '../../dominio/seguridad/permisos';
+import type { ConsultaPerfiles, NuevoPerfil, RepositorioPerfiles } from '../../dominio/seguridad/repositorios';
+import { traducirErrorBD } from '../erroresBD';
+
+type Fila = Record<string, unknown>;
+type Consultor = Pick<EntityManager, 'query'>;
+
+async function leerCatalogo(db: Consultor): Promise<ModuloCatalogo[]> {
+  const filas: Fila[] = await db.query(`SELECT codigo, nombre, es_financiero FROM tab_modulo ORDER BY codigo`);
+  return filas.map((f) => ({
+    codigo: f.codigo as CodigoModulo,
+    nombre: String(f.nombre),
+    esFinanciero: Boolean(f.es_financiero),
+    soloGerente: esSoloGerente(String(f.codigo), Boolean(f.es_financiero)),
+  }));
+}
+
+export class RepositorioPerfilesTypeORM implements RepositorioPerfiles {
+  constructor(private readonly em: EntityManager) {}
+
+  catalogoModulos(): Promise<ModuloCatalogo[]> {
+    return leerCatalogo(this.em);
+  }
+
+  async existeNombre(nombre: string): Promise<boolean> {
+    const filas: Fila[] = await this.em.query(`SELECT 1 FROM tab_perfil_permiso WHERE LOWER(nombre_perfil) = LOWER($1)`, [
+      nombre,
+    ]);
+    return filas.length > 0;
+  }
+
+  async registrar(p: NuevoPerfil): Promise<{ id: number; codigo: string }> {
+    try {
+      // El código PRF-NN se arma con el id que asigna la secuencia, en la misma sentencia.
+      const [f]: Fila[] = await this.em.query(
+        `WITH s AS (SELECT nextval(pg_get_serial_sequence('tab_perfil_permiso', 'id'))::int AS id)
+         INSERT INTO tab_perfil_permiso (id, codigo, nombre_perfil, rol_asociado, descripcion)
+         SELECT id, 'PRF-' || LPAD(id::text, 2, '0'), $1, $2, $3 FROM s
+         RETURNING id, codigo`,
+        [p.nombre, p.rol, p.descripcion],
+      );
+      await this.em.query(`INSERT INTO tab_perfil_modulo (perfil_id, modulo_codigo) SELECT $1, UNNEST($2::varchar[])`, [
+        f.id,
+        p.modulos,
+      ]);
+      return { id: Number(f.id), codigo: String(f.codigo) };
+    } catch (error) {
+      throw traducirErrorBD(error); // uq_perfil_nombre -> MSG-96
+    }
+  }
+}
+
+export class ConsultaPerfilesTypeORM implements ConsultaPerfiles {
+  constructor(private readonly ds: DataSource) {}
+
+  async listar(): Promise<FilaPerfil[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT p.id, p.codigo, p.nombre_perfil, p.rol_asociado, p.descripcion,
+              COALESCE(ARRAY_AGG(pm.modulo_codigo ORDER BY pm.modulo_codigo)
+                       FILTER (WHERE pm.modulo_codigo IS NOT NULL), '{}') AS modulos
+         FROM tab_perfil_permiso p
+    LEFT JOIN tab_perfil_modulo pm ON pm.perfil_id = p.id
+     GROUP BY p.id
+     ORDER BY p.codigo`,
+    );
+    return filas.map((f) => ({
+      id: Number(f.id),
+      codigo: String(f.codigo),
+      nombre: String(f.nombre_perfil),
+      rol: f.rol_asociado as Rol,
+      descripcion: f.descripcion == null ? null : String(f.descripcion),
+      modulos: f.modulos as CodigoModulo[],
+    }));
+  }
+
+  modulos(): Promise<ModuloCatalogo[]> {
+    return leerCatalogo(this.ds);
+  }
+}

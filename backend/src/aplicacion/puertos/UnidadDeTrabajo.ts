@@ -18,7 +18,7 @@ import type {
   RepositorioPersonal,
   RepositorioSueldos,
 } from '../../dominio/personal/repositorios';
-import type { RepositorioCuentas } from '../../dominio/seguridad/repositorios';
+import type { RepositorioCuentas, RepositorioPerfiles } from '../../dominio/seguridad/repositorios';
 import type { RepositorioMotos, RepositorioProformas, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
 
 /**
@@ -42,6 +42,7 @@ export interface RepositoriosTransaccionales {
   sueldos: RepositorioSueldos;
   pagosSueldo: RepositorioPagosSueldo;
   cuentas: RepositorioCuentas;
+  perfiles: RepositorioPerfiles;
   proveedores: RepositorioProveedores;
   auditoria: RepositorioAuditoria;
 }

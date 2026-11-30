@@ -1,6 +1,7 @@
 import { QueryFailedError } from 'typeorm';
 import { ErrorConflicto } from '../dominio/compartido/errores';
 import { errorRucDuplicado } from '../dominio/proveedores/Proveedor';
+import { errorPerfilDuplicado } from '../dominio/seguridad/Perfil';
 
 /** Restricción única de PostgreSQL -> mensaje del catálogo. */
 const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
@@ -69,6 +70,9 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'El empleado seleccionado ya cuenta con una cuenta de usuario. Cada empleado admite una sola cuenta de acceso.',
     'empleadoId',
   ),
+  // ILA-0031: dos registros simultáneos del mismo nombre de perfil (script 024 y la restricción original).
+  uq_perfil_nombre: errorPerfilDuplicado(),
+  tab_perfil_permiso_nombre_perfil_key: errorPerfilDuplicado(),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',
