@@ -35,6 +35,8 @@ export interface RepositorioCuentas {
   bloquearGerentesActivos(): Promise<number[]>;
   // ILA-0069 paso 6: perfil y, si llega, el nuevo hash; devuelve la nueva versión.
   actualizar(usuarioId: number, perfilId: number, contrasenaHash: string | null): Promise<number>;
+  // ILA-0070 paso 9: estado INACTIVA y fecha de baja, sin borrar el registro; sube la versión.
+  desactivar(usuarioId: number): Promise<void>;
 }
 
 // Consultas de solo lectura de Gestión de Usuarios (INT-067).

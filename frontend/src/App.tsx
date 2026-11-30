@@ -68,6 +68,20 @@ export default function App() {
     setPantalla(null);
   };
 
+  // CU-SEG-06: si el backend revoca la sesión (cuenta desactivada o token vencido), se vuelve al login.
+  useEffect(() => {
+    const id = api.interceptors.response.use(undefined, (error: unknown) => {
+      const respuesta = (error as { response?: { status?: number }; config?: { url?: string } }) ?? {};
+      if (respuesta.response?.status === 401 && respuesta.config?.url !== '/auth/login') {
+        cerrar();
+        consultas.clear();
+        setPantalla(null);
+      }
+      return Promise.reject(error);
+    });
+    return () => api.interceptors.response.eject(id);
+  }, [cerrar, consultas]);
+
   if (cargando) return <p className="centrado">Cargando…</p>;
   if (!usuario) return <Login alIngresar={iniciar} />;
 

@@ -3,8 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
 import { ActualizarCuenta } from '../aplicacion/seguridad/ActualizarCuenta';
 import { ConsultarCuentas } from '../aplicacion/seguridad/ConsultarCuentas';
+import { DesactivarCuenta } from '../aplicacion/seguridad/DesactivarCuenta';
 import { IniciarSesion } from '../aplicacion/seguridad/IniciarSesion';
 import { RegistrarCuenta } from '../aplicacion/seguridad/RegistrarCuenta';
+import { VerificarSesion } from '../aplicacion/seguridad/VerificarSesion';
 import { ServicioHashBcrypt } from '../comunicacion/seguridad/adaptadores';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
@@ -157,5 +159,33 @@ describe('MOD-01 Cuentas de usuario (integración)', () => {
     expect(rechazo.reason).toMatchObject({ codigo: 'EMPLEADO-CON-CUENTA' });
     const [{ total }] = await ds.query(`SELECT COUNT(*) AS total FROM tab_usuario WHERE usuario LIKE 'it.vendedor%'`);
     expect(Number(total)).toBe(1);
+  });
+
+  it('ILA-0070: desactiva sin borrar, asienta la fecha, impide el login y revoca la sesión abierta', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(4, Rol.GERENTE), gerente);
+    const { usuarioId } = await new RegistrarCuenta(uow, hash).ejecutar(
+      { empleadoId, usuario: 'it.baja', contrasena: 'Gerente2026!', confirmacion: 'Gerente2026!', perfilId: await perfilDe(Rol.GERENTE) },
+      gerente,
+    );
+    const usuarios = new RepositorioUsuariosTypeORM(ds);
+    const sesion = new IniciarSesion(usuarios, hash, { emitir: () => 'token' });
+    const verificar = new VerificarSesion(usuarios);
+    const desactivar = new DesactivarCuenta(uow);
+    await expect(verificar.ejecutar(usuarioId)).resolves.toBeUndefined();
+
+    // Dos Gerentes confirman a la vez: una sola baja, la otra ve la cuenta ya inactiva (MSG-160).
+    const resultados = await Promise.allSettled([desactivar.ejecutar(usuarioId, gerente), desactivar.ejecutar(usuarioId, gerente)]);
+    expect(resultados.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    expect((resultados.find((x) => x.status === 'rejected') as PromiseRejectedResult).reason).toMatchObject({ codigo: 'MSG-160' });
+
+    const [fila] = await new ConsultarCuentas(new ConsultaCuentasTypeORM(ds)).listar(gerente, 'it.baja');
+    expect(fila).toMatchObject({ id: usuarioId, estado: 'INACTIVA', version: 2 });
+    expect(fila.fechaDesactivacion).not.toBeNull();
+    const [vinculo] = await ds.query(`SELECT usuario_id FROM tab_empleado WHERE id = $1`, [empleadoId]);
+    expect(Number(vinculo.usuario_id)).toBe(usuarioId);
+
+    await expect(sesion.ejecutar('it.baja', 'Gerente2026!')).rejects.toThrow('La cuenta está desactivada.');
+    await expect(verificar.ejecutar(usuarioId)).rejects.toThrow('Sesión no válida o expirada.');
+    await expect(desactivar.ejecutar(gerente.id, gerente)).rejects.toMatchObject({ codigo: 'MSG-160' });
   });
 });

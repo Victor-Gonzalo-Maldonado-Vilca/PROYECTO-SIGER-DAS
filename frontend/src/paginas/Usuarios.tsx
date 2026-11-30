@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import type { Usuario } from '../tipos';
 
-// Gestión de Usuarios (MOD-01, EDU-0017): registro y listado INT-067 (ILA-0067 / CU-SEG-03), detalle LBL-40 de INT-068 (ILA-0068) y edición de perfil y contraseña INT-069 (ILA-0069).
+// Gestión de Usuarios (MOD-01, EDU-0017): registro y listado INT-067 (ILA-0067 / CU-SEG-03), detalle LBL-40 de INT-068 (ILA-0068), edición de perfil y contraseña INT-069 (ILA-0069) y desactivación INT-070 (ILA-0070).
 
 type Rol = 'GERENTE' | 'VENDEDOR' | 'MECANICO';
 
@@ -17,6 +18,7 @@ interface FilaCuenta {
   perfilId: number;
   rolEmpleado: Rol | null;
   version: number;
+  fechaDesactivacion: string | null;
 }
 
 interface Opciones {
@@ -27,13 +29,14 @@ interface Opciones {
 const ROLES: Record<Rol, string> = { GERENTE: 'Gerente', VENDEDOR: 'Vendedor', MECANICO: 'Mecánico' };
 const ESTADOS: Record<FilaCuenta['estado'], string> = { ACTIVA: 'Activo', INACTIVA: 'Inactivo' };
 const VACIO = { empleadoId: '', usuario: '', contrasena: '', confirmacion: '', perfilId: '' };
+const MSG_160 = 'No es posible desactivar esta cuenta: corresponde a su propio usuario o ya se encuentra inactiva.';
 const MSG_156 = 'No se encontraron cuentas de usuario que coincidan con el criterio de búsqueda ingresado.';
 
 // Fecha y hora del último acceso en hora de Perú, sin depender de la zona del navegador.
 const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
-export default function Usuarios() {
+export default function Usuarios({ usuario }: { usuario?: Usuario }) {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
   const [exito, setExito] = useState<string | null>(null);
@@ -43,6 +46,9 @@ export default function Usuarios() {
   const [detalle, setDetalle] = useState<FilaCuenta | null>(null);
   // ILA-0069: BTN-88 habilita SEL-39, INP-88 e INP-89 dentro de LBL-40.
   const [editando, setEditando] = useState(false);
+  // ILA-0070: cuenta a desactivar (modal LBL-41) y MSG-160 detectado antes del modal.
+  const [aDesactivar, setADesactivar] = useState<FilaCuenta | null>(null);
+  const [errorBaja, setErrorBaja] = useState<string | null>(null);
   const consultas = useQueryClient();
 
   // Pasos 3 y 4: TBL-44, filtrada por SEL-41 al pulsar BTN-13.
@@ -64,6 +70,17 @@ export default function Usuarios() {
       setExito(r.mensaje); // MSG-155
       setDatos(VACIO);
       return consultas.invalidateQueries({ queryKey: ['cuentas'] });
+    },
+  });
+
+  // BTN-92: el backend repite la validación de MSG-160 y exige que quede un Gerente activo (RN-SEG-10).
+  const baja = useMutation({
+    mutationFn: async (id: number) => (await api.patch<{ mensaje: string }>(`/cuentas/${id}/desactivar`)).data,
+    onSuccess: async (r, id) => {
+      await consultas.invalidateQueries({ queryKey: ['cuentas'] });
+      setADesactivar(null);
+      if (detalle?.id === id) cerrarDetalle();
+      setExito(r.mensaje); // MSG-161
     },
   });
 
@@ -120,8 +137,21 @@ export default function Usuarios() {
     limpiarFiltro();
   };
 
+  // BTN-91: paso 6 de ILA-0070, antes de abrir LBL-41.
+  const pedirDesactivacion = (c: FilaCuenta) => {
+    setExito(null);
+    baja.reset();
+    if (c.id === usuario?.id || c.estado !== 'ACTIVA') {
+      setErrorBaja(MSG_160);
+      return;
+    }
+    setErrorBaja(null);
+    setADesactivar(c);
+  };
+
   const verDetalle = (c: FilaCuenta) => {
     setExito(null);
+    setErrorBaja(null);
     setEditando(false);
     setDetalle(c);
   };
@@ -149,6 +179,7 @@ export default function Usuarios() {
       </div>
 
       {exito && <p className="mensaje exito">{exito}</p>}
+      {errorBaja && <p className="mensaje error">{errorBaja}</p>}
 
       {abierto && (
         <form className="tarjeta" onSubmit={guardar} noValidate>
@@ -248,6 +279,12 @@ export default function Usuarios() {
                 <dd>{detalle.ultimoIngreso ? fechaHora(detalle.ultimoIngreso) : 'Nunca ha iniciado sesión'}</dd>
                 <dt>Empleado</dt>
                 <dd>{detalle.codigoEmpleado ?? 'Sin empleado vinculado'}</dd>
+                {detalle.fechaDesactivacion && (
+                  <>
+                    <dt>Desactivada el</dt>
+                    <dd>{fechaHora(detalle.fechaDesactivacion)}</dd>
+                  </>
+                )}
               </dl>
               <div className="acciones">
                 <button type="button" className="secundario" onClick={cerrarDetalle}>
@@ -318,9 +355,13 @@ export default function Usuarios() {
                       <span className={`estado ${c.estado}`}>{ESTADOS[c.estado]}</span>
                     </td>
                     <td className={c.codigoEmpleado ? '' : 'sutil'}>{c.codigoEmpleado ?? '—'}</td>
-                    <td>
+                    <td className="acciones-fila">
                       <button className="secundario" onClick={() => verDetalle(c)}>
                         Ver detalle
+                      </button>{' '}
+                      {/* BTN-91 */}
+                      <button className="secundario" onClick={() => pedirDesactivacion(c)}>
+                        Desactivar
                       </button>
                     </td>
                   </tr>
@@ -330,6 +371,37 @@ export default function Usuarios() {
           </table>
         </div>
       </div>
+
+      {aDesactivar && (
+        <div className="fondo-modal" onClick={() => !baja.isPending && setADesactivar(null)}>
+          <div className="modal" role="dialog" aria-label="Desactivar cuenta" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              Desactivar cuenta <span className="sutil">(LBL-41)</span>
+            </h3>
+            <dl className="ficha">
+              <dt>Nombre completo</dt>
+              <dd>{aDesactivar.nombreCompleto}</dd>
+              <dt>Usuario</dt>
+              <dd>{aDesactivar.usuario}</dd>
+              <dt>Perfil</dt>
+              <dd>{aDesactivar.perfil}</dd>
+            </dl>
+            <p className="mensaje alerta">¿Confirma que desea desactivar esta cuenta?</p>
+            <p className="sutil">La cuenta perderá el acceso al sistema; su registro e historial se conservan.</p>
+            {baja.error && <p className="mensaje error">{leerErrorApi(baja.error).mensaje}</p>}
+            <div className="acciones">
+              {/* BTN-93 */}
+              <button type="button" className="secundario" onClick={() => setADesactivar(null)} disabled={baja.isPending}>
+                Cancelar
+              </button>
+              {/* BTN-92 */}
+              <button type="button" onClick={() => baja.mutate(aDesactivar.id)} disabled={baja.isPending}>
+                {baja.isPending ? 'Desactivando…' : 'Confirmar desactivación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

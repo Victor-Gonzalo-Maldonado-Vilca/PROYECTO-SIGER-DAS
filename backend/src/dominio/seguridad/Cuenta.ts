@@ -25,6 +25,8 @@ export interface FilaCuenta {
   rolEmpleado: Rol | null;
   // RNF-0008: bloqueo optimista al editar.
   version: number;
+  // ILA-0070 / CU-SEG-06: ISO 8601 de la baja; null si sigue activa.
+  fechaDesactivacion: string | null;
 }
 
 // Selector de empleado: solo los que aún no tienen cuenta (RN-SEG-05).
@@ -196,4 +198,20 @@ export const errorUltimoGerente = () =>
     'ULTIMO-GERENTE',
     'Debe quedar al menos una cuenta activa con perfil de Gerente. Asigne ese perfil a otra cuenta antes de continuar.',
     'perfilId',
+  );
+
+// ---------------- ILA-0070 Desactivar cuenta ----------------
+
+// MSG-160: la propia cuenta del actor o una ya inactiva.
+export const errorCuentaNoDesactivable = () =>
+  new ErrorConflicto(
+    'MSG-160',
+    'No es posible desactivar esta cuenta: corresponde a su propio usuario o ya se encuentra inactiva.',
+  );
+
+// CU-SEG-06 / RN-SEG-10: misma regla que ILA-0069, sin campo de formulario.
+export const errorUltimoGerenteDesactivar = () =>
+  new ErrorConflicto(
+    'ULTIMO-GERENTE',
+    'No es posible desactivar la última cuenta activa con perfil de Gerente. Asigne ese perfil a otra cuenta antes de continuar.',
   );

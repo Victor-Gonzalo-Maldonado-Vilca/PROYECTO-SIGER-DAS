@@ -8,7 +8,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | Módulo | ✅ | ◐ | ⬜ | Pendiente (S/M/L) |
 |---|---|---|---|---|
-| MOD-01 Seguridad y Permisos | 4 | 0 | 5 | 0/3/2 |
+| MOD-01 Seguridad y Permisos | 5 | 0 | 4 | 0/2/2 |
 | MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
 | MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
@@ -17,7 +17,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **37** | **7** | **42** | |
+| **Total (86 ILA)** | **38** | **7** | **41** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -31,7 +31,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | CU-SEG-03 | ✅ | — | Pantalla «Usuarios» (INT-067); la cuenta se crea para un empleado sin cuenta (CU-SEG-03). |
 | EDU-0017 | ILA-0068 | ESP-0068 | Consulta de Cuenta de Usuario | CU-SEG-04 | ✅ | — | Misma pantalla «Usuarios»: BTN «Ver detalle» abre LBL-40 con el último acceso; MSG-156 sin coincidencias. |
 | EDU-0017 | ILA-0069 | ESP-0069 | Actualización de Perfil y Contraseña de Cuenta de Usuario | CU-SEG-05 | ✅ | — | «Editar» en LBL-40; bloqueo optimista (script 022) y siempre un Gerente activo (RN-SEG-10). |
-| EDU-0017 | ILA-0070 | ESP-0070 | Desactivación de Cuenta de Usuario | — | ⬜ | M |  |
+| EDU-0017 | ILA-0070 | ESP-0070 | Desactivación de Cuenta de Usuario | CU-SEG-06 | ✅ | — | BTN-91 en TBL-46 y modal LBL-41; baja lógica con fecha (script 023), RN-SEG-10 y revocación de sesiones abiertas. |
 
 ## MOD-02 — Órdenes de Servicio
 
@@ -160,7 +160,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 ## Observaciones para el reparto
 
 - **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
-- **MOD-01:** el inicio de sesión (ILA-0066) está hecho, pero perfiles de permisos (ILA-0031 a ILA-0034) y cuentas de usuario (ILA-0067 a ILA-0070) siguen pendientes; hoy los perfiles y usuarios vienen del script `002_datos_iniciales.sql`.
+- **MOD-01:** el inicio de sesión (ILA-0066) y las cuentas de usuario (ILA-0067 a ILA-0070) están hechos; faltan los perfiles de permisos (ILA-0031 a ILA-0034), que hoy vienen del script `002_datos_iniciales.sql`.
 - **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).

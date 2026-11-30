@@ -111,6 +111,15 @@ export class RepositorioCuentasTypeORM implements RepositorioCuentas {
     );
     return Number(f.version);
   }
+
+  async desactivar(usuarioId: number): Promise<void> {
+    await this.em.query(
+      `UPDATE tab_usuario
+          SET estado = 'INACTIVA', fecha_desactivacion = NOW(), version = version + 1
+        WHERE id = $1`,
+      [usuarioId],
+    );
+  }
 }
 
 export class ConsultaCuentasTypeORM implements ConsultaCuentas {
@@ -120,7 +129,7 @@ export class ConsultaCuentasTypeORM implements ConsultaCuentas {
     // % y _ escritos se buscan como texto, no como comodines.
     const patron = criterio ? `%${criterio.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
     const filas: Fila[] = await this.ds.query(
-      `SELECT u.id, u.usuario, u.nombre_completo, u.estado, u.ultimo_ingreso, u.perfil_id, u.version,
+      `SELECT u.id, u.usuario, u.nombre_completo, u.estado, u.ultimo_ingreso, u.perfil_id, u.version, u.fecha_desactivacion,
               p.nombre_perfil, e.codigo, e.rol AS rol_empleado
          FROM tab_usuario u
          JOIN tab_perfil_permiso p ON p.id = u.perfil_id
@@ -141,6 +150,8 @@ export class ConsultaCuentasTypeORM implements ConsultaCuentas {
       perfilId: Number(f.perfil_id),
       rolEmpleado: f.rol_empleado == null ? null : (f.rol_empleado as Rol),
       version: Number(f.version),
+      fechaDesactivacion:
+        f.fecha_desactivacion == null ? null : new Date(f.fecha_desactivacion as string | Date).toISOString(),
     }));
   }
 

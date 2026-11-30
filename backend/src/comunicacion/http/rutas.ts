@@ -22,6 +22,8 @@ import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
 import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
 import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
 import type { ActualizarCuenta } from '../../aplicacion/seguridad/ActualizarCuenta';
+import type { DesactivarCuenta } from '../../aplicacion/seguridad/DesactivarCuenta';
+import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
@@ -85,6 +87,9 @@ export interface CasosDeUso {
   registrarCuenta: RegistrarCuenta;
   consultarCuentas: ConsultarCuentas;
   actualizarCuenta: ActualizarCuenta;
+  desactivarCuenta: DesactivarCuenta;
+  // CU-SEG-06: revoca las sesiones de cuentas desactivadas.
+  verificarSesion: VerificarSesion;
   consultarSueldos: ConsultarSueldos;
   registrarPagoSueldo: RegistrarPagoSueldo;
   consultarPagosSueldo: ConsultarPagosSueldo;
@@ -94,7 +99,7 @@ export interface CasosDeUso {
 
 export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router {
   const r = Router();
-  const conSesion = autenticar(tokens);
+  const conSesion = autenticar(tokens, casos.verificarSesion);
 
   r.get('/salud', (_req, res) => res.json({ estado: 'ok', sistema: 'SIGER' }));
 
@@ -140,6 +145,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.actualizarCuenta.ejecutar(leerIdCuenta(req.params.id), req.body ?? {}, req.usuario)),
     ),
+  );
+
+  // ILA-0070: BTN-92 Confirmar Desactivación
+  r.patch(
+    '/cuentas/:id/desactivar',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.desactivarCuenta.ejecutar(leerIdCuenta(req.params.id), req.usuario))),
   );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------
