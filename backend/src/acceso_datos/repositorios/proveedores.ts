@@ -1,5 +1,5 @@
 import type { DataSource, EntityManager } from 'typeorm';
-import type { DatosProveedor } from '../../dominio/proveedores/Proveedor';
+import type { CambiosProveedor, DatosProveedor, Proveedor } from '../../dominio/proveedores/Proveedor';
 import type {
   ConsultaProveedores,
   FilaProveedor,
@@ -57,6 +57,24 @@ export class RepositorioProveedoresTypeORM implements RepositorioProveedores {
     } catch (error) {
       throw traducirErrorBD(error);
     }
+  }
+
+  async bloquear(proveedorId: number): Promise<Proveedor | null> {
+    const [f]: Fila[] = await this.em.query(`${SELECCION} WHERE p.id = $1 FOR UPDATE OF p`, [proveedorId]);
+    return f ? aProveedor(f) : null;
+  }
+
+  async actualizar(proveedorId: number, c: CambiosProveedor): Promise<number> {
+    // Con UPDATE ... RETURNING, el driver de PostgreSQL devuelve [filas, cantidad].
+    const [[f]]: [Fila[], number] = await this.em.query(
+      `UPDATE tab_proveedor
+          SET direccion = $2, rubro_id = $3, contacto = $4, telefono = $5, correo = $6,
+              precio_costo = $7, precio_venta = $8, version = version + 1
+        WHERE id = $1
+    RETURNING version`,
+      [proveedorId, c.direccion, c.rubroId, c.contacto, c.telefono, c.correo, c.precioCosto, c.precioVenta],
+    );
+    return Number(f.version);
   }
 }
 

@@ -1,10 +1,14 @@
-import type { DatosProveedor, Proveedor } from './Proveedor';
+import type { CambiosProveedor, DatosProveedor, Proveedor } from './Proveedor';
 
 /** Repositorio transaccional de Tab_proveedor (MOD-06). */
 export interface RepositorioProveedores {
   existeRuc(ruc: string): Promise<boolean>;
   existeRubro(rubroId: number): Promise<boolean>;
   registrar(datos: DatosProveedor): Promise<{ id: number; codigo: string }>;
+  /** Lee el proveedor bloqueándolo (FOR UPDATE) hasta el COMMIT. */
+  bloquear(proveedorId: number): Promise<Proveedor | null>;
+  /** Devuelve la nueva versión. */
+  actualizar(proveedorId: number, cambios: CambiosProveedor): Promise<number>;
 }
 
 export interface Rubro {

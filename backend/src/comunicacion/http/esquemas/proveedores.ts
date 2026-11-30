@@ -13,6 +13,9 @@ const cuerpo = z.object({
   contacto: texto,
   telefono: texto,
   correo: texto,
+  precioCosto: numero,
+  precioVenta: numero,
+  version: numero,
 });
 
 export function leerCuerpoProveedor(valor: unknown): z.infer<typeof cuerpo> {

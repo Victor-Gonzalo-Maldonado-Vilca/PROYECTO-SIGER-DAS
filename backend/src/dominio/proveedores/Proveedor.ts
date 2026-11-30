@@ -12,11 +12,15 @@ export interface DatosProveedor {
   correo: string | null;
 }
 
-export interface Proveedor extends DatosProveedor {
-  id: number;
-  codigo: string;
+/** ILA-0025: editables; nombre y RUC quedan en solo lectura. */
+export interface CambiosProveedor extends Omit<DatosProveedor, 'nombre' | 'ruc'> {
   precioCosto: number | null;
   precioVenta: number | null;
+}
+
+export interface Proveedor extends DatosProveedor, CambiosProveedor {
+  id: number;
+  codigo: string;
   version: number;
 }
 
@@ -81,4 +85,34 @@ export function validarRegistroProveedor(entrada: Record<string, unknown>): Dato
     );
   }
   return { nombre: limitado(nombre, 150, 'nombre', 'Nombre del Proveedor'), ruc, ...resto };
+}
+
+// NUMERIC(12,2): se redondea a céntimos y NaN marca un valor no representable.
+const importe = (valor: unknown): number | null => {
+  const limpio = texto(valor);
+  if (!limpio) return null;
+  const n = Math.round(Number(limpio) * 100) / 100;
+  return n < 1e10 ? n : NaN;
+};
+
+/** ILA-0025 pasos 8 a 10: obligatorios, costo positivo y margen positivo. */
+export function validarActualizacionProveedor(entrada: Record<string, unknown>): CambiosProveedor {
+  const resto = validarContacto(entrada);
+  const precioCosto = importe(entrada.precioCosto);
+  const precioVenta = importe(entrada.precioVenta);
+  if (precioCosto !== null && !(precioCosto > 0)) {
+    throw new ErrorDominio(
+      'MSG-80',
+      'El precio de costo ingresado no es válido. Debe ser un valor numérico positivo mayor a cero.',
+      'precioCosto',
+    );
+  }
+  if (precioVenta !== null && !(precioCosto !== null && precioVenta > precioCosto)) {
+    throw new ErrorDominio(
+      'MSG-81',
+      'El precio de venta debe ser mayor al precio de costo para garantizar un margen de utilidad positivo en la operación comercial.',
+      'precioVenta',
+    );
+  }
+  return { ...resto, precioCosto, precioVenta };
 }

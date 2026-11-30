@@ -11,6 +11,7 @@ import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepu
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
 import type { VincularComprobanteOrden } from '../../aplicacion/ordenes/VincularComprobanteOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
+import type { ActualizarProveedor } from '../../aplicacion/proveedores/ActualizarProveedor';
 import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
@@ -58,6 +59,7 @@ export interface CasosDeUso {
   reintentarEnvio: ReintentarEnvio;
   registrarProveedor: RegistrarProveedor;
   consultarProveedores: ConsultarProveedores;
+  actualizarProveedor: ActualizarProveedor;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -237,6 +239,21 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ...proveedores,
     async(async (req, res) =>
       res.status(201).json(await casos.registrarProveedor.ejecutar(leerCuerpoProveedor(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0025: BTN-01 Guardar (MOD-06 modal)
+  r.put(
+    '/proveedores/:id',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(
+        await casos.actualizarProveedor.ejecutar(
+          leerIdProveedor(req.params.id),
+          leerCuerpoProveedor(req.body),
+          req.usuario,
+        ),
+      ),
     ),
   );
 
