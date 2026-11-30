@@ -30,6 +30,7 @@ import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProfor
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
+import { leerCriterio, leerIdEmpleado } from './esquemas/empleados';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -265,11 +266,18 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   // ---------------- MOD-07 Personal / RR.HH. (EDU-0007, INT-027) ----------------
   const personal = [conSesion, requiereModulo(Modulos.PERSONAL)];
 
-  // ILA-0027 paso 2: TBL-25
+  // ILA-0028: TBL-25; ?q= es INP-55 (BTN-13), sin ?q lista todo (BTN-16)
   r.get(
     '/empleados',
     ...personal,
-    async(async (req, res) => res.json(await casos.consultarEmpleados.listar(req.usuario))),
+    async(async (req, res) => res.json(await casos.consultarEmpleados.listar(req.usuario, leerCriterio(req.query.q)))),
+  );
+
+  // ILA-0028: BTN-42 Ver detalle (MOD-08)
+  r.get(
+    '/empleados/:id',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarEmpleados.detalle(req.usuario, leerIdEmpleado(req.params.id)))),
   );
 
   // ILA-0027: BTN-01 Guardar

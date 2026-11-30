@@ -78,6 +78,23 @@ describe('MOD-07 Personal (integración)', () => {
     expect(Number(n)).toBe(1);
   });
 
+  it('ILA-0028: busca por coincidencia parcial en nombre, DNI o cargo y muestra el detalle con sueldo', async () => {
+    const registrar = new RegistrarEmpleado(uow);
+    const a = await registrar.ejecutar(empleado(4), gerente);
+    await registrar.ejecutar({ ...empleado(5), nombreCompleto: 'Rosa IT Vendedora', cargo: 'Vendedor de Piso', rol: 'VENDEDOR' }, gerente);
+    const consultar = new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds));
+
+    const porCargo = await consultar.listar(gerente, 'vendedor de');
+    expect(porCargo.map((e) => e.dni)).toEqual([dni(5)]);
+    const porDni = await consultar.listar(gerente, dni(4).slice(2));
+    expect(porDni.map((e) => e.dni)).toEqual([dni(4)]);
+    // Un % escrito por el usuario no actúa como comodín.
+    expect(await consultar.listar(gerente, 'IT%Vendedora')).toEqual([]);
+
+    const detalle = await consultar.detalle(gerente, a.empleadoId);
+    expect(detalle).toMatchObject({ dni: dni(4), direccion: 'Calle Prueba 123', telefono: '959000111', sueldo: 1800 });
+  });
+
   it('un único sueldo vigente por empleado (índice parcial)', async () => {
     const r = await new RegistrarEmpleado(uow).ejecutar(empleado(3), gerente);
     await expect(

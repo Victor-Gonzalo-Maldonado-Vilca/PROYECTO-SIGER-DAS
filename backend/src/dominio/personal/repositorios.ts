@@ -1,4 +1,4 @@
-import type { DatosEmpleado, FilaEmpleado } from './Empleado';
+import type { DatosEmpleado, DetalleEmpleado, FilaEmpleado } from './Empleado';
 
 // Repositorio transaccional de Tab_empleado y Tab_sueldo_empleado (MOD-07).
 export interface RepositorioPersonal {
@@ -10,7 +10,10 @@ export interface RepositorioPersonal {
   registrarSueldoVigente(empleadoId: number, monto: number): Promise<number>;
 }
 
-// Consultas de solo lectura de Gestión de Personal (TBL-25).
+// Consultas de solo lectura de Gestión de Personal (ILA-0028).
 export interface ConsultaPersonal {
-  listar(): Promise<FilaEmpleado[]>;
+  // TBL-25 por código ascendente; con criterio, coincidencia parcial en nombre, DNI o cargo.
+  listar(criterio?: string): Promise<FilaEmpleado[]>;
+  // MOD-08: detalle con el sueldo vigente.
+  detalle(empleadoId: number): Promise<DetalleEmpleado | null>;
 }

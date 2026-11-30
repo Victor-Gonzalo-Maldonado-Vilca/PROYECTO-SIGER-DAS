@@ -27,6 +27,13 @@ export interface FilaEmpleado {
   rol: Rol;
 }
 
+// MOD-08 de ILA-0028: detalle en solo lectura con el sueldo vigente.
+export interface DetalleEmpleado extends FilaEmpleado {
+  direccion: string;
+  telefono: string;
+  sueldo: number | null;
+}
+
 const ROLES: readonly string[] = Object.values(Rol);
 
 const texto = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : v == null ? '' : String(v).trim());
@@ -98,6 +105,18 @@ export function validarRegistroEmpleado(entrada: Record<string, unknown>): Datos
 
   return { nombreCompleto, dni, direccion, telefono: telefonoNormalizado, cargo, rol: rol as Rol, sueldo: monto };
 }
+
+// ILA-0028 / ESP-0028 paso 2: INP-55 vacío al presionar BTN-13.
+export function validarCriterioBusqueda(valor: string): string {
+  const criterio = valor.trim().replace(/\s+/g, ' ');
+  if (!criterio) throw new ErrorDominio('MSG-91', 'Debe ingresar un criterio de búsqueda válido.', 'criterio');
+  if (criterio.length > 120) {
+    throw new ErrorDominio('VAL-EMPLEADO', 'El criterio de búsqueda admite como máximo 120 caracteres.', 'criterio');
+  }
+  return criterio;
+}
+
+export const errorEmpleadoNoEncontrado = () => new ErrorDominio('NO-ENCONTRADO', 'El empleado no existe.');
 
 export const errorDniDuplicado = () =>
   new ErrorConflicto(

@@ -14,10 +14,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 0 | 0 | 4 | 1/3/0 |
-| MOD-07 Personal / RR.HH. | 1 | 0 | 8 | 1/5/2 |
+| MOD-07 Personal / RR.HH. | 2 | 0 | 7 | 1/4/2 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **26** | **7** | **53** | |
+| **Total (86 ILA)** | **27** | **7** | **52** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -103,7 +103,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0007 | ILA-0027 | ESP-0027 | Registrar Empleado | CU-PER-01 | ✅ | — | El sueldo inicial va a `tab_sueldo_empleado` como sueldo vigente (ver avance.md). |
-| EDU-0007 | ILA-0028 | ESP-0028 | Consultar Empleado | — | ⬜ | M |  |
+| EDU-0007 | ILA-0028 | ESP-0028 | Consultar Empleado | CU-PER-02 | ✅ | — | El detalle MOD-08 muestra el sueldo vigente de `tab_sueldo_empleado`. |
 | EDU-0007 | ILA-0029 | ESP-0029 | Actualizar Empleado | — | ⬜ | M |  |
 | EDU-0007 | ILA-0030 | ESP-0030 | Eliminar Empleado | — | ⬜ | M |  |
 | EDU-0011 | ILA-0044 | ESP-0044 | Registrar sueldo base de empleado | — | ⬜ | L |  |

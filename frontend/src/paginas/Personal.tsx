@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// INT-027 Gestión de Personal (ILA-0027): TBL-25, BTN-41, INP-49 a INP-54, SEL-16, BTN-01, BTN-02.
+// INT-027/INT-028 Gestión de Personal: registro (ILA-0027) y consulta con detalle MOD-08 (ILA-0028).
 
 interface FilaEmpleado {
   id: number;
@@ -12,6 +12,14 @@ interface FilaEmpleado {
   cargo: string;
   rol: string;
 }
+
+interface DetalleEmpleado extends FilaEmpleado {
+  direccion: string;
+  telefono: string;
+  sueldo: number | null;
+}
+
+const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const ROLES: Record<string, string> = { GERENTE: 'Gerente', VENDEDOR: 'Vendedor', MECANICO: 'Mecánico' };
 
@@ -31,11 +39,24 @@ export default function Personal() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState<Formulario>(VACIO);
   const [exito, setExito] = useState<string | null>(null);
+  // INP-55: texto escrito; criterio es el que se aplicó con BTN-13 (undefined = todos).
+  const [texto, setTexto] = useState('');
+  const [criterio, setCriterio] = useState<string | undefined>(undefined);
+  const [detalleId, setDetalleId] = useState<number | null>(null);
   const consultas = useQueryClient();
 
   const lista = useQuery({
-    queryKey: ['empleados'],
-    queryFn: async () => (await api.get<FilaEmpleado[]>('/empleados')).data,
+    queryKey: ['empleados', 'lista', criterio],
+    queryFn: async () =>
+      (await api.get<FilaEmpleado[]>('/empleados', { params: criterio === undefined ? {} : { q: criterio } })).data,
+  });
+
+  // BTN-42: MOD-08 en solo lectura.
+  const detalle = useQuery({
+    queryKey: ['empleados', 'detalle', detalleId],
+    queryFn: async () => (await api.get<DetalleEmpleado>(`/empleados/${detalleId}`)).data,
+    enabled: detalleId !== null,
+    gcTime: 0,
   });
 
   // BTN-01: pasos 6 a 11; el backend valida y responde MSG-85 a MSG-89.
@@ -74,6 +95,24 @@ export default function Personal() {
     setExito(null);
     registro.mutate(datos);
   };
+
+  // BTN-13: el backend responde MSG-91 si el criterio está vacío.
+  const buscar = (e: FormEvent) => {
+    e.preventDefault();
+    setCriterio(texto);
+  };
+
+  // BTN-16
+  const limpiarFiltro = () => {
+    setTexto('');
+    setCriterio(undefined);
+  };
+
+  const errorDetalle = detalle.error ? leerErrorApi(detalle.error) : null;
+  const vacio =
+    criterio === undefined
+      ? 'MSG-90: No se encontraron empleados registrados en el sistema. Puede iniciar el registro de un nuevo empleado.'
+      : 'MSG-91: No se encontraron empleados que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.';
 
   const invalido = (campo: string) => error?.campo === campo;
 
@@ -143,10 +182,30 @@ export default function Personal() {
       )}
 
       <div className="tarjeta">
-        <h3>
-          Empleados <span className="sutil">(TBL-25)</span>
-        </h3>
-        {errorLista && <p className="mensaje error">{errorLista.mensaje}</p>}
+        <div className="encabezado">
+          <h3>
+            Empleados <span className="sutil">(TBL-25)</span>
+          </h3>
+          <form className="busqueda compacta" onSubmit={buscar}>
+            <input
+              placeholder="Nombre completo, DNI o cargo"
+              aria-label="Buscar empleado (INP-55)"
+              maxLength={120}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+            <button type="submit">Buscar</button>
+            <button type="button" className="secundario" onClick={limpiarFiltro}>
+              Limpiar filtro
+            </button>
+          </form>
+        </div>
+        {errorLista && (
+          <p className="mensaje error">
+            {errorLista.codigo && <strong>{errorLista.codigo}: </strong>}
+            {errorLista.mensaje}
+          </p>
+        )}
         <div className="tabla-scroll">
           <table>
             <thead>
@@ -163,7 +222,7 @@ export default function Personal() {
               {empleados.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="sutil">
-                    {lista.isPending ? 'Cargando…' : 'No se encontraron empleados registrados en el sistema.'}
+                    {lista.isPending ? 'Cargando…' : errorLista ? '—' : vacio}
                   </td>
                 </tr>
               ) : (
@@ -174,7 +233,11 @@ export default function Personal() {
                     <td>{e.dni}</td>
                     <td>{e.cargo}</td>
                     <td>{ROLES[e.rol] ?? e.rol}</td>
-                    <td className="sutil">—</td>
+                    <td>
+                      <button className="secundario enlinea" onClick={() => setDetalleId(e.id)}>
+                        Ver detalle
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -182,6 +245,43 @@ export default function Personal() {
           </table>
         </div>
       </div>
+
+      {detalleId !== null && (
+        <div className="fondo-modal" onClick={() => setDetalleId(null)}>
+          <div className="modal" role="dialog" aria-label="Detalle del empleado" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              Detalle del empleado <span className="sutil">(MOD-08)</span>
+            </h3>
+            {detalle.isPending && <p className="sutil">Cargando…</p>}
+            {errorDetalle && <p className="mensaje error">{errorDetalle.mensaje}</p>}
+            {detalle.data && (
+              <dl className="ficha">
+                <dt>Código</dt>
+                <dd>{detalle.data.codigo}</dd>
+                <dt>Nombre completo</dt>
+                <dd>{detalle.data.nombreCompleto}</dd>
+                <dt>DNI</dt>
+                <dd>{detalle.data.dni}</dd>
+                <dt>Dirección</dt>
+                <dd>{detalle.data.direccion}</dd>
+                <dt>Teléfono</dt>
+                <dd>{detalle.data.telefono}</dd>
+                <dt>Cargo</dt>
+                <dd>{detalle.data.cargo}</dd>
+                <dt>Sueldo</dt>
+                <dd>{detalle.data.sueldo === null ? 'Sin sueldo vigente' : soles(detalle.data.sueldo)}</dd>
+                <dt>Rol asignado</dt>
+                <dd>{ROLES[detalle.data.rol] ?? detalle.data.rol}</dd>
+              </dl>
+            )}
+            <div className="acciones">
+              <button type="button" className="secundario" onClick={() => setDetalleId(null)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
