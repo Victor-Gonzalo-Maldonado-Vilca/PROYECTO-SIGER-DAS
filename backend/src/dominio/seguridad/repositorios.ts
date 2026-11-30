@@ -1,4 +1,4 @@
-import type { EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from './Cuenta';
+import type { CuentaBloqueada, EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from './Cuenta';
 import type { Rol } from './permisos';
 
 // Empleado leído con bloqueo para crearle la cuenta (RN-SEG-05).
@@ -28,6 +28,13 @@ export interface RepositorioCuentas {
   registrar(cuenta: NuevaCuenta): Promise<number>;
   // CU-SEG-03: tab_empleado.usuario_id (0..1).
   vincularEmpleado(empleadoId: number, usuarioId: number): Promise<void>;
+  // ILA-0069 / ILA-0070: cuenta con FOR UPDATE, con el rol de su perfil y de su empleado.
+  bloquearCuenta(usuarioId: number): Promise<CuentaBloqueada | null>;
+  // RN-SEG-10: ids de las cuentas activas de Gerente, bloqueadas en orden de id ANTES que la cuenta editada
+  // (dos ediciones simultáneas toman los bloqueos en el mismo orden y no se interbloquean).
+  bloquearGerentesActivos(): Promise<number[]>;
+  // ILA-0069 paso 6: perfil y, si llega, el nuevo hash; devuelve la nueva versión.
+  actualizar(usuarioId: number, perfilId: number, contrasenaHash: string | null): Promise<number>;
 }
 
 // Consultas de solo lectura de Gestión de Usuarios (INT-067).

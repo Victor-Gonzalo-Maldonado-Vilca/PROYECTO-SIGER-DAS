@@ -1,5 +1,5 @@
 import type { DataSource, EntityManager } from 'typeorm';
-import type { EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from '../../dominio/seguridad/Cuenta';
+import type { CuentaBloqueada, EmpleadoSinCuenta, FilaCuenta, OpcionPerfil } from '../../dominio/seguridad/Cuenta';
 import type { Rol } from '../../dominio/seguridad/permisos';
 import type {
   ConsultaCuentas,
@@ -64,6 +64,53 @@ export class RepositorioCuentasTypeORM implements RepositorioCuentas {
       throw traducirErrorBD(error); // uq_empleado_usuario -> EMPLEADO-CON-CUENTA
     }
   }
+
+  async bloquearCuenta(usuarioId: number): Promise<CuentaBloqueada | null> {
+    // FOR UPDATE OF u: el lado opcional del LEFT JOIN no se puede bloquear.
+    const [f]: Fila[] = await this.em.query(
+      `SELECT u.id, u.usuario, u.perfil_id, u.estado, u.version, p.rol_asociado, e.rol AS rol_empleado
+         FROM tab_usuario u
+         JOIN tab_perfil_permiso p ON p.id = u.perfil_id
+    LEFT JOIN tab_empleado e ON e.usuario_id = u.id
+        WHERE u.id = $1
+          FOR UPDATE OF u`,
+      [usuarioId],
+    );
+    if (!f) return null;
+    return {
+      id: Number(f.id),
+      usuario: String(f.usuario),
+      perfilId: Number(f.perfil_id),
+      rolPerfil: f.rol_asociado as Rol,
+      estado: f.estado as CuentaBloqueada['estado'],
+      version: Number(f.version),
+      rolEmpleado: f.rol_empleado == null ? null : (f.rol_empleado as Rol),
+    };
+  }
+
+  async bloquearGerentesActivos(): Promise<number[]> {
+    const filas: Fila[] = await this.em.query(
+      `SELECT u.id
+         FROM tab_usuario u
+         JOIN tab_perfil_permiso p ON p.id = u.perfil_id
+        WHERE p.rol_asociado = 'GERENTE' AND u.estado = 'ACTIVA'
+     ORDER BY u.id
+          FOR UPDATE OF u`,
+    );
+    return filas.map((f) => Number(f.id));
+  }
+
+  async actualizar(usuarioId: number, perfilId: number, contrasenaHash: string | null): Promise<number> {
+    // Con UPDATE ... RETURNING, el driver de PostgreSQL devuelve [filas, cantidad].
+    const [[f]]: [Fila[], number] = await this.em.query(
+      `UPDATE tab_usuario
+          SET perfil_id = $2, contrasena_hash = COALESCE($3, contrasena_hash), version = version + 1
+        WHERE id = $1
+    RETURNING version`,
+      [usuarioId, perfilId, contrasenaHash],
+    );
+    return Number(f.version);
+  }
 }
 
 export class ConsultaCuentasTypeORM implements ConsultaCuentas {
@@ -73,7 +120,8 @@ export class ConsultaCuentasTypeORM implements ConsultaCuentas {
     // % y _ escritos se buscan como texto, no como comodines.
     const patron = criterio ? `%${criterio.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
     const filas: Fila[] = await this.ds.query(
-      `SELECT u.id, u.usuario, u.nombre_completo, u.estado, u.ultimo_ingreso, p.nombre_perfil, e.codigo
+      `SELECT u.id, u.usuario, u.nombre_completo, u.estado, u.ultimo_ingreso, u.perfil_id, u.version,
+              p.nombre_perfil, e.codigo, e.rol AS rol_empleado
          FROM tab_usuario u
          JOIN tab_perfil_permiso p ON p.id = u.perfil_id
     LEFT JOIN tab_empleado e ON e.usuario_id = u.id
@@ -90,6 +138,9 @@ export class ConsultaCuentasTypeORM implements ConsultaCuentas {
       codigoEmpleado: f.codigo == null ? null : String(f.codigo),
       // TIMESTAMPTZ llega como Date; se envía en ISO y la pantalla lo muestra en hora de Perú.
       ultimoIngreso: f.ultimo_ingreso == null ? null : new Date(f.ultimo_ingreso as string | Date).toISOString(),
+      perfilId: Number(f.perfil_id),
+      rolEmpleado: f.rol_empleado == null ? null : (f.rol_empleado as Rol),
+      version: Number(f.version),
     }));
   }
 

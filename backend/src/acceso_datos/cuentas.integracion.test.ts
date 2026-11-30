@@ -1,6 +1,7 @@
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
+import { ActualizarCuenta } from '../aplicacion/seguridad/ActualizarCuenta';
 import { ConsultarCuentas } from '../aplicacion/seguridad/ConsultarCuentas';
 import { IniciarSesion } from '../aplicacion/seguridad/IniciarSesion';
 import { RegistrarCuenta } from '../aplicacion/seguridad/RegistrarCuenta';
@@ -100,6 +101,43 @@ describe('MOD-01 Cuentas de usuario (integración)', () => {
     expect(await consulta.listar(gerente, 'zzz-no-existe')).toEqual([]);
     expect(JSON.stringify(filas)).not.toContain('$2');
     expect((await consulta.opciones(gerente)).empleados.some((x) => x.id === empleadoId)).toBe(false);
+  });
+
+  it('ILA-0069: cambia perfil y contraseña con bloqueo optimista; nunca deja el sistema sin Gerente activo', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(3, Rol.MECANICO), gerente);
+    const perfilId = await perfilDe(Rol.MECANICO);
+    const { usuarioId } = await new RegistrarCuenta(uow, hash).ejecutar(
+      { empleadoId, usuario: 'it.editar', contrasena: 'Taller2026!', confirmacion: 'Taller2026!', perfilId },
+      gerente,
+    );
+    const actualizar = new ActualizarCuenta(uow, hash);
+    const tokens = { emitir: () => 'token' };
+    const sesion = new IniciarSesion(new RepositorioUsuariosTypeORM(ds), hash, tokens);
+
+    const r = await actualizar.ejecutar(
+      usuarioId,
+      { perfilId, contrasena: 'Nueva2026!', confirmacion: 'Nueva2026!', version: 1 },
+      gerente,
+    );
+    expect(r).toMatchObject({ codigo: 'MSG-159', version: 2 });
+    await expect(sesion.ejecutar('it.editar', 'Nueva2026!')).resolves.toBeDefined();
+    await expect(sesion.ejecutar('it.editar', 'Taller2026!')).rejects.toBeDefined();
+
+    // Dos Gerentes editan a la vez desde la misma versión: solo uno guarda.
+    const resultados = await Promise.allSettled([
+      actualizar.ejecutar(usuarioId, { perfilId, version: 2 }, gerente),
+      actualizar.ejecutar(usuarioId, { perfilId, version: 2 }, gerente),
+    ]);
+    expect(resultados.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    expect((resultados.find((x) => x.status === 'rejected') as PromiseRejectedResult).reason).toMatchObject({
+      codigo: 'CUENTA-MODIFICADA',
+    });
+
+    // RN-SEG-10: la cuenta «gerente» de prueba es la única activa con ese perfil.
+    const [g] = await ds.query(`SELECT version FROM tab_usuario WHERE id = $1`, [gerente.id]);
+    await expect(
+      actualizar.ejecutar(gerente.id, { perfilId: await perfilDe(Rol.VENDEDOR), version: g.version }, gerente),
+    ).rejects.toMatchObject({ codigo: 'ULTIMO-GERENTE' });
   });
 
   it('ILA-0067: MSG-154 con un usuario existente y una sola cuenta ante dos registros simultáneos del mismo empleado', async () => {

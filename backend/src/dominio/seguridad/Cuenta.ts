@@ -20,6 +20,11 @@ export interface FilaCuenta {
   codigoEmpleado: string | null;
   // ISO 8601; null si nunca inició sesión.
   ultimoIngreso: string | null;
+  // ILA-0069: SEL-39 parte del perfil actual y se filtra por el rol del empleado.
+  perfilId: number;
+  rolEmpleado: Rol | null;
+  // RNF-0008: bloqueo optimista al editar.
+  version: number;
 }
 
 // Selector de empleado: solo los que aún no tienen cuenta (RN-SEG-05).
@@ -76,14 +81,7 @@ export function validarRegistroCuenta(entrada: Record<string, unknown>): DatosRe
       'usuario',
     );
   }
-  // bcrypt solo usa los primeros 72 bytes: más largo daría una falsa sensación de seguridad.
-  if (contrasena.length < LONGITUD_MINIMA_CONTRASENA || Buffer.byteLength(contrasena) > 72) {
-    throw new ErrorDominio(
-      'VAL-CONTRASENA',
-      `La contraseña debe tener entre ${LONGITUD_MINIMA_CONTRASENA} y 72 caracteres.`,
-      'contrasena',
-    );
-  }
+  validarLongitudContrasena(contrasena);
 
   const empleadoId = id(empleado);
   if (!empleadoId) throw errorEmpleadoInexistente();
@@ -124,3 +122,78 @@ export const errorEmpleadoInexistente = () =>
 // ILA-0067 paso 8: perfil inexistente o de un rol distinto al del empleado.
 export const errorPerfilNoValido = () =>
   new ErrorDominio('PERFIL-NO-VALIDO', 'El perfil seleccionado no es válido para el rol del empleado.', 'perfilId');
+
+// ---------------- ILA-0069 Actualizar perfil y contraseña ----------------
+
+export interface DatosActualizacionCuenta {
+  perfilId: number;
+  // null: se conserva la contraseña actual (el cambio es opcional).
+  contrasena: string | null;
+  version: number;
+}
+
+// Cuenta leída con bloqueo para editarla o desactivarla.
+export interface CuentaBloqueada {
+  id: number;
+  usuario: string;
+  perfilId: number;
+  rolPerfil: Rol;
+  estado: 'ACTIVA' | 'INACTIVA';
+  version: number;
+  // null para las cuentas de prueba sin empleado vinculado.
+  rolEmpleado: Rol | null;
+}
+
+export const MSG_158 = 'Debe seleccionar un perfil válido para la cuenta.';
+
+// VAL-CONTRASENA (ILA-0067 e ILA-0069); bcrypt solo usa los primeros 72 bytes.
+function validarLongitudContrasena(contrasena: string): void {
+  if (contrasena.length < LONGITUD_MINIMA_CONTRASENA || Buffer.byteLength(contrasena) > 72) {
+    throw new ErrorDominio(
+      'VAL-CONTRASENA',
+      `La contraseña debe tener entre ${LONGITUD_MINIMA_CONTRASENA} y 72 caracteres.`,
+      'contrasena',
+    );
+  }
+}
+
+// ILA-0069 paso 5: confirmación (MSG-157) y perfil (MSG-158); la contraseña vacía no se cambia.
+export function validarActualizacionCuenta(entrada: Record<string, unknown>): DatosActualizacionCuenta {
+  const contrasena = typeof entrada.contrasena === 'string' ? entrada.contrasena : '';
+  const confirmacion = typeof entrada.confirmacion === 'string' ? entrada.confirmacion : '';
+
+  if ((contrasena || confirmacion) && contrasena !== confirmacion) {
+    throw new ErrorDominio(
+      'MSG-157',
+      'La nueva contraseña y su confirmación no coinciden. Verifique e intente nuevamente.',
+      'confirmacion',
+    );
+  }
+  if (contrasena) validarLongitudContrasena(contrasena);
+
+  const perfilId = id(texto(entrada.perfilId));
+  if (!perfilId) throw new ErrorDominio('MSG-158', MSG_158, 'perfilId');
+  const version = Number(texto(entrada.version));
+  if (!Number.isInteger(version) || version < 1) throw errorCuentaModificada();
+  return { perfilId, contrasena: contrasena || null, version };
+}
+
+// MSG-158 también cuando el perfil no existe o no es del rol del empleado.
+export const errorPerfilNoValidoCuenta = () => new ErrorDominio('MSG-158', MSG_158, 'perfilId');
+
+export const errorCuentaInexistente = () => new ErrorDominio('NO-ENCONTRADO', 'La cuenta de usuario no existe.');
+
+// CU-SEG-05 6.a: la ficha no da código ni texto literal.
+export const errorCuentaModificada = () =>
+  new ErrorConflicto(
+    'CUENTA-MODIFICADA',
+    'Otro usuario modificó esta cuenta mientras la editaba. Cierre la ventana y vuelva a abrirla para ver los datos actuales.',
+  );
+
+// RN-SEG-10: siempre debe quedar al menos una cuenta activa de Gerente.
+export const errorUltimoGerente = () =>
+  new ErrorConflicto(
+    'ULTIMO-GERENTE',
+    'Debe quedar al menos una cuenta activa con perfil de Gerente. Asigne ese perfil a otra cuenta antes de continuar.',
+    'perfilId',
+  );

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Usuarios (MOD-01, EDU-0017): registro y listado INT-067 (ILA-0067 / CU-SEG-03) y detalle LBL-40 de INT-068 (ILA-0068).
+// Gestión de Usuarios (MOD-01, EDU-0017): registro y listado INT-067 (ILA-0067 / CU-SEG-03), detalle LBL-40 de INT-068 (ILA-0068) y edición de perfil y contraseña INT-069 (ILA-0069).
 
 type Rol = 'GERENTE' | 'VENDEDOR' | 'MECANICO';
 
@@ -14,6 +14,9 @@ interface FilaCuenta {
   estado: 'ACTIVA' | 'INACTIVA';
   codigoEmpleado: string | null;
   ultimoIngreso: string | null;
+  perfilId: number;
+  rolEmpleado: Rol | null;
+  version: number;
 }
 
 interface Opciones {
@@ -38,6 +41,8 @@ export default function Usuarios() {
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
   // ILA-0068: LBL-40 se alimenta de la fila elegida, sin otra consulta (ESP-0068).
   const [detalle, setDetalle] = useState<FilaCuenta | null>(null);
+  // ILA-0069: BTN-88 habilita SEL-39, INP-88 e INP-89 dentro de LBL-40.
+  const [editando, setEditando] = useState(false);
   const consultas = useQueryClient();
 
   // Pasos 3 y 4: TBL-44, filtrada por SEL-41 al pulsar BTN-13.
@@ -49,7 +54,7 @@ export default function Usuarios() {
   const opciones = useQuery({
     queryKey: ['cuentas', 'opciones'],
     queryFn: async () => (await api.get<Opciones>('/cuentas/opciones')).data,
-    enabled: abierto,
+    enabled: abierto || editando,
   });
 
   // BTN-85: el backend valida MSG-152, MSG-153, MSG-154, el perfil y que el empleado no tenga cuenta.
@@ -111,7 +116,14 @@ export default function Usuarios() {
   // BTN-87: cierra LBL-40 y vuelve al listado completo, sin escribir en la BD.
   const cerrarDetalle = () => {
     setDetalle(null);
+    setEditando(false);
     limpiarFiltro();
+  };
+
+  const verDetalle = (c: FilaCuenta) => {
+    setExito(null);
+    setEditando(false);
+    setDetalle(c);
   };
 
   const campoTexto = (clave: 'usuario' | 'contrasena' | 'confirmacion', etiqueta: string, codigo: string, tipo = 'text') => (
@@ -206,27 +218,54 @@ export default function Usuarios() {
           <h3>
             Detalle de la cuenta <span className="sutil">(LBL-40)</span>
           </h3>
-          <dl className="ficha">
-            <dt>Nombre completo</dt>
-            <dd>{detalle.nombreCompleto}</dd>
-            <dt>Usuario</dt>
-            <dd>{detalle.usuario}</dd>
-            <dt>Perfil</dt>
-            <dd>{detalle.perfil}</dd>
-            <dt>Estado</dt>
-            <dd>
-              <span className={`estado ${detalle.estado}`}>{ESTADOS[detalle.estado]}</span>
-            </dd>
-            <dt>Último acceso</dt>
-            <dd>{detalle.ultimoIngreso ? fechaHora(detalle.ultimoIngreso) : 'Nunca ha iniciado sesión'}</dd>
-            <dt>Empleado</dt>
-            <dd>{detalle.codigoEmpleado ?? 'Sin empleado vinculado'}</dd>
-          </dl>
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cerrarDetalle}>
-              Cerrar detalle
-            </button>
-          </div>
+          {editando ? (
+            <FormularioEdicionCuenta
+              cuenta={detalle}
+              perfiles={(opciones.data?.perfiles ?? []).filter((p) => !detalle.rolEmpleado || p.rol === detalle.rolEmpleado)}
+              cargando={opciones.isPending}
+              alCancelar={() => setEditando(false)}
+              alGuardar={(mensaje) => {
+                // Paso 7: MSG-159 y vuelta a la vista de consulta con TBL-45 actualizada.
+                setEditando(false);
+                setDetalle(null);
+                setExito(mensaje);
+              }}
+            />
+          ) : (
+            <>
+              <dl className="ficha">
+                <dt>Nombre completo</dt>
+                <dd>{detalle.nombreCompleto}</dd>
+                <dt>Usuario</dt>
+                <dd>{detalle.usuario}</dd>
+                <dt>Perfil</dt>
+                <dd>{detalle.perfil}</dd>
+                <dt>Estado</dt>
+                <dd>
+                  <span className={`estado ${detalle.estado}`}>{ESTADOS[detalle.estado]}</span>
+                </dd>
+                <dt>Último acceso</dt>
+                <dd>{detalle.ultimoIngreso ? fechaHora(detalle.ultimoIngreso) : 'Nunca ha iniciado sesión'}</dd>
+                <dt>Empleado</dt>
+                <dd>{detalle.codigoEmpleado ?? 'Sin empleado vinculado'}</dd>
+              </dl>
+              <div className="acciones">
+                <button type="button" className="secundario" onClick={cerrarDetalle}>
+                  Cerrar detalle
+                </button>
+                {/* BTN-88 */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExito(null);
+                    setEditando(true);
+                  }}
+                >
+                  Editar
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -280,7 +319,7 @@ export default function Usuarios() {
                     </td>
                     <td className={c.codigoEmpleado ? '' : 'sutil'}>{c.codigoEmpleado ?? '—'}</td>
                     <td>
-                      <button className="secundario" onClick={() => setDetalle(c)}>
+                      <button className="secundario" onClick={() => verDetalle(c)}>
                         Ver detalle
                       </button>
                     </td>
@@ -292,5 +331,103 @@ export default function Usuarios() {
         </div>
       </div>
     </section>
+  );
+}
+
+// INT-069 (ILA-0069 / CU-SEG-05): usuario y empleado no se editan (RN-SEG-08); la contraseña es opcional.
+function FormularioEdicionCuenta(props: {
+  cuenta: FilaCuenta;
+  perfiles: Opciones['perfiles'];
+  cargando: boolean;
+  alCancelar: () => void;
+  alGuardar: (mensaje: string) => void;
+}) {
+  const { cuenta } = props;
+  const [datos, setDatos] = useState({ perfilId: String(cuenta.perfilId), contrasena: '', confirmacion: '' });
+  const consultas = useQueryClient();
+
+  // BTN-89: el backend valida MSG-157, MSG-158, la versión y que quede un Gerente activo.
+  const edicion = useMutation({
+    mutationFn: async () =>
+      (await api.put<{ mensaje: string }>(`/cuentas/${cuenta.id}`, { ...datos, version: cuenta.version })).data,
+    onSuccess: async (r) => {
+      await consultas.invalidateQueries({ queryKey: ['cuentas'] });
+      props.alGuardar(r.mensaje);
+    },
+  });
+  const guardando = edicion.isPending;
+  const error = edicion.error ? leerErrorApi(edicion.error) : null;
+  const invalido = (campo: string) => error?.campo === campo;
+
+  const guardar = (e: FormEvent) => {
+    e.preventDefault();
+    edicion.mutate();
+  };
+
+  return (
+    <form onSubmit={guardar} noValidate>
+      <div className="rejilla">
+        <label>
+          Usuario
+          <input value={cuenta.usuario} disabled />
+        </label>
+        <label>
+          Nombre completo
+          <input value={cuenta.nombreCompleto} disabled />
+        </label>
+        <label className={invalido('perfilId') ? 'invalido' : ''}>
+          Perfil <span className="sutil">(SEL-39)</span>
+          <select
+            value={datos.perfilId}
+            onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))}
+            aria-invalid={invalido('perfilId')}
+            disabled={guardando}
+          >
+            <option value="">{props.cargando ? 'Cargando…' : 'Seleccione un perfil…'}</option>
+            {props.perfiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={invalido('contrasena') ? 'invalido' : ''}>
+          Nueva contraseña <span className="sutil">(INP-88)</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            maxLength={72}
+            value={datos.contrasena}
+            onChange={(e) => setDatos((d) => ({ ...d, contrasena: e.target.value }))}
+            aria-invalid={invalido('contrasena')}
+            disabled={guardando}
+          />
+        </label>
+        <label className={invalido('confirmacion') ? 'invalido' : ''}>
+          Confirmar nueva contraseña <span className="sutil">(INP-89)</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            maxLength={72}
+            value={datos.confirmacion}
+            onChange={(e) => setDatos((d) => ({ ...d, confirmacion: e.target.value }))}
+            aria-invalid={invalido('confirmacion')}
+            disabled={guardando}
+          />
+        </label>
+      </div>
+      <p className="sutil">Deje la contraseña en blanco para conservar la actual. Si la cambia, debe tener al menos 8 caracteres.</p>
+
+      {error && <p className="mensaje error">{error.mensaje}</p>}
+
+      <div className="acciones">
+        <button type="button" className="secundario" onClick={props.alCancelar} disabled={guardando}>
+          Cancelar edición
+        </button>
+        <button type="submit" disabled={guardando}>
+          {guardando ? 'Guardando…' : 'Guardar cambios'}
+        </button>
+      </div>
+    </form>
   );
 }

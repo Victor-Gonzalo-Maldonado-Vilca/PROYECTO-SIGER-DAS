@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { errorEmpleadoNoEncontrado } from '../../../dominio/personal/Empleado';
 import { errorSueldoInexistente } from '../../../dominio/personal/Sueldo';
+import { errorCuentaInexistente } from '../../../dominio/seguridad/Cuenta';
 
 // MOD-07: id entero positivo dentro del rango INTEGER de PostgreSQL.
 const idEmpleado = z.coerce.number().int().positive().max(2147483647);
@@ -15,6 +16,13 @@ export function leerIdEmpleado(valor: unknown): number {
 export function leerIdSueldo(valor: unknown, error: () => Error = errorSueldoInexistente): number {
   const resultado = idEmpleado.safeParse(valor);
   if (!resultado.success) throw error();
+  return resultado.data;
+}
+
+// ILA-0069 / ILA-0070: id de cuenta (MOD-01).
+export function leerIdCuenta(valor: unknown): number {
+  const resultado = idEmpleado.safeParse(valor);
+  if (!resultado.success) throw errorCuentaInexistente();
   return resultado.data;
 }
 

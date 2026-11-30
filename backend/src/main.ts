@@ -44,6 +44,7 @@ import { RegistrarConformidadServicio } from './aplicacion/ordenes/RegistrarConf
 import { IniciarSesion } from './aplicacion/seguridad/IniciarSesion';
 import { RegistrarCuenta } from './aplicacion/seguridad/RegistrarCuenta';
 import { ConsultarCuentas } from './aplicacion/seguridad/ConsultarCuentas';
+import { ActualizarCuenta } from './aplicacion/seguridad/ActualizarCuenta';
 import { ConsultaCuentasTypeORM } from './acceso_datos/repositorios/cuentas';
 import { ListarVentasMoto } from './aplicacion/ventas/ListarVentasMoto';
 import { AsociarClienteVentaMoto } from './aplicacion/ventas/AsociarClienteVentaMoto';
@@ -83,6 +84,7 @@ async function iniciar() {
       iniciarSesion: new IniciarSesion(new RepositorioUsuariosTypeORM(ds), new ServicioHashBcrypt(), tokens),
       registrarCuenta: new RegistrarCuenta(uow, new ServicioHashBcrypt()),
       consultarCuentas: new ConsultarCuentas(new ConsultaCuentasTypeORM(ds)),
+      actualizarCuenta: new ActualizarCuenta(uow, new ServicioHashBcrypt()),
       registrarVentaMoto: new RegistrarVentaMoto(uow),
       listarVentasMoto: new ListarVentasMoto(new ConsultaVentasMotoTypeORM(ds)),
       asociarCliente: new AsociarClienteVentaMoto(uow),

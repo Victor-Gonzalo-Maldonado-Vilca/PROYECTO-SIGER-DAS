@@ -13,6 +13,9 @@ const ana: FilaCuenta = {
   estado: 'ACTIVA',
   codigoEmpleado: 'EMP-0001',
   ultimoIngreso: '2026-11-30T14:05:00.000Z',
+  perfilId: 3,
+  rolEmpleado: Rol.MECANICO,
+  version: 1,
 };
 
 // Consulta falsa que recuerda el criterio recibido y filtra como el SELECT.
@@ -53,7 +56,7 @@ describe('ILA-0068 Consultar cuenta de usuario', () => {
     const [fila] = await caso.listar(gerente, '  Quispe ');
     expect(consulta.criterios).toEqual(['Quispe']);
     expect(Object.keys(fila).sort()).toEqual(
-      ['codigoEmpleado', 'estado', 'id', 'nombreCompleto', 'perfil', 'ultimoIngreso', 'usuario'].sort(),
+      ['codigoEmpleado', 'estado', 'id', 'nombreCompleto', 'perfil', 'perfilId', 'rolEmpleado', 'ultimoIngreso', 'usuario', 'version'].sort(),
     );
   });
 

@@ -21,6 +21,7 @@ import type { RegistrarMovimientos } from '../../aplicacion/inventario/Registrar
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
 import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
 import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
+import type { ActualizarCuenta } from '../../aplicacion/seguridad/ActualizarCuenta';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
@@ -41,7 +42,7 @@ import { errorSueldoYaEliminado } from '../../dominio/personal/Sueldo';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
-import { leerCriterio, leerIdEmpleado, leerIdSueldo } from './esquemas/empleados';
+import { leerCriterio, leerIdCuenta, leerIdEmpleado, leerIdSueldo } from './esquemas/empleados';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -83,6 +84,7 @@ export interface CasosDeUso {
   eliminarSueldo: EliminarSueldo;
   registrarCuenta: RegistrarCuenta;
   consultarCuentas: ConsultarCuentas;
+  actualizarCuenta: ActualizarCuenta;
   consultarSueldos: ConsultarSueldos;
   registrarPagoSueldo: RegistrarPagoSueldo;
   consultarPagosSueldo: ConsultarPagosSueldo;
@@ -129,6 +131,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/cuentas',
     ...seguridad,
     async(async (req, res) => res.status(201).json(await casos.registrarCuenta.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0069: BTN-89 Guardar Cambios
+  r.put(
+    '/cuentas/:id',
+    ...seguridad,
+    async(async (req, res) =>
+      res.json(await casos.actualizarCuenta.ejecutar(leerIdCuenta(req.params.id), req.body ?? {}, req.usuario)),
+    ),
   );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------
