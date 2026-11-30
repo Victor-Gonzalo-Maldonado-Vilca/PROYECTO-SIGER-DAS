@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposGasto, type FormularioGasto } from '../componentes/CamposGasto';
+import { UtilidadPeriodo } from '../componentes/UtilidadPeriodo';
 import type { CategoriaGasto, Gasto } from '../tipos';
 
 // MOD-09 Gastos operativos (ILA-0039 a ILA-0042): INT-039 a INT-042 en una pantalla.
@@ -236,6 +237,8 @@ export default function Gastos() {
           </table>
         </div>
       </div>
+
+      <UtilidadPeriodo />
 
       {edicion && (
         <div className="fondo-modal">

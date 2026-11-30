@@ -102,3 +102,8 @@ export interface ConsultaIngresos {
   areas(): Promise<AreaNegocio[]>;
   totales(filtro: FiltroTotales): Promise<TotalArea[]>;
 }
+
+/** Totales del período; null cuando no hay registros (ILA-0043). */
+export interface ConsultaUtilidad {
+  totales(desde: string, hasta: string): Promise<{ ingresos: number | null; gastos: number | null }>;
+}

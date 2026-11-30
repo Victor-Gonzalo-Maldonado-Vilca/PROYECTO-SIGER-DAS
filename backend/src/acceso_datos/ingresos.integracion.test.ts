@@ -1,11 +1,13 @@
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CalcularUtilidad } from '../aplicacion/finanzas/CalcularUtilidad';
 import { ConsultarIngresos } from '../aplicacion/finanzas/ConsultarIngresos';
 import { EliminarIngreso } from '../aplicacion/finanzas/EliminarIngreso';
 import { RegistrarIngreso } from '../aplicacion/finanzas/RegistrarIngreso';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
 import { ConsultaIngresosTypeORM } from './repositorios/ingresos';
+import { ConsultaUtilidadTypeORM } from './repositorios/utilidad';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 // MOD-09 contra PostgreSQL real; solo se borran las filas cuyos ids crea esta corrida.
@@ -51,6 +53,9 @@ describe('MOD-09 Ingresos (integración)', () => {
       total: 0.3,
     });
     expect(await consultar.listar(gerente, '15/03/2001')).toHaveLength(2);
+    // ILA-0043 sobre el mismo período, sin gastos registrados en 2001-03.
+    const utilidad = new CalcularUtilidad(new ConsultaUtilidadTypeORM(ds));
+    expect(await utilidad.ejecutar(gerente, periodo)).toMatchObject({ ingresos: 0.3, gastos: 0, utilidad: 0.3 });
 
     const r = await new EliminarIngreso(uow).ejecutar(creados[0], { motivo: 'Prueba' }, gerente);
     expect(r).toMatchObject({ codigo: 'MSG-134' });

@@ -17,6 +17,7 @@ import type { ConsultarProveedores } from '../../aplicacion/proveedores/Consulta
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
 import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
+import type { CalcularUtilidad } from '../../aplicacion/finanzas/CalcularUtilidad';
 import { leerCuerpoIngreso, leerIdIngreso } from './esquemas/ingresos';
 import type { RegistrarIngreso } from '../../aplicacion/finanzas/RegistrarIngreso';
 import type { EliminarIngreso } from '../../aplicacion/finanzas/EliminarIngreso';
@@ -87,6 +88,7 @@ export interface CasosDeUso {
   registrarIngreso: RegistrarIngreso;
   eliminarIngreso: EliminarIngreso;
   consultarIngresos: ConsultarIngresos;
+  calcularUtilidad: CalcularUtilidad;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -462,6 +464,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
         await casos.eliminarIngreso.ejecutar(leerIdIngreso(req.params.id), leerCuerpoIngreso(req.body), req.usuario),
       ),
     ),
+  );
+
+  // ILA-0043: BTN-08 Calcular Utilidad (?desde=&hasta=)
+  r.get(
+    '/utilidad',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.calcularUtilidad.ejecutar(req.usuario, req.query))),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------
