@@ -66,6 +66,21 @@ describe('MOD-01 Perfiles de permisos (integración)', () => {
     expect(Number(total)).toBe(1);
   });
 
+  it('ILA-0032: busca por coincidencia parcial en el nombre o el rol, ordenado por código', async () => {
+    await new RegistrarPerfil(uow).ejecutar({ nombre: 'IT Taller nocturno', rol: 'MECANICO', modulos: [Modulos.ORDENES_SERVICIO] }, gerente);
+    const consulta = new ConsultarPerfiles(new ConsultaPerfilesTypeORM(ds));
+    const nombres = async (q?: string) => (await consulta.listar(gerente, q)).map((p) => p.nombre);
+
+    const todos = await consulta.listar(gerente);
+    expect(todos.map((p) => p.codigo)).toEqual([...todos.map((p) => p.codigo)].sort());
+    expect(await nombres('nocturno')).toEqual(['IT Taller nocturno']);
+    // El rol se encuentra por su nombre visible (con tilde) y por su código.
+    expect(await nombres('mecánico')).toEqual(['Mecánico', 'IT Taller nocturno']);
+    expect(await nombres('MECANICO')).toEqual(['Mecánico', 'IT Taller nocturno']);
+    // MSG-99 en pantalla: lista vacía; el % se busca como texto.
+    expect(await nombres('100%')).toEqual([]);
+  });
+
   it('ILA-0031: un error de validación no deja el perfil a medias', async () => {
     await expect(
       new RegistrarPerfil(uow).ejecutar({ nombre: 'IT Ventas', rol: 'VENDEDOR', modulos: [Modulos.VENTAS, Modulos.FINANCIERO] }, gerente),

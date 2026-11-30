@@ -94,3 +94,14 @@ export function validarModulosPerfil(rol: Rol, modulos: string[], catalogo: Modu
   }
   return validos.map((m) => m.codigo);
 }
+
+// ILA-0032 (ESP-0032 paso 2): INP-58 ausente lista todo; presente pero vacío detiene la búsqueda.
+export function leerCriterioPerfiles(valor: unknown): string | undefined {
+  if (valor === undefined) return undefined;
+  const criterio = texto(valor);
+  if (!criterio) throw new ErrorDominio('CRITERIO-VACIO', 'Debe ingresar un criterio de búsqueda válido.', 'criterio');
+  if (criterio.length > 120) {
+    throw new ErrorDominio('VAL-PERFIL', 'El criterio de búsqueda admite como máximo 120 caracteres.', 'criterio');
+  }
+  return criterio;
+}

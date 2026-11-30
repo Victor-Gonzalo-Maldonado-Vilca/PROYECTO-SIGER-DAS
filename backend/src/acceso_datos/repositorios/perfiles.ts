@@ -55,15 +55,22 @@ export class RepositorioPerfilesTypeORM implements RepositorioPerfiles {
 export class ConsultaPerfilesTypeORM implements ConsultaPerfiles {
   constructor(private readonly ds: DataSource) {}
 
-  async listar(): Promise<FilaPerfil[]> {
+  async listar(criterio?: string): Promise<FilaPerfil[]> {
+    // % y _ escritos se buscan como texto; el rol se compara por su código y por su nombre visible.
+    const patron = criterio ? `%${criterio.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
     const filas: Fila[] = await this.ds.query(
       `SELECT p.id, p.codigo, p.nombre_perfil, p.rol_asociado, p.descripcion,
               COALESCE(ARRAY_AGG(pm.modulo_codigo ORDER BY pm.modulo_codigo)
                        FILTER (WHERE pm.modulo_codigo IS NOT NULL), '{}') AS modulos
          FROM tab_perfil_permiso p
     LEFT JOIN tab_perfil_modulo pm ON pm.perfil_id = p.id
+        WHERE $1::text IS NULL
+           OR p.nombre_perfil ILIKE $1
+           OR p.rol_asociado ILIKE $1
+           OR CASE p.rol_asociado WHEN 'GERENTE' THEN 'Gerente' WHEN 'VENDEDOR' THEN 'Vendedor' ELSE 'Mecánico' END ILIKE $1
      GROUP BY p.id
      ORDER BY p.codigo`,
+      [patron],
     );
     return filas.map((f) => ({
       id: Number(f.id),

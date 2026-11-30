@@ -69,8 +69,8 @@ export interface RepositorioPerfiles {
 
 // Consultas de solo lectura de Gestión de Permisos (INT-031).
 export interface ConsultaPerfiles {
-  // TBL-26.
-  listar(): Promise<FilaPerfil[]>;
+  // TBL-26 por código; con criterio, coincidencia parcial en nombre o rol (ILA-0032).
+  listar(criterio?: string): Promise<FilaPerfil[]>;
   // CHK-01.
   modulos(): Promise<ModuloCatalogo[]>;
 }

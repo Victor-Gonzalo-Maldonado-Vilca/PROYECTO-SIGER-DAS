@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Permisos (MOD-01, EDU-0008): registro de perfiles INT-031 (ILA-0031 / CU-SEG-07) con TBL-26.
+// Gestión de Permisos (MOD-01, EDU-0008): registro INT-031 (ILA-0031 / CU-SEG-07) y consulta INT-032 con MOD-11 (ILA-0032 / CU-SEG-08).
 
 type Rol = 'GERENTE' | 'VENDEDOR' | 'MECANICO';
 
@@ -24,17 +24,26 @@ interface Modulo {
 
 const ROLES: Record<Rol, string> = { GERENTE: 'Gerente', VENDEDOR: 'Vendedor', MECANICO: 'Mecánico' };
 const VACIO = { nombre: '', rol: '' as Rol | '', descripcion: '', modulos: [] as string[] };
+const MSG_98 = 'No se encontraron perfiles de permisos registrados en el sistema. Puede iniciar el registro de un nuevo perfil.';
+const MSG_99 = 'No se encontraron perfiles que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.';
+const CRITERIO_VACIO = 'Debe ingresar un criterio de búsqueda válido.';
 
 export default function Perfiles() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
   const [exito, setExito] = useState<string | null>(null);
+  // ILA-0032: INP-58 (texto escrito), criterio aplicado con BTN-13 y perfil abierto en MOD-11.
+  const [texto, setTexto] = useState('');
+  const [criterio, setCriterio] = useState<string | undefined>(undefined);
+  const [avisoBusqueda, setAvisoBusqueda] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<FilaPerfil | null>(null);
   const consultas = useQueryClient();
 
-  // Pasos 2 y 3: TBL-26.
+  // ILA-0032 pasos 2 a 9: TBL-26 por código, filtrada por INP-58.
   const lista = useQuery({
-    queryKey: ['perfiles', 'lista'],
-    queryFn: async () => (await api.get<FilaPerfil[]>('/perfiles')).data,
+    queryKey: ['perfiles', 'lista', criterio],
+    queryFn: async () => (await api.get<FilaPerfil[]>('/perfiles', { params: criterio ? { q: criterio } : {} })).data,
+    placeholderData: (anteriores) => anteriores,
   });
   // Paso 6: CHK-01 con los módulos de Tab_modulo.
   const catalogo = useQuery({
@@ -95,6 +104,25 @@ export default function Perfiles() {
     e.preventDefault();
     setExito(null);
     registro.mutate();
+  };
+
+  // BTN-13: con INP-58 vacío no se consulta (ESP-0032 paso 2).
+  const buscar = (e: FormEvent) => {
+    e.preventDefault();
+    const valor = texto.trim();
+    if (!valor) {
+      setAvisoBusqueda(CRITERIO_VACIO);
+      return;
+    }
+    setAvisoBusqueda(null);
+    setCriterio(valor);
+  };
+
+  // BTN-16: limpia INP-58 y recarga todos los perfiles.
+  const limpiarFiltro = () => {
+    setTexto('');
+    setAvisoBusqueda(null);
+    setCriterio(undefined);
   };
 
   return (
@@ -186,9 +214,25 @@ export default function Perfiles() {
       )}
 
       <div className="tarjeta">
-        <h3>
-          Perfiles registrados <span className="sutil">(TBL-26)</span>
-        </h3>
+        <div className="encabezado">
+          <h3>
+            Perfiles registrados <span className="sutil">(TBL-26)</span>
+          </h3>
+          <form className="busqueda compacta" onSubmit={buscar}>
+            <input
+              placeholder="Nombre del perfil o rol"
+              aria-label="Buscar perfil por nombre o rol (INP-58)"
+              maxLength={120}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+            />
+            <button type="submit">Buscar</button>
+            <button type="button" className="secundario" onClick={limpiarFiltro}>
+              Limpiar filtro
+            </button>
+          </form>
+        </div>
+        {avisoBusqueda && <p className="mensaje error">{avisoBusqueda}</p>}
         {(lista.error ?? catalogo.error) && (
           <p className="mensaje error">{leerErrorApi(lista.error ?? catalogo.error).mensaje}</p>
         )}
@@ -200,22 +244,29 @@ export default function Perfiles() {
                 <th>Nombre del perfil</th>
                 <th>Rol asociado</th>
                 <th>Módulos habilitados</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
               {perfiles.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="sutil">
-                    {lista.isPending ? 'Cargando…' : 'No existen perfiles de permisos registrados.'}
+                  <td colSpan={5} className="sutil">
+                    {lista.isPending ? 'Cargando…' : criterio ? MSG_99 : MSG_98}
                   </td>
                 </tr>
               ) : (
                 perfiles.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className={detalle?.id === p.id ? 'seleccionada' : ''}>
                     <td>{p.codigo}</td>
                     <td>{p.nombre}</td>
                     <td>{ROLES[p.rol]}</td>
                     <td>{p.modulos.map(nombreModulo).join(', ')}</td>
+                    <td className="acciones-fila">
+                      {/* BTN-47 */}
+                      <button className="secundario" onClick={() => setDetalle(p)}>
+                        Ver detalle
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -223,6 +274,51 @@ export default function Perfiles() {
           </table>
         </div>
       </div>
+
+      {detalle && (
+        <div className="fondo-modal" onClick={() => setDetalle(null)}>
+          <div className="modal" role="dialog" aria-label="Detalle del perfil de permisos" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              Detalle del perfil de permisos <span className="sutil">(MOD-11)</span>
+            </h3>
+            <dl className="ficha">
+              <dt>Código</dt>
+              <dd>{detalle.codigo}</dd>
+              <dt>Nombre del perfil</dt>
+              <dd>{detalle.nombre}</dd>
+              <dt>Rol asociado</dt>
+              <dd>{ROLES[detalle.rol]}</dd>
+              <dt>Descripción</dt>
+              <dd>{detalle.descripcion ?? 'Sin descripción'}</dd>
+            </dl>
+            <h4>Módulos</h4>
+            {/* Pasos 12 y 13 / RN-SEG-13: habilitados con su nombre completo y los restringidos resaltados. */}
+            <ul className="modulos-detalle">
+              {modulos.map((m) => {
+                const habilitado = detalle.modulos.includes(m.codigo);
+                const bloqueadoPorRol = m.soloGerente && detalle.rol !== 'GERENTE';
+                return (
+                  <li key={m.codigo} className={habilitado ? '' : 'sutil'}>
+                    <span className={habilitado ? 'estado ACTIVA' : 'estado'}>{habilitado ? 'Habilitado' : 'No habilitado'}</span>{' '}
+                    {m.nombre}
+                    {m.soloGerente && (
+                      <span className="estado SOLO_GERENTE">
+                        {m.esFinanciero ? 'Financiero' : 'Seguridad'} · {bloqueadoPorRol ? 'bloqueado para este rol' : 'solo Gerente'}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="acciones">
+              {/* BTN-15 */}
+              <button type="button" className="secundario" onClick={() => setDetalle(null)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

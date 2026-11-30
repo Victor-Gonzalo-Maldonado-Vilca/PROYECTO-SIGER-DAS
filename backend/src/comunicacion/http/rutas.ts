@@ -168,11 +168,11 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   );
 
   // ---------------- MOD-01 Gestión de Permisos (EDU-0008, INT-031) ----------------
-  // ILA-0031: TBL-26
+  // ILA-0031 / ILA-0032: TBL-26 con INP-58 (?q)
   r.get(
     '/perfiles',
     ...seguridad,
-    async(async (req, res) => res.json(await casos.consultarPerfiles.listar(req.usuario))),
+    async(async (req, res) => res.json(await casos.consultarPerfiles.listar(req.usuario, leerCriterio(req.query.q)))),
   );
 
   // ILA-0031: CHK-01 con los módulos de Tab_modulo
