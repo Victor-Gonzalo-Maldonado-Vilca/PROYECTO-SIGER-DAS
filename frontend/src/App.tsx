@@ -9,6 +9,7 @@ import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
 import Personal from './paginas/Personal';
+import Sueldos from './paginas/Sueldos';
 import Proformas from './paginas/Proformas';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
@@ -33,6 +34,8 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
   // ILA-0027: MOD-07 es financiero, solo lo habilita el perfil Gerente
   { clave: 'personal', titulo: 'Personal', modulo: 'MOD-07', componente: Personal },
+  // EDU-0011: sueldos confidenciales, exclusivos del perfil Gerente
+  { clave: 'sueldos', titulo: 'Sueldos', modulo: 'MOD-07', rol: 'GERENTE', componente: Sueldos },
 ];
 
 export default function App() {

@@ -3,6 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ActualizarEmpleado } from '../aplicacion/personal/ActualizarEmpleado';
 import { ConsultarEmpleados } from '../aplicacion/personal/ConsultarEmpleados';
 import { EliminarEmpleado } from '../aplicacion/personal/EliminarEmpleado';
+import { ConsultarSueldos } from '../aplicacion/personal/ConsultarSueldos';
+import { RegistrarSueldo } from '../aplicacion/personal/RegistrarSueldo';
+import { ConsultaSueldosTypeORM } from './repositorios/sueldos';
 import { RegistrarEmpleado } from '../aplicacion/personal/RegistrarEmpleado';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
@@ -137,6 +140,25 @@ describe('MOD-07 Personal (integración)', () => {
     await expect(eliminar.ejecutar(conCuenta.empleadoId, gerente)).rejects.toMatchObject({ codigo: 'EMPLEADO-CON-REFERENCIAS' });
     const [{ existe }] = await ds.query(`SELECT COUNT(*) AS existe FROM tab_empleado WHERE id = $1`, [conCuenta.empleadoId]);
     expect(Number(existe)).toBe(1);
+  });
+
+  it('ILA-0044: tras quitar el sueldo, dos registros simultáneos -> uno se guarda y el otro recibe MSG-124', async () => {
+    const { empleadoId } = await new RegistrarEmpleado(uow).ejecutar(empleado(9), gerente);
+    await ds.query(`DELETE FROM tab_sueldo_empleado WHERE empleado_id = $1`, [empleadoId]);
+    const registrar = new RegistrarSueldo(uow);
+    const resultados = await Promise.allSettled([
+      registrar.ejecutar({ empleadoId, monto: 2000, fechaVigencia: '2026-12-01' }, gerente),
+      registrar.ejecutar({ empleadoId, monto: 2500, fechaVigencia: '2026-12-15' }, gerente),
+    ]);
+    expect(resultados.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    const rechazo = resultados.find((x) => x.status === 'rejected') as PromiseRejectedResult;
+    expect(rechazo.reason).toMatchObject({ codigo: 'MSG-124' });
+
+    const consultar = new ConsultarSueldos(new ConsultaSueldosTypeORM(ds));
+    const fila = (await consultar.listar(gerente)).find((s) => s.empleadoId === empleadoId);
+    expect(fila?.fechaVigencia).toMatch(/^2026-12-(01|15)$/);
+    const opcion = (await consultar.empleados(gerente)).find((e) => e.id === empleadoId);
+    expect(opcion?.tieneSueldoVigente).toBe(true);
   });
 
   it('un único sueldo vigente por empleado (índice parcial)', async () => {

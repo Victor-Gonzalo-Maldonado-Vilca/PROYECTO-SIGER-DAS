@@ -1,4 +1,5 @@
 import type { DatosActualizacionEmpleado, DatosEmpleado, DetalleEmpleado, FilaEmpleado } from './Empleado';
+import type { DatosRegistroSueldo, FilaSueldo, OpcionEmpleado } from './Sueldo';
 
 // Repositorio transaccional de Tab_empleado y Tab_sueldo_empleado (MOD-07).
 export interface RepositorioPersonal {
@@ -18,6 +19,22 @@ export interface RepositorioPersonal {
   referencias(empleadoId: number): Promise<string[]>;
   // ILA-0030 paso 8: DELETE del empleado junto con su historial de sueldos base.
   eliminar(empleadoId: number): Promise<void>;
+}
+
+// Repositorio transaccional de Tab_sueldo_empleado (EDU-0011).
+export interface RepositorioSueldos {
+  // ILA-0044 paso 7: ¿el empleado ya tiene un sueldo vigente?
+  tieneSueldoVigente(empleadoId: number): Promise<boolean>;
+  // ILA-0044 paso 8: INSERT del sueldo vigente; devuelve su id.
+  registrar(datos: DatosRegistroSueldo): Promise<number>;
+}
+
+// Consultas de solo lectura de Gestión de Sueldos (INT-044).
+export interface ConsultaSueldos {
+  // TBL-33: sueldos base por empleado.
+  listar(): Promise<FilaSueldo[]>;
+  // SEL-26 de ILA-0044.
+  empleados(): Promise<OpcionEmpleado[]>;
 }
 
 // Consultas de solo lectura de Gestión de Personal (ILA-0028).

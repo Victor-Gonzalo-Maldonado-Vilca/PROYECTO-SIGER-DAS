@@ -48,6 +48,12 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'Ya existe un empleado registrado con el DNI ingresado. Por favor, verifique el dato para evitar la duplicidad en el registro de personal.',
     'dni',
   ),
+  // ILA-0044 (RN-PER-08): un único sueldo vigente por empleado.
+  uq_sueldo_vigente_por_empleado: new ErrorConflicto(
+    'MSG-124',
+    'El empleado seleccionado ya cuenta con un sueldo base vigente. Utilice la opción Actualizar para modificarlo.',
+    'empleadoId',
+  ),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',

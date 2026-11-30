@@ -1,0 +1,84 @@
+import { ErrorAutorizacion, ErrorConflicto, ErrorDominio } from '../compartido/errores';
+import { Rol, type UsuarioAutenticado } from '../seguridad/permisos';
+
+// MOD-07 Sueldos (EDU-0011, Vista Lógica Fig08: SueldoEmpleado, un único sueldo vigente por empleado).
+
+export interface DatosRegistroSueldo {
+  empleadoId: number;
+  monto: number;
+  fechaVigencia: string; // AAAA-MM-DD
+}
+
+// Fila de TBL-33 (Empleado, Monto, Fecha de vigencia, Acciones).
+export interface FilaSueldo {
+  id: number;
+  empleadoId: number;
+  codigoEmpleado: string;
+  empleado: string;
+  monto: number;
+  fechaVigencia: string;
+}
+
+// Opción de SEL-26; tieneSueldoVigente permite avisar antes de MSG-124.
+export interface OpcionEmpleado {
+  id: number;
+  codigo: string;
+  nombreCompleto: string;
+  tieneSueldoVigente: boolean;
+}
+
+// EDU-0011 / RN-PER-07: los sueldos son confidenciales y exclusivos del perfil Gerente.
+export function exigirGerente(usuario: UsuarioAutenticado, mensaje: string): void {
+  if (usuario.rol !== Rol.GERENTE) throw new ErrorAutorizacion(mensaje);
+}
+
+const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
+
+const obligatorio = (etiqueta: string, campo: string) =>
+  new ErrorDominio('MSG-122', `El campo ${etiqueta} es obligatorio. Por favor, complételo para continuar.`, campo);
+
+// MSG-123: número positivo con a lo sumo dos decimales.
+function validarMonto(valor: unknown): number {
+  const monto = typeof valor === 'number' ? valor : Number(texto(valor));
+  if (!Number.isFinite(monto) || monto <= 0 || monto >= 1e8 || !/^\d+(\.\d{1,2})?$/.test(String(monto))) {
+    throw new ErrorDominio('MSG-123', 'El monto ingresado no es válido. Debe ser un valor numérico mayor a cero.', 'monto');
+  }
+  return monto;
+}
+
+// Fecha de calendario real en formato AAAA-MM-DD (rechaza 2026-02-30).
+export function esFechaValida(valor: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
+}
+
+// ILA-0044 pasos 5 y 6: obligatorios (MSG-122) y monto (MSG-123).
+export function validarRegistroSueldo(entrada: Record<string, unknown>): DatosRegistroSueldo {
+  const empleado = texto(entrada.empleadoId);
+  const monto = texto(entrada.monto);
+  const fechaVigencia = texto(entrada.fechaVigencia);
+
+  if (!empleado) throw obligatorio('Empleado', 'empleadoId');
+  if (!monto) throw obligatorio('Monto', 'monto');
+  if (!fechaVigencia) throw obligatorio('Fecha de vigencia', 'fechaVigencia');
+
+  const empleadoId = Number(empleado);
+  if (!Number.isInteger(empleadoId) || empleadoId <= 0 || empleadoId > 2147483647) throw errorEmpleadoInexistente();
+  const valor = validarMonto(entrada.monto);
+  if (!esFechaValida(fechaVigencia)) {
+    throw new ErrorDominio('VAL-SUELDO', 'Ingrese una fecha de vigencia válida (día/mes/año).', 'fechaVigencia');
+  }
+  return { empleadoId, monto: valor, fechaVigencia };
+}
+
+export const errorEmpleadoInexistente = () =>
+  new ErrorDominio('NO-ENCONTRADO', 'El empleado seleccionado no existe.', 'empleadoId');
+
+// MSG-124 (RN-PER-08).
+export const errorSueldoVigenteDuplicado = () =>
+  new ErrorConflicto(
+    'MSG-124',
+    'El empleado seleccionado ya cuenta con un sueldo base vigente. Utilice la opción Actualizar para modificarlo.',
+    'empleadoId',
+  );

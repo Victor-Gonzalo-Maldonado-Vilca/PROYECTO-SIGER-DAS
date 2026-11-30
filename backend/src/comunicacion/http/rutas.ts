@@ -27,6 +27,8 @@ import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProfor
 import type { ActualizarEmpleado } from '../../aplicacion/personal/ActualizarEmpleado';
 import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpleados';
 import type { EliminarEmpleado } from '../../aplicacion/personal/EliminarEmpleado';
+import type { ConsultarSueldos } from '../../aplicacion/personal/ConsultarSueldos';
+import type { RegistrarSueldo } from '../../aplicacion/personal/RegistrarSueldo';
 import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
 import { Modulos } from '../../dominio/seguridad/permisos';
@@ -69,6 +71,8 @@ export interface CasosDeUso {
   consultarEmpleados: ConsultarEmpleados;
   actualizarEmpleado: ActualizarEmpleado;
   eliminarEmpleado: EliminarEmpleado;
+  registrarSueldo: RegistrarSueldo;
+  consultarSueldos: ConsultarSueldos;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
@@ -305,6 +309,24 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/empleados/:id',
     ...personal,
     async(async (req, res) => res.json(await casos.eliminarEmpleado.ejecutar(leerIdEmpleado(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-07 Sueldos (EDU-0011, INT-044; solo el Gerente) ----------------
+  // ILA-0044: TBL-33
+  r.get('/sueldos', ...personal, async(async (req, res) => res.json(await casos.consultarSueldos.listar(req.usuario))));
+
+  // ILA-0044: SEL-26
+  r.get(
+    '/sueldos/empleados',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarSueldos.empleados(req.usuario))),
+  );
+
+  // ILA-0044: BTN-01 Guardar
+  r.post(
+    '/sueldos',
+    ...personal,
+    async(async (req, res) => res.status(201).json(await casos.registrarSueldo.ejecutar(req.body ?? {}, req.usuario))),
   );
 
   // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------

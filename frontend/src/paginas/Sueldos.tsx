@@ -1,0 +1,199 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { api, leerErrorApi } from '../api/cliente';
+
+// INT-044 Gestión de Sueldos (EDU-0011, solo el Gerente): TBL-33 y registro de sueldo base (ILA-0044).
+
+interface FilaSueldo {
+  id: number;
+  empleadoId: number;
+  codigoEmpleado: string;
+  empleado: string;
+  monto: number;
+  fechaVigencia: string;
+}
+
+interface OpcionEmpleado {
+  id: number;
+  codigo: string;
+  nombreCompleto: string;
+  tieneSueldoVigente: boolean;
+}
+
+const VACIO = { empleadoId: '', monto: '', fechaVigencia: '' };
+
+const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// AAAA-MM-DD -> DD/MM/AAAA sin pasar por Date (evita el desfase de zona horaria).
+const fecha = (iso: string) => iso.split('-').reverse().join('/');
+
+export default function Sueldos() {
+  const [abierto, setAbierto] = useState(false);
+  const [datos, setDatos] = useState(VACIO);
+  const [exito, setExito] = useState<string | null>(null);
+  const consultas = useQueryClient();
+
+  const lista = useQuery({
+    queryKey: ['sueldos', 'lista'],
+    queryFn: async () => (await api.get<FilaSueldo[]>('/sueldos')).data,
+  });
+  // SEL-26: se carga al abrir el formulario (BTN-98).
+  const empleados = useQuery({
+    queryKey: ['sueldos', 'empleados'],
+    queryFn: async () => (await api.get<OpcionEmpleado[]>('/sueldos/empleados')).data,
+    enabled: abierto,
+  });
+
+  // BTN-01: el backend valida MSG-122, MSG-123 y MSG-124.
+  const registro = useMutation({
+    mutationFn: async () => (await api.post<{ mensaje: string }>('/sueldos', datos)).data,
+    onSuccess: (r) => {
+      setExito(r.mensaje); // MSG-125
+      setDatos(VACIO);
+      return consultas.invalidateQueries({ queryKey: ['sueldos'] });
+    },
+  });
+  const guardando = registro.isPending;
+  const error = registro.error ? leerErrorApi(registro.error) : null;
+  const errorLista = lista.error ?? empleados.error;
+  const invalido = (campo: string) => error?.campo === campo;
+  const sueldos = lista.data ?? [];
+  const opciones = empleados.data ?? [];
+
+  // BTN-98
+  const nuevo = () => {
+    setAbierto(true);
+    setExito(null);
+    registro.reset();
+  };
+
+  // BTN-02: descarta los datos sin escribir en la BD.
+  const cancelar = () => {
+    setAbierto(false);
+    setDatos(VACIO);
+    registro.reset();
+  };
+
+  const guardar = (e: FormEvent) => {
+    e.preventDefault();
+    setExito(null);
+    registro.mutate();
+  };
+
+  return (
+    <section>
+      <div className="encabezado">
+        <h2>Gestión de Sueldos</h2>
+        {!abierto && <button onClick={nuevo}>Nuevo sueldo</button>}
+      </div>
+
+      {exito && <p className="mensaje exito">{exito}</p>}
+      {errorLista && <p className="mensaje error">{leerErrorApi(errorLista).mensaje}</p>}
+
+      {abierto && (
+        <form className="tarjeta" onSubmit={guardar} noValidate>
+          <h3>Nuevo sueldo base</h3>
+          {empleados.isSuccess && opciones.length === 0 && (
+            <p className="mensaje alerta">
+              No existen empleados activos registrados. Registre al menos un empleado antes de asignar sueldos.
+            </p>
+          )}
+          <div className="rejilla">
+            <label className={invalido('empleadoId') ? 'invalido' : ''}>
+              Empleado <span className="sutil">(SEL-26)</span>
+              <select
+                value={datos.empleadoId}
+                onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
+                aria-invalid={invalido('empleadoId')}
+                disabled={guardando}
+              >
+                <option value="">{empleados.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
+                {opciones.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.codigo} · {o.nombreCompleto}
+                    {o.tieneSueldoVigente ? ' (ya tiene sueldo vigente)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={invalido('monto') ? 'invalido' : ''}>
+              Monto (S/) <span className="sutil">(INP-54)</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={datos.monto}
+                onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
+                aria-invalid={invalido('monto')}
+                disabled={guardando}
+              />
+            </label>
+            <label className={invalido('fechaVigencia') ? 'invalido' : ''}>
+              Fecha de vigencia <span className="sutil">(INP-71)</span>
+              <input
+                type="date"
+                value={datos.fechaVigencia}
+                onChange={(e) => setDatos((d) => ({ ...d, fechaVigencia: e.target.value }))}
+                aria-invalid={invalido('fechaVigencia')}
+                disabled={guardando}
+              />
+            </label>
+          </div>
+
+          {error && (
+            <p className="mensaje error">
+              {error.codigo && <strong>{error.codigo}: </strong>}
+              {error.mensaje}
+            </p>
+          )}
+
+          <div className="acciones">
+            <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
+              Cancelar
+            </button>
+            <button type="submit" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="tarjeta">
+        <h3>
+          Sueldos base por empleado <span className="sutil">(TBL-33)</span>
+        </h3>
+        <div className="tabla-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Empleado</th>
+                <th>Monto</th>
+                <th>Fecha de vigencia</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sueldos.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="sutil">
+                    {lista.isPending ? 'Cargando…' : 'Aún no hay sueldos base registrados.'}
+                  </td>
+                </tr>
+              ) : (
+                sueldos.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.codigoEmpleado}</td>
+                    <td>{s.empleado}</td>
+                    <td>{soles(s.monto)}</td>
+                    <td>{fecha(s.fechaVigencia)}</td>
+                    <td className="sutil">—</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
