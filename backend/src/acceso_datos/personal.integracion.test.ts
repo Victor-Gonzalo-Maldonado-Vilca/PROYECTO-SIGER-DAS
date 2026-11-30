@@ -195,6 +195,27 @@ describe('MOD-07 Personal (integración)', () => {
     expect(sinSueldo.sueldo_empleado_id).toBeNull();
   });
 
+  it('ILA-0045: TBL-34 filtra por empleado y período, con los extremos incluidos', async () => {
+    const a = await new RegistrarEmpleado(uow).ejecutar(empleado(11), gerente);
+    const b = await new RegistrarEmpleado(uow).ejecutar(empleado(12), gerente);
+    const pagar = (empleadoId: number, fechaPago: string) =>
+      new RegistrarPagoSueldo(uow).ejecutar({ empleadoId, monto: 500, fechaPago }, gerente);
+    const p1 = await pagar(a.empleadoId, '2026-09-30');
+    const p2 = await pagar(a.empleadoId, '2026-10-31');
+    const p3 = await pagar(b.empleadoId, '2026-10-15');
+
+    const consulta = new ConsultarPagosSueldo(new ConsultaPagosSueldoTypeORM(ds));
+    const ids = async (filtros: Record<string, unknown>) => (await consulta.listar(gerente, filtros)).map((p) => p.id);
+    expect(await ids({ empleadoId: String(a.empleadoId) })).toEqual([p2.pagoId, p1.pagoId]);
+    const octubre = await ids({ desde: '2026-10-01', hasta: '2026-10-31' });
+    expect(octubre).toEqual(expect.arrayContaining([p2.pagoId, p3.pagoId]));
+    expect(octubre).not.toContain(p1.pagoId);
+    expect(await ids({ empleadoId: String(b.empleadoId), hasta: '2026-10-14' })).toEqual([]);
+    await expect(consulta.listar(gerente, { desde: '2026-10-31', hasta: '2026-10-01' })).rejects.toMatchObject({
+      codigo: 'MSG-113',
+    });
+  });
+
   it('un único sueldo vigente por empleado (índice parcial)', async () => {
     const r = await new RegistrarEmpleado(uow).ejecutar(empleado(3), gerente);
     await expect(

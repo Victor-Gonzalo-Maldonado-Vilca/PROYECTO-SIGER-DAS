@@ -195,3 +195,8 @@ tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 /* ILA-0028 — INP-55 en la misma línea que BTN-13 y BTN-16 */
 .busqueda.compacta { flex-wrap: nowrap; }
 .encabezado .busqueda.compacta input { width: 16rem; min-width: 0; }
+
+/* ILA-0045 — SEL-26, SEL-14 (desde/hasta), BTN-13 y BTN-16 alineados al pie de sus etiquetas */
+.filtros-pagos { align-items: flex-end; margin-bottom: 0.75rem; }
+.filtros-pagos label { display: flex; flex-direction: column; gap: 0.25rem; }
+.filtros.filtros-pagos input { min-width: 0; }

@@ -5,6 +5,7 @@ import type {
   EmpleadoConSueldo,
   FilaPago,
   FilaSueldo,
+  FiltroPagos,
   OpcionEmpleado,
 } from './Sueldo';
 
@@ -46,8 +47,8 @@ export interface RepositorioPagosSueldo {
 
 // Consultas de solo lectura de pagos (INT-048 / INT-045).
 export interface ConsultaPagosSueldo {
-  // TBL-34: pagos del más reciente al más antiguo.
-  listar(): Promise<FilaPago[]>;
+  // TBL-34 (ILA-0045): pagos del más reciente al más antiguo; sin filtro, todos.
+  listar(filtro?: FiltroPagos): Promise<FilaPago[]>;
   // SEL-26 de ILA-0048: solo empleados con sueldo vigente, con el monto para LBL-32.
   empleadosConSueldo(): Promise<EmpleadoConSueldo[]>;
 }

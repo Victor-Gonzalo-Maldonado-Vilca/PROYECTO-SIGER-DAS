@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
-// Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044) y pagos INT-048 (ILA-0048).
+// Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044), pagos INT-048 (ILA-0048) e historial INT-045 (ILA-0045).
 
 interface FilaSueldo {
   id: number;
@@ -41,6 +41,17 @@ interface EmpleadoConSueldo {
   nombreCompleto: string;
   sueldo: number;
 }
+
+// SEL-26 (empleado) y SEL-14 (período) de ILA-0045; vacío = sin ese filtro.
+interface FiltroPagos {
+  empleadoId: string;
+  desde: string;
+  hasta: string;
+}
+
+const SIN_FILTRO: FiltroPagos = { empleadoId: '', desde: '', hasta: '' };
+const MSG_113 = 'El periodo seleccionado no es válido. La fecha inicial no puede ser posterior a la fecha final.';
+const MSG_114 = 'No se encontraron pagos registrados para los criterios seleccionados.';
 
 const PESTANAS = [
   { clave: 'sueldos', titulo: 'Sueldos base' },
@@ -241,16 +252,30 @@ function SueldosBase() {
   );
 }
 
-// INT-048: registro de pago (ILA-0048) y TBL-34 con los pagos registrados.
+// INT-048: registro de pago (ILA-0048) e INT-045: historial TBL-34 con filtros (ILA-0045).
 function PagosSueldo() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState({ empleadoId: '', monto: '', fechaPago: '' });
   const [exito, setExito] = useState<string | null>(null);
+  // filtro: lo que el Gerente está eligiendo; aplicado: lo último buscado con BTN-13 (null = sin búsqueda).
+  const [filtro, setFiltro] = useState<FiltroPagos>(SIN_FILTRO);
+  const [aplicado, setAplicado] = useState<FiltroPagos | null>(null);
+  const [errorFiltro, setErrorFiltro] = useState<string | null>(null);
   const consultas = useQueryClient();
 
   const lista = useQuery({
-    queryKey: ['sueldos', 'pagos'],
-    queryFn: async () => (await api.get<FilaPago[]>('/pagos-sueldo')).data,
+    queryKey: ['sueldos', 'pagos', 'historial', aplicado],
+    queryFn: async () => {
+      const params = Object.fromEntries(Object.entries(aplicado ?? {}).filter(([, v]) => v !== ''));
+      return (await api.get<FilaPago[]>('/pagos-sueldo', { params })).data;
+    },
+    // Conserva las filas anteriores mientras llega la nueva búsqueda (sin parpadeo).
+    placeholderData: (anteriores) => anteriores,
+  });
+  // SEL-26 del filtro: todos los empleados, tengan o no sueldo vigente.
+  const todos = useQuery({
+    queryKey: ['sueldos', 'empleados'],
+    queryFn: async () => (await api.get<OpcionEmpleado[]>('/sueldos/empleados')).data,
   });
   // SEL-26: solo empleados con sueldo vigente.
   const empleados = useQuery({
@@ -273,9 +298,27 @@ function PagosSueldo() {
   });
   const guardando = registro.isPending;
   const error = registro.error ? leerErrorApi(registro.error) : null;
-  const errorLista = lista.error ?? empleados.error;
+  const errorLista = lista.error ?? empleados.error ?? todos.error;
   const invalido = (campo: string) => error?.campo === campo;
   const pagos = lista.data ?? [];
+
+  // BTN-13: MSG-113 se valida aquí antes de consultar (el backend lo vuelve a validar).
+  const buscar = (e: FormEvent) => {
+    e.preventDefault();
+    if (filtro.desde && filtro.hasta && filtro.desde > filtro.hasta) {
+      setErrorFiltro(MSG_113);
+      return;
+    }
+    setErrorFiltro(null);
+    setAplicado({ ...filtro });
+  };
+
+  // BTN-16: restaura el listado completo.
+  const limpiarFiltros = () => {
+    setFiltro(SIN_FILTRO);
+    setAplicado(null);
+    setErrorFiltro(null);
+  };
 
   const nuevo = () => {
     setAbierto(true);
@@ -381,6 +424,55 @@ function PagosSueldo() {
         <h3>
           Historial de pagos <span className="sutil">(TBL-34)</span>
         </h3>
+        <form className="filtros filtros-pagos" onSubmit={buscar} noValidate>
+          <label>
+            <span>
+              Empleado <span className="sutil">(SEL-26)</span>
+            </span>
+            <select value={filtro.empleadoId} onChange={(e) => setFiltro((f) => ({ ...f, empleadoId: e.target.value }))}>
+              <option value="">{todos.isPending ? 'Cargando…' : 'Todos los empleados'}</option>
+              {(todos.data ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.codigo} · {o.nombreCompleto}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={errorFiltro ? 'invalido' : ''}>
+            <span>
+              Desde <span className="sutil">(SEL-14)</span>
+            </span>
+            <input
+              type="date"
+              value={filtro.desde}
+              onChange={(e) => setFiltro((f) => ({ ...f, desde: e.target.value }))}
+              aria-invalid={!!errorFiltro}
+            />
+          </label>
+          <label className={errorFiltro ? 'invalido' : ''}>
+            <span>
+              Hasta <span className="sutil">(SEL-14)</span>
+            </span>
+            <input
+              type="date"
+              value={filtro.hasta}
+              onChange={(e) => setFiltro((f) => ({ ...f, hasta: e.target.value }))}
+              aria-invalid={!!errorFiltro}
+            />
+          </label>
+          <button type="submit" disabled={lista.isFetching}>
+            Buscar
+          </button>
+          <button type="button" className="secundario" onClick={limpiarFiltros}>
+            Limpiar filtros
+          </button>
+        </form>
+        {errorFiltro && (
+          <p className="mensaje error">
+            <strong>MSG-113: </strong>
+            {errorFiltro}
+          </p>
+        )}
         <div className="tabla-scroll">
           <table>
             <thead>
@@ -396,7 +488,7 @@ function PagosSueldo() {
               {pagos.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="sutil">
-                    {lista.isPending ? 'Cargando…' : 'Aún no hay pagos registrados.'}
+                    {lista.isPending ? 'Cargando…' : aplicado ? `MSG-114: ${MSG_114}` : 'Aún no hay pagos registrados.'}
                   </td>
                 </tr>
               ) : (

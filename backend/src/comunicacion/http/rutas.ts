@@ -333,11 +333,19 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) => res.status(201).json(await casos.registrarSueldo.ejecutar(req.body ?? {}, req.usuario))),
   );
 
-  // ILA-0048: TBL-34 (historial de pagos)
+  // ILA-0045: TBL-34 con SEL-26 (?empleadoId) y SEL-14 (?desde, ?hasta), todos opcionales
   r.get(
     '/pagos-sueldo',
     ...personal,
-    async(async (req, res) => res.json(await casos.consultarPagosSueldo.listar(req.usuario))),
+    async(async (req, res) =>
+      res.json(
+        await casos.consultarPagosSueldo.listar(req.usuario, {
+          empleadoId: leerCriterio(req.query.empleadoId),
+          desde: leerCriterio(req.query.desde),
+          hasta: leerCriterio(req.query.hasta),
+        }),
+      ),
+    ),
   );
 
   // ILA-0048: SEL-26 con sueldo vigente para LBL-32

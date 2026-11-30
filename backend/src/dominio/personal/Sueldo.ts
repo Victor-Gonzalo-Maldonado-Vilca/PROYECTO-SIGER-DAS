@@ -136,6 +136,38 @@ export function validarRegistroPago(entrada: Record<string, unknown>, hoy: strin
   return { empleadoId, monto, fechaPago };
 }
 
+// ---------------- ILA-0045 Consultar historial de pagos ----------------
+
+// Filtros opcionales y combinables de TBL-34: SEL-26 (empleado) y SEL-14 (período).
+export interface FiltroPagos {
+  empleadoId?: number;
+  desde?: string; // AAAA-MM-DD
+  hasta?: string; // AAAA-MM-DD
+}
+
+export const MSG_113 = 'El periodo seleccionado no es válido. La fecha inicial no puede ser posterior a la fecha final.';
+
+// ILA-0045 paso 6: fechas reales y fecha inicial no posterior a la final (MSG-113).
+export function validarFiltroPagos(entrada: Record<string, unknown>): FiltroPagos {
+  const empleado = texto(entrada.empleadoId);
+  const desde = texto(entrada.desde);
+  const hasta = texto(entrada.hasta);
+  const filtro: FiltroPagos = {};
+
+  if (empleado) {
+    const empleadoId = Number(empleado);
+    if (!Number.isInteger(empleadoId) || empleadoId <= 0 || empleadoId > 2147483647) throw errorEmpleadoInexistente();
+    filtro.empleadoId = empleadoId;
+  }
+  for (const [campo, valor] of [['desde', desde], ['hasta', hasta]] as const) {
+    if (!valor) continue;
+    if (!esFechaValida(valor)) throw new ErrorDominio('MSG-113', MSG_113, campo);
+    filtro[campo] = valor;
+  }
+  if (filtro.desde && filtro.hasta && filtro.desde > filtro.hasta) throw new ErrorDominio('MSG-113', MSG_113, 'desde');
+  return filtro;
+}
+
 // ESP-0048: el pago se referencia al sueldo vigente; la ficha no le asigna código.
 export const errorSinSueldoVigente = () =>
   new ErrorConflicto(

@@ -10,6 +10,7 @@ import type {
   DatosRegistroSueldo,
   EmpleadoConSueldo,
   FilaPago,
+  FiltroPagos,
   FilaSueldo,
   OpcionEmpleado,
 } from '../../dominio/personal/Sueldo';
@@ -78,13 +79,17 @@ export class RepositorioPagosSueldoTypeORM implements RepositorioPagosSueldo {
 export class ConsultaPagosSueldoTypeORM implements ConsultaPagosSueldo {
   constructor(private readonly ds: DataSource) {}
 
-  async listar(): Promise<FilaPago[]> {
+  // ILA-0045 paso 7: cada filtro ausente (NULL) deja pasar todas las filas.
+  async listar(filtro: FiltroPagos = {}): Promise<FilaPago[]> {
     const filas: Fila[] = await this.ds.query(
       `SELECT p.id, p.empleado_id, e.codigo, e.nombre_completo, p.monto, p.fecha_pago::text AS fecha_pago
          FROM tab_pago_sueldo p
          JOIN tab_empleado e ON e.id = p.empleado_id
-     ORDER BY p.fecha_pago DESC, p.id DESC
-        LIMIT 500`,
+        WHERE ($1::int IS NULL OR p.empleado_id = $1)
+          AND ($2::date IS NULL OR p.fecha_pago >= $2)
+          AND ($3::date IS NULL OR p.fecha_pago <= $3)
+     ORDER BY p.fecha_pago DESC, p.id DESC`,
+      [filtro.empleadoId ?? null, filtro.desde ?? null, filtro.hasta ?? null],
     );
     return filas.map((f) => ({
       id: Number(f.id),
