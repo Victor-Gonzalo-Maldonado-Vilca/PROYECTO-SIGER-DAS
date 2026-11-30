@@ -57,6 +57,26 @@ Mientras no se elija un proveedor OSE/PSE, el backend usa `ServicioTributarioSim
 
 > Las pruebas de integración usan la misma base de datos que el backend en desarrollo. Detén el backend (`pnpm dev`) antes de ejecutar `pnpm test:integracion`, para que su job no tome los pendientes de las pruebas.
 
+## Después de actualizar `main`
+
+Haz esto cada vez que traigas `main` a tu rama, antes de probar:
+
+1. Detén `pnpm dev` y ejecuta `pnpm install` en `backend/` y en `frontend/`.
+2. Con la base arriba (`docker compose up -d`), aplica los scripts de la tabla que todavía no hayas aplicado, en orden de número.
+3. Vuelve a levantar `pnpm dev` y prueba.
+
+El comando se ejecuta desde cualquier carpeta y es igual en Linux y en Windows:
+
+```bash
+docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-entrypoint-initdb.d/<script>.sql
+```
+
+| Script | Agregado por | Qué habilita |
+|---|---|---|
+| `060_proveedores.sql` | Integrante 1 | MOD-06 Proveedores |
+
+Quien agrega un script a `db/init/` suma su fila en esta tabla en el mismo Pull Request. Una base creada desde cero ya los incluye.
+
 ## Pruebas
 
 ```bash
