@@ -8,7 +8,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | Módulo | ✅ | ◐ | ⬜ | Pendiente (S/M/L) |
 |---|---|---|---|---|
-| MOD-01 Seguridad y Permisos | 1 | 0 | 8 | 1/5/2 |
+| MOD-01 Seguridad y Permisos | 2 | 0 | 7 | 1/4/2 |
 | MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
 | MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
@@ -17,7 +17,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **34** | **7** | **45** | |
+| **Total (86 ILA)** | **35** | **7** | **44** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -28,7 +28,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0008 | ILA-0033 | ESP-0033 | Actualizar Perfil de Permisos | — | ⬜ | L |  |
 | EDU-0008 | ILA-0034 | ESP-0034 | Eliminar Perfil de Permisos | — | ⬜ | M |  |
 | EDU-0017 | ILA-0066 | ESP-0066 | Inicio de Sesión y Restricción de Acceso por Perfil | — | ✅ | — | README: EDU-0017 «Inicio de sesión con JWT y RBAC». |
-| EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | — | ⬜ | M |  |
+| EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | CU-SEG-03 | ✅ | — | Pantalla «Usuarios» (INT-067); la cuenta se crea para un empleado sin cuenta (CU-SEG-03). |
 | EDU-0017 | ILA-0068 | ESP-0068 | Consulta de Cuenta de Usuario | — | ⬜ | S |  |
 | EDU-0017 | ILA-0069 | ESP-0069 | Actualización de Perfil y Contraseña de Cuenta de Usuario | — | ⬜ | M |  |
 | EDU-0017 | ILA-0070 | ESP-0070 | Desactivación de Cuenta de Usuario | — | ⬜ | M |  |

@@ -54,6 +54,18 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'El empleado seleccionado ya cuenta con un sueldo base vigente. Utilice la opción Actualizar para modificarlo.',
     'empleadoId',
   ),
+  // ILA-0067: dos registros simultáneos del mismo nombre de usuario.
+  tab_usuario_usuario_key: new ErrorConflicto(
+    'MSG-154',
+    'El nombre de usuario ingresado ya se encuentra registrado. Por favor, elija un nombre de usuario distinto.',
+    'usuario',
+  ),
+  // ILA-0067 / RN-SEG-05: un empleado admite una sola cuenta.
+  uq_empleado_usuario: new ErrorConflicto(
+    'EMPLEADO-CON-CUENTA',
+    'El empleado seleccionado ya cuenta con una cuenta de usuario. Cada empleado admite una sola cuenta de acceso.',
+    'empleadoId',
+  ),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',

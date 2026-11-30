@@ -19,6 +19,8 @@ import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarI
 import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
 import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
+import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
+import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
@@ -79,6 +81,8 @@ export interface CasosDeUso {
   registrarSueldo: RegistrarSueldo;
   actualizarSueldo: ActualizarSueldo;
   eliminarSueldo: EliminarSueldo;
+  registrarCuenta: RegistrarCuenta;
+  consultarCuentas: ConsultarCuentas;
   consultarSueldos: ConsultarSueldos;
   registrarPagoSueldo: RegistrarPagoSueldo;
   consultarPagosSueldo: ConsultarPagosSueldo;
@@ -102,6 +106,30 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   );
 
   r.get('/auth/yo', conSesion, (req, res) => res.json(req.usuario));
+
+  // ---------------- MOD-01 Gestión de Usuarios (EDU-0017, INT-067; permiso GestionUsuarios = MOD-01) ----------------
+  const seguridad = [conSesion, requiereModulo(Modulos.SEGURIDAD)];
+
+  // ILA-0067: TBL-44 con SEL-41 (?q)
+  r.get(
+    '/cuentas',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.consultarCuentas.listar(req.usuario, leerCriterio(req.query.q)))),
+  );
+
+  // ILA-0067: empleados sin cuenta y SEL-37
+  r.get(
+    '/cuentas/opciones',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.consultarCuentas.opciones(req.usuario))),
+  );
+
+  // ILA-0067: BTN-85 Registrar Usuario
+  r.post(
+    '/cuentas',
+    ...seguridad,
+    async(async (req, res) => res.status(201).json(await casos.registrarCuenta.ejecutar(req.body ?? {}, req.usuario))),
+  );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------
   // TBL-18: listado de ventas (?sinCliente=1 -> pendientes de asociación, ILA-0017)

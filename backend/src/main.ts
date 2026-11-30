@@ -42,6 +42,9 @@ import { ReintentarEnvio } from './aplicacion/comprobantes/ReintentarEnvio';
 import { ConsultarConformidades } from './aplicacion/ordenes/ConsultarConformidades';
 import { RegistrarConformidadServicio } from './aplicacion/ordenes/RegistrarConformidadServicio';
 import { IniciarSesion } from './aplicacion/seguridad/IniciarSesion';
+import { RegistrarCuenta } from './aplicacion/seguridad/RegistrarCuenta';
+import { ConsultarCuentas } from './aplicacion/seguridad/ConsultarCuentas';
+import { ConsultaCuentasTypeORM } from './acceso_datos/repositorios/cuentas';
 import { ListarVentasMoto } from './aplicacion/ventas/ListarVentasMoto';
 import { AsociarClienteVentaMoto } from './aplicacion/ventas/AsociarClienteVentaMoto';
 import { EditarVentaMoto } from './aplicacion/ventas/EditarVentaMoto';
@@ -78,6 +81,8 @@ async function iniciar() {
   const app = crearApp(
     {
       iniciarSesion: new IniciarSesion(new RepositorioUsuariosTypeORM(ds), new ServicioHashBcrypt(), tokens),
+      registrarCuenta: new RegistrarCuenta(uow, new ServicioHashBcrypt()),
+      consultarCuentas: new ConsultarCuentas(new ConsultaCuentasTypeORM(ds)),
       registrarVentaMoto: new RegistrarVentaMoto(uow),
       listarVentasMoto: new ListarVentasMoto(new ConsultaVentasMotoTypeORM(ds)),
       asociarCliente: new AsociarClienteVentaMoto(uow),

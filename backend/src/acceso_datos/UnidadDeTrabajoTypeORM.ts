@@ -14,6 +14,7 @@ import {
   RepositorioOrdenesServicioTypeORM,
   RepositorioRepuestosOrdenTypeORM,
 } from './repositorios/ordenes';
+import { RepositorioCuentasTypeORM } from './repositorios/cuentas';
 import { RepositorioPersonalTypeORM } from './repositorios/personal';
 import { RepositorioPagosSueldoTypeORM, RepositorioSueldosTypeORM } from './repositorios/sueldos';
 import { RepositorioProformasTypeORM } from './repositorios/proformas';
@@ -46,6 +47,7 @@ export class UnidadDeTrabajoTypeORM implements UnidadDeTrabajo {
         personal: new RepositorioPersonalTypeORM(em),
         sueldos: new RepositorioSueldosTypeORM(em),
         pagosSueldo: new RepositorioPagosSueldoTypeORM(em),
+        cuentas: new RepositorioCuentasTypeORM(em),
         auditoria: new RepositorioAuditoriaTypeORM(em),
       }),
     );
