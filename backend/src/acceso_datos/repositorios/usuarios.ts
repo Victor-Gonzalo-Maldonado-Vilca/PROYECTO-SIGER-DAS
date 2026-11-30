@@ -1,9 +1,10 @@
 import type { DataSource } from 'typeorm';
 import type { CuentaUsuario, RepositorioUsuarios } from '../../aplicacion/seguridad/IniciarSesion';
+import type { ConsultaEstadoCuenta } from '../../aplicacion/seguridad/VerificarSesion';
 import type { CodigoModulo, Rol } from '../../dominio/seguridad/permisos';
 
 /** Lectura de Tab_usuario + perfil + módulos habilitados (MOD-01). */
-export class RepositorioUsuariosTypeORM implements RepositorioUsuarios {
+export class RepositorioUsuariosTypeORM implements RepositorioUsuarios, ConsultaEstadoCuenta {
   constructor(private readonly ds: DataSource) {}
 
   async buscarPorUsuario(usuario: string): Promise<CuentaUsuario | null> {
@@ -34,5 +35,11 @@ export class RepositorioUsuariosTypeORM implements RepositorioUsuarios {
 
   async registrarIngreso(id: number): Promise<void> {
     await this.ds.query('UPDATE tab_usuario SET ultimo_ingreso = NOW() WHERE id = $1', [id]);
+  }
+
+  // CU-SEG-06: se consulta en cada petición autenticada (búsqueda por clave primaria).
+  async cuentaActiva(id: number): Promise<boolean> {
+    const filas: unknown[] = await this.ds.query(`SELECT 1 FROM tab_usuario WHERE id = $1 AND estado = 'ACTIVA'`, [id]);
+    return filas.length > 0;
   }
 }

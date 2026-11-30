@@ -8,16 +8,16 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | Módulo | ✅ | ◐ | ⬜ | Pendiente (S/M/L) |
 |---|---|---|---|---|
-| MOD-01 Seguridad y Permisos | 1 | 0 | 8 | 1/5/2 |
+| MOD-01 Seguridad y Permisos | 5 | 0 | 4 | 0/2/2 |
 | MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
 | MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
-| MOD-07 Personal / RR.HH. | 0 | 0 | 9 | 1/5/3 |
+| MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
 | MOD-09 Financiero y Reportes | 0 | 0 | 19 | 2/14/3 |
-| **Total (86 ILA)** | **29** | **7** | **50** | |
+| **Total (86 ILA)** | **42** | **7** | **37** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -28,10 +28,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0008 | ILA-0033 | ESP-0033 | Actualizar Perfil de Permisos | — | ⬜ | L |  |
 | EDU-0008 | ILA-0034 | ESP-0034 | Eliminar Perfil de Permisos | — | ⬜ | M |  |
 | EDU-0017 | ILA-0066 | ESP-0066 | Inicio de Sesión y Restricción de Acceso por Perfil | — | ✅ | — | README: EDU-0017 «Inicio de sesión con JWT y RBAC». |
-| EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | — | ⬜ | M |  |
-| EDU-0017 | ILA-0068 | ESP-0068 | Consulta de Cuenta de Usuario | — | ⬜ | S |  |
-| EDU-0017 | ILA-0069 | ESP-0069 | Actualización de Perfil y Contraseña de Cuenta de Usuario | — | ⬜ | M |  |
-| EDU-0017 | ILA-0070 | ESP-0070 | Desactivación de Cuenta de Usuario | — | ⬜ | M |  |
+| EDU-0017 | ILA-0067 | ESP-0067 | Registro y Consulta de Cuentas de Usuario | CU-SEG-03 | ✅ | — | Pantalla «Usuarios» (INT-067); la cuenta se crea para un empleado sin cuenta (CU-SEG-03). |
+| EDU-0017 | ILA-0068 | ESP-0068 | Consulta de Cuenta de Usuario | CU-SEG-04 | ✅ | — | Misma pantalla «Usuarios»: BTN «Ver detalle» abre LBL-40 con el último acceso; MSG-156 sin coincidencias. |
+| EDU-0017 | ILA-0069 | ESP-0069 | Actualización de Perfil y Contraseña de Cuenta de Usuario | CU-SEG-05 | ✅ | — | «Editar» en LBL-40; bloqueo optimista (script 022) y siempre un Gerente activo (RN-SEG-10). |
+| EDU-0017 | ILA-0070 | ESP-0070 | Desactivación de Cuenta de Usuario | CU-SEG-06 | ✅ | — | BTN-91 en TBL-46 y modal LBL-41; baja lógica con fecha (script 023), RN-SEG-10 y revocación de sesiones abiertas. |
 
 ## MOD-02 — Órdenes de Servicio
 
@@ -102,15 +102,15 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
-| EDU-0007 | ILA-0027 | ESP-0027 | Registrar Empleado | — | ⬜ | L |  |
-| EDU-0007 | ILA-0028 | ESP-0028 | Consultar Empleado | — | ⬜ | M |  |
-| EDU-0007 | ILA-0029 | ESP-0029 | Actualizar Empleado | — | ⬜ | M |  |
-| EDU-0007 | ILA-0030 | ESP-0030 | Eliminar Empleado | — | ⬜ | M |  |
-| EDU-0011 | ILA-0044 | ESP-0044 | Registrar sueldo base de empleado | — | ⬜ | L |  |
-| EDU-0011 | ILA-0045 | ESP-0045 | Consultar historial de pagos por empleado y período | — | ⬜ | S |  |
-| EDU-0011 | ILA-0046 | ESP-0046 | Actualizar sueldo de empleado | — | ⬜ | M |  |
-| EDU-0011 | ILA-0047 | ESP-0047 | Eliminar registro de sueldo de empleado | — | ⬜ | M |  |
-| EDU-0011 | ILA-0048 | ESP-0048 | Registrar pago de sueldo | — | ⬜ | L |  |
+| EDU-0007 | ILA-0027 | ESP-0027 | Registrar Empleado | CU-PER-01 | ✅ | — | El sueldo inicial va a `tab_sueldo_empleado` como sueldo vigente (ver avance.md). |
+| EDU-0007 | ILA-0028 | ESP-0028 | Consultar Empleado | CU-PER-02 | ✅ | — | El detalle MOD-08 muestra el sueldo vigente de `tab_sueldo_empleado`. |
+| EDU-0007 | ILA-0029 | ESP-0029 | Actualizar Empleado | CU-PER-03 | ✅ | — | El sueldo editado actualiza el sueldo vigente de `tab_sueldo_empleado`. |
+| EDU-0007 | ILA-0030 | ESP-0030 | Eliminar Empleado | CU-PER-04 | ✅ | — | Referencias revisadas a través de la cuenta vinculada y los pagos de sueldo (ILA-0048). |
+| EDU-0011 | ILA-0044 | ESP-0044 | Registrar sueldo base de empleado | CU-PER-05 | ✅ | — | Pantalla «Sueldos» (INT-044), solo Gerente. |
+| EDU-0011 | ILA-0045 | ESP-0045 | Consultar historial de pagos por empleado y período | CU-PER-06 | ✅ | — | Filtros SEL-26 y SEL-14 en la pestaña «Pagos» de Sueldos, solo Gerente. |
+| EDU-0011 | ILA-0046 | ESP-0046 | Actualizar sueldo de empleado | CU-PER-07 | ✅ | — | MOD-20 desde BTN-03 en TBL-33, solo Gerente. |
+| EDU-0011 | ILA-0047 | ESP-0047 | Eliminar registro de sueldo de empleado | CU-PER-08 | ✅ | — | MOD-21 desde BTN-04 en TBL-33; los pagos se conservan sin la referencia al sueldo. |
+| EDU-0011 | ILA-0048 | ESP-0048 | Registrar pago de sueldo | CU-PER-09 | ✅ | — | `tab_pago_sueldo` (script 021); fuente de los gastos de planilla de MOD-09. |
 
 ## MOD-08 — Comprobantes de Pago
 
@@ -160,7 +160,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 ## Observaciones para el reparto
 
 - **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
-- **MOD-01:** el inicio de sesión (ILA-0066) está hecho, pero perfiles de permisos (ILA-0031 a ILA-0034) y cuentas de usuario (ILA-0067 a ILA-0070) siguen pendientes; hoy los perfiles y usuarios vienen del script `002_datos_iniciales.sql`.
+- **MOD-01:** el inicio de sesión (ILA-0066) y las cuentas de usuario (ILA-0067 a ILA-0070) están hechos; faltan los perfiles de permisos (ILA-0031 a ILA-0034), que hoy vienen del script `002_datos_iniciales.sql`.
 - **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).

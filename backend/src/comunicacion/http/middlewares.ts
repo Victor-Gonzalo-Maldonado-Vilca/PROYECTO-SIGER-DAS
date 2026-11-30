@@ -6,6 +6,7 @@ import {
   ErrorDominio,
 } from '../../dominio/compartido/errores';
 import { habilitaModulo, type CodigoModulo, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
+import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 
 declare module 'express-serve-static-core' {
@@ -15,15 +16,18 @@ declare module 'express-serve-static-core' {
 }
 
 /** Autenticación: exige "Authorization: Bearer <token>". */
-export function autenticar(tokens: ServicioTokenJwt) {
-  return (req: Request, _res: Response, next: NextFunction) => {
+// CU-SEG-06: con `sesiones`, además rechaza el token de una cuenta desactivada.
+export function autenticar(tokens: ServicioTokenJwt, sesiones?: VerificarSesion) {
+  return async (req: Request, _res: Response, next: NextFunction) => {
     const cabecera = req.header('authorization') ?? '';
     const [tipo, token] = cabecera.split(' ');
     if (tipo !== 'Bearer' || !token) {
       return next(new ErrorAutenticacion());
     }
     try {
-      req.usuario = tokens.verificar(token);
+      const usuario = tokens.verificar(token);
+      if (sesiones) await sesiones.ejecutar(usuario.id);
+      req.usuario = usuario;
       next();
     } catch (error) {
       next(error);

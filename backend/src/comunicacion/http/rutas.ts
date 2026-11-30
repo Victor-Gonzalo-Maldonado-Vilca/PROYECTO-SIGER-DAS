@@ -24,15 +24,32 @@ import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarI
 import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
 import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
+import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
+import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
+import type { ActualizarCuenta } from '../../aplicacion/seguridad/ActualizarCuenta';
+import type { DesactivarCuenta } from '../../aplicacion/seguridad/DesactivarCuenta';
+import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
 import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaMoto';
 import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
+import type { ActualizarEmpleado } from '../../aplicacion/personal/ActualizarEmpleado';
+import type { ConsultarEmpleados } from '../../aplicacion/personal/ConsultarEmpleados';
+import type { EliminarEmpleado } from '../../aplicacion/personal/EliminarEmpleado';
+import type { ConsultarSueldos } from '../../aplicacion/personal/ConsultarSueldos';
+import type { RegistrarSueldo } from '../../aplicacion/personal/RegistrarSueldo';
+import type { ActualizarSueldo } from '../../aplicacion/personal/ActualizarSueldo';
+import type { EliminarSueldo } from '../../aplicacion/personal/EliminarSueldo';
+import type { ConsultarPagosSueldo } from '../../aplicacion/personal/ConsultarPagosSueldo';
+import type { RegistrarPagoSueldo } from '../../aplicacion/personal/RegistrarPagoSueldo';
+import type { RegistrarEmpleado } from '../../aplicacion/personal/RegistrarEmpleado';
 import type { GestionarProformas } from '../../aplicacion/ventas/GestionarProformas';
+import { errorSueldoYaEliminado } from '../../dominio/personal/Sueldo';
 import { Modulos } from '../../dominio/seguridad/permisos';
 import type { ServicioTokenJwt } from '../seguridad/adaptadores';
 import { leerIdOrden } from './esquemas/conformidades';
+import { leerCriterio, leerIdCuenta, leerIdEmpleado, leerIdSueldo } from './esquemas/empleados';
 import { autenticar, requiereModulo } from './middlewares';
 
 type Manejador = (req: Request, res: Response) => Promise<unknown>;
@@ -69,13 +86,29 @@ export interface CasosDeUso {
   gestionarCategorias: GestionarCategorias;
   registrarMovimientos: RegistrarMovimientos;
   consultarInventario: ConsultarInventario;
+  registrarEmpleado: RegistrarEmpleado;
+  consultarEmpleados: ConsultarEmpleados;
+  actualizarEmpleado: ActualizarEmpleado;
+  eliminarEmpleado: EliminarEmpleado;
+  registrarSueldo: RegistrarSueldo;
+  actualizarSueldo: ActualizarSueldo;
+  eliminarSueldo: EliminarSueldo;
+  registrarCuenta: RegistrarCuenta;
+  consultarCuentas: ConsultarCuentas;
+  actualizarCuenta: ActualizarCuenta;
+  desactivarCuenta: DesactivarCuenta;
+  // CU-SEG-06: revoca las sesiones de cuentas desactivadas.
+  verificarSesion: VerificarSesion;
+  consultarSueldos: ConsultarSueldos;
+  registrarPagoSueldo: RegistrarPagoSueldo;
+  consultarPagosSueldo: ConsultarPagosSueldo;
   /** Solo en desarrollo: permite cambiar el modo de la SUNAT simulada. */
   sunatSimulado?: ServicioTributarioSimulado;
 }
 
 export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router {
   const r = Router();
-  const conSesion = autenticar(tokens);
+  const conSesion = autenticar(tokens, casos.verificarSesion);
 
   r.get('/salud', (_req, res) => res.json({ estado: 'ok', sistema: 'SIGER' }));
 
@@ -89,6 +122,46 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   );
 
   r.get('/auth/yo', conSesion, (req, res) => res.json(req.usuario));
+
+  // ---------------- MOD-01 Gestión de Usuarios (EDU-0017, INT-067; permiso GestionUsuarios = MOD-01) ----------------
+  const seguridad = [conSesion, requiereModulo(Modulos.SEGURIDAD)];
+
+  // ILA-0067: TBL-44 con SEL-41 (?q)
+  r.get(
+    '/cuentas',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.consultarCuentas.listar(req.usuario, leerCriterio(req.query.q)))),
+  );
+
+  // ILA-0067: empleados sin cuenta y SEL-37
+  r.get(
+    '/cuentas/opciones',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.consultarCuentas.opciones(req.usuario))),
+  );
+
+  // ILA-0067: BTN-85 Registrar Usuario
+  r.post(
+    '/cuentas',
+    ...seguridad,
+    async(async (req, res) => res.status(201).json(await casos.registrarCuenta.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0069: BTN-89 Guardar Cambios
+  r.put(
+    '/cuentas/:id',
+    ...seguridad,
+    async(async (req, res) =>
+      res.json(await casos.actualizarCuenta.ejecutar(leerIdCuenta(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0070: BTN-92 Confirmar Desactivación
+  r.patch(
+    '/cuentas/:id/desactivar',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.desactivarCuenta.ejecutar(leerIdCuenta(req.params.id), req.usuario))),
+  );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------
   // TBL-18: listado de ventas (?sinCliente=1 -> pendientes de asociación, ILA-0017)
@@ -333,6 +406,111 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.inhabilitarCliente.reactivar(Number(req.params.id), req.body ?? {}, req.usuario)),
     ),
+  );
+
+  // ---------------- MOD-07 Personal / RR.HH. (EDU-0007, INT-027) ----------------
+  const personal = [conSesion, requiereModulo(Modulos.PERSONAL)];
+
+  // ILA-0028: TBL-25; ?q= es INP-55 (BTN-13), sin ?q lista todo (BTN-16)
+  r.get(
+    '/empleados',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarEmpleados.listar(req.usuario, leerCriterio(req.query.q)))),
+  );
+
+  // ILA-0028: BTN-42 Ver detalle (MOD-08)
+  r.get(
+    '/empleados/:id',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarEmpleados.detalle(req.usuario, leerIdEmpleado(req.params.id)))),
+  );
+
+  // ILA-0027: BTN-01 Guardar
+  r.post(
+    '/empleados',
+    ...personal,
+    async(async (req, res) => res.status(201).json(await casos.registrarEmpleado.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0029: BTN-01 Guardar en MOD-09
+  r.put(
+    '/empleados/:id',
+    ...personal,
+    async(async (req, res) =>
+      res.json(await casos.actualizarEmpleado.ejecutar(leerIdEmpleado(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0030: BTN-45 Confirmar eliminación en MOD-10
+  r.delete(
+    '/empleados/:id',
+    ...personal,
+    async(async (req, res) => res.json(await casos.eliminarEmpleado.ejecutar(leerIdEmpleado(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-07 Sueldos (EDU-0011, INT-044; solo el Gerente) ----------------
+  // ILA-0044: TBL-33
+  r.get('/sueldos', ...personal, async(async (req, res) => res.json(await casos.consultarSueldos.listar(req.usuario))));
+
+  // ILA-0044: SEL-26
+  r.get(
+    '/sueldos/empleados',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarSueldos.empleados(req.usuario))),
+  );
+
+  // ILA-0044: BTN-01 Guardar
+  r.post(
+    '/sueldos',
+    ...personal,
+    async(async (req, res) => res.status(201).json(await casos.registrarSueldo.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0046: BTN-01 Guardar en MOD-20
+  r.put(
+    '/sueldos/:id',
+    ...personal,
+    async(async (req, res) =>
+      res.json(await casos.actualizarSueldo.ejecutar(leerIdSueldo(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0047: BTN-20 Confirmar eliminación en MOD-21
+  r.delete(
+    '/sueldos/:id',
+    ...personal,
+    async(async (req, res) =>
+      res.json(await casos.eliminarSueldo.ejecutar(leerIdSueldo(req.params.id, errorSueldoYaEliminado), req.usuario)),
+    ),
+  );
+
+  // ILA-0045: TBL-34 con SEL-26 (?empleadoId) y SEL-14 (?desde, ?hasta), todos opcionales
+  r.get(
+    '/pagos-sueldo',
+    ...personal,
+    async(async (req, res) =>
+      res.json(
+        await casos.consultarPagosSueldo.listar(req.usuario, {
+          empleadoId: leerCriterio(req.query.empleadoId),
+          desde: leerCriterio(req.query.desde),
+          hasta: leerCriterio(req.query.hasta),
+        }),
+      ),
+    ),
+  );
+
+  // ILA-0048: SEL-26 con sueldo vigente para LBL-32
+  r.get(
+    '/pagos-sueldo/empleados',
+    ...personal,
+    async(async (req, res) => res.json(await casos.consultarPagosSueldo.empleadosConSueldo(req.usuario))),
+  );
+
+  // ILA-0048: BTN-01 Guardar
+  r.post(
+    '/pagos-sueldo',
+    ...personal,
+    async(async (req, res) => res.status(201).json(await casos.registrarPagoSueldo.ejecutar(req.body ?? {}, req.usuario))),
   );
 
   // ---------------- MOD-03 Inventario y Repuestos (EDU-0009, EDU-0013) ----------------
