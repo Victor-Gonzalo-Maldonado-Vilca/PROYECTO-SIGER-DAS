@@ -11,6 +11,7 @@ import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepu
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
 import type { VincularComprobanteOrden } from '../../aplicacion/ordenes/VincularComprobanteOrden';
 import type { RegistrarConformidadServicio } from '../../aplicacion/ordenes/RegistrarConformidadServicio';
+import type { EliminarProveedor } from '../../aplicacion/proveedores/EliminarProveedor';
 import type { ActualizarProveedor } from '../../aplicacion/proveedores/ActualizarProveedor';
 import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
@@ -60,6 +61,7 @@ export interface CasosDeUso {
   registrarProveedor: RegistrarProveedor;
   consultarProveedores: ConsultarProveedores;
   actualizarProveedor: ActualizarProveedor;
+  eliminarProveedor: EliminarProveedor;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -254,6 +256,24 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
           req.usuario,
         ),
       ),
+    ),
+  );
+
+  // ILA-0026: BTN-38 Eliminar (verifica dependencias antes de MOD-07)
+  r.get(
+    '/proveedores/:id/eliminacion',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(await casos.eliminarProveedor.verificar(leerIdProveedor(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ILA-0026: BTN-39 Confirmar Eliminación
+  r.delete(
+    '/proveedores/:id',
+    ...proveedores,
+    async(async (req, res) =>
+      res.json(await casos.eliminarProveedor.ejecutar(leerIdProveedor(req.params.id), req.usuario)),
     ),
   );
 

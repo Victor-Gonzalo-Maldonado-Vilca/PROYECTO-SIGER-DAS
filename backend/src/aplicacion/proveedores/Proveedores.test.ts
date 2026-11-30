@@ -7,11 +7,13 @@ import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/p
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { ActualizarProveedor } from './ActualizarProveedor';
 import { ConsultarProveedores } from './ConsultarProveedores';
+import { EliminarProveedor } from './EliminarProveedor';
 import { RegistrarProveedor } from './RegistrarProveedor';
 
 class BaseFalsa {
   proveedores: Proveedor[] = [];
   rubros = [1, 2];
+  conOperaciones: number[] = [];
   auditoria: EntradaAuditoria[] = [];
 }
 
@@ -22,6 +24,8 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
   async ejecutar<T>(trabajo: (repos: RepositoriosTransaccionales) => Promise<T>): Promise<T> {
     const tx = { proveedores: this.bd.proveedores.map((p) => ({ ...p })), auditoria: [...this.bd.auditoria] };
     const proveedores: Partial<RepositorioProveedores> = {
+      tieneOperacionesActivas: async (id) => this.bd.conOperaciones.includes(id),
+      eliminar: async (id) => void (tx.proveedores = tx.proveedores.filter((p) => p.id !== id)),
       existeRuc: async (ruc) => tx.proveedores.some((p) => p.ruc === ruc),
       existeRubro: async (id) => this.bd.rubros.includes(id),
       registrar: async (d) => {
@@ -301,5 +305,50 @@ describe('ILA-0025 Actualizar proveedor', () => {
     await expect(actualizar(cambios, 9)).rejects.toMatchObject({ codigo: 'NO-ENCONTRADO' });
     await expect(actualizar(cambios, 1, vendedor)).rejects.toThrow(ErrorAutorizacion);
     sinActualizar();
+  });
+});
+
+describe('ILA-0026 Eliminar proveedor', () => {
+  const bloqueo = {
+    codigo: 'MSG-83',
+    message:
+      'No es posible eliminar el proveedor seleccionado porque registra operaciones activas asociadas en el sistema. Por favor, finalice o cancele dichas operaciones antes de proceder con la baja del proveedor.',
+  };
+  let eliminar: EliminarProveedor;
+
+  beforeEach(async () => {
+    await new RegistrarProveedor(uow).ejecutar(datos, gerente);
+    eliminar = new EliminarProveedor(uow);
+  });
+
+  it('verifica dependencias sin borrar y devuelve nombre y RUC para confirmar', async () => {
+    expect(await eliminar.verificar(1, gerente)).toEqual({ id: 1, nombre: datos.nombre, ruc: datos.ruc });
+    expect(bd.proveedores).toHaveLength(1);
+    expect(bd.auditoria).toHaveLength(1);
+  });
+
+  it('elimina, audita y responde MSG-84', async () => {
+    expect(await eliminar.ejecutar(1, gerente)).toEqual({
+      codigo: 'MSG-84',
+      mensaje: 'El proveedor ha sido eliminado exitosamente del sistema. Esta acción no puede revertirse.',
+      proveedorId: 1,
+    });
+    expect(bd.proveedores).toHaveLength(0);
+    expect(bd.auditoria[1]).toMatchObject({ accion: 'ELIMINAR_PROVEEDOR', entidadId: 1 });
+  });
+
+  it('con operaciones activas rechaza con MSG-83 sin borrar', async () => {
+    bd.conOperaciones = [1];
+    await expect(eliminar.verificar(1, gerente)).rejects.toMatchObject(bloqueo);
+    await expect(eliminar.ejecutar(1, gerente)).rejects.toMatchObject(bloqueo);
+    expect(bd.proveedores).toHaveLength(1);
+    expect(bd.auditoria).toHaveLength(1);
+  });
+
+  it('informa un proveedor inexistente y exige permiso', async () => {
+    await expect(eliminar.ejecutar(9, gerente)).rejects.toMatchObject({ codigo: 'NO-ENCONTRADO' });
+    await expect(eliminar.ejecutar(1, vendedor)).rejects.toThrow(ErrorAutorizacion);
+    await expect(eliminar.verificar(1, vendedor)).rejects.toThrow(ErrorAutorizacion);
+    expect(bd.proveedores).toHaveLength(1);
   });
 });

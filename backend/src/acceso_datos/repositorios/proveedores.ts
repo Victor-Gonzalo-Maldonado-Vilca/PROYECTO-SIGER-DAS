@@ -76,6 +76,15 @@ export class RepositorioProveedoresTypeORM implements RepositorioProveedores {
     );
     return Number(f.version);
   }
+
+  // Ninguna tabla referencia a proveedores todavía: ampliar al crear la primera relación.
+  async tieneOperacionesActivas(_proveedorId: number): Promise<boolean> {
+    return false;
+  }
+
+  async eliminar(proveedorId: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_proveedor WHERE id = $1`, [proveedorId]);
+  }
 }
 
 export class ConsultaProveedoresTypeORM implements ConsultaProveedores {

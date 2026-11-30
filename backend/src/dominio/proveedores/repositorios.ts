@@ -9,6 +9,9 @@ export interface RepositorioProveedores {
   bloquear(proveedorId: number): Promise<Proveedor | null>;
   /** Devuelve la nueva versión. */
   actualizar(proveedorId: number, cambios: CambiosProveedor): Promise<number>;
+  /** ILA-0026 paso 5: dependencias que impiden la baja. */
+  tieneOperacionesActivas(proveedorId: number): Promise<boolean>;
+  eliminar(proveedorId: number): Promise<void>;
 }
 
 export interface Rubro {
