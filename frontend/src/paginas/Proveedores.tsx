@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { api, leerErrorApi } from '../api/cliente';
 import { CamposProveedor, type FormularioProveedor } from '../componentes/CamposProveedor';
 import { ConfirmarEliminacion, DetalleProveedor } from '../componentes/ModalesProveedor';
 import type { Proveedor, Rubro } from '../tipos';
@@ -34,7 +34,6 @@ const aFormulario = (p: Proveedor): FormularioProveedor => ({
   precioVenta: p.precioVenta?.toFixed(2) ?? '',
 });
 
-const conCodigo = (e: ErrorApi) => (e.codigo?.startsWith('MSG') ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
 const obtener = async (id: number) => (await api.get<Proveedor>(`/proveedores/${id}`)).data;
 
 export default function Proveedores() {
@@ -149,7 +148,7 @@ export default function Proveedores() {
       </div>
 
       {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{conCodigo(leerErrorApi(errorLectura))}</p>}
+      {errorLectura && <p className="mensaje error">{leerErrorApi(errorLectura).mensaje}</p>}
 
       {registro && (
         <form className="tarjeta" onSubmit={guardarRegistro} noValidate>
@@ -160,7 +159,7 @@ export default function Proveedores() {
             error={errorRegistro}
             cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
           />
-          {errorRegistro && <p className="mensaje error">{conCodigo(errorRegistro)}</p>}
+          {errorRegistro && <p className="mensaje error">{errorRegistro.mensaje}</p>}
           <div className="acciones">
             <button
               type="button"
@@ -225,8 +224,8 @@ export default function Proveedores() {
                       : lista.isError
                         ? 'No se pudo cargar el listado.'
                         : filtro
-                          ? 'MSG-79: No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
-                          : 'MSG-78: No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'}
+                          ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
+                          : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'}
                   </td>
                 </tr>
               ) : (
@@ -293,7 +292,7 @@ export default function Proveedores() {
               error={errorEdicion}
               cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
             />
-            {errorEdicion && <p className="mensaje error">{conCodigo(errorEdicion)}</p>}
+            {errorEdicion && <p className="mensaje error">{errorEdicion.mensaje}</p>}
             <div className="acciones">
               <button
                 type="button"
@@ -317,7 +316,7 @@ export default function Proveedores() {
       {aEliminar && (
         <ConfirmarEliminacion
           proveedor={aEliminar}
-          error={eliminar.error ? conCodigo(leerErrorApi(eliminar.error)) : null}
+          error={eliminar.error ? leerErrorApi(eliminar.error).mensaje : null}
           eliminando={eliminar.isPending}
           cancelar={() => {
             limpiarAvisos();
