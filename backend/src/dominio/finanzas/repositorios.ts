@@ -1,4 +1,5 @@
 import type { DatosGasto, GastoOperativo } from './GastoOperativo';
+import type { AreaNegocio, DatosIngreso, Ingreso } from './Ingreso';
 import type { DatosTipoTransaccion, EstadoTipoTransaccion, TipoTransaccionNegocio } from './TipoTransaccionNegocio';
 
 /** Repositorio transaccional de Tab_tipo_transaccion (MOD-09). */
@@ -61,4 +62,43 @@ export interface ConsultaGastos {
   listar(filtro: FiltroGastos): Promise<FilaGasto[]>;
   detalle(gastoId: number): Promise<FilaGasto | null>;
   categorias(): Promise<CategoriaGasto[]>;
+}
+
+/** Repositorio transaccional de Tab_ING (MOD-09). */
+export interface RepositorioIngresos {
+  area(areaId: number): Promise<AreaNegocio | null>;
+  registrar(datos: DatosIngreso): Promise<{ id: number; codigo: string }>;
+  /** Lee el ingreso bloqueándolo (FOR UPDATE) hasta el COMMIT. */
+  bloquear(ingresoId: number): Promise<Ingreso | null>;
+  eliminar(ingresoId: number): Promise<void>;
+}
+
+/** Fila de TBL-28 y TBL-31. */
+export interface FilaIngreso {
+  id: number;
+  codigo: string;
+  fecha: string;
+  area: string;
+  monto: number;
+  concepto: string;
+}
+
+/** Fila de TBL-29. */
+export interface TotalArea {
+  areaId: number;
+  area: string;
+  total: number;
+}
+
+export interface FiltroTotales {
+  desde: string;
+  hasta: string;
+  areaId?: number;
+}
+
+/** Consultas de solo lectura (ILA-0059 e INP-69). */
+export interface ConsultaIngresos {
+  listar(texto?: string): Promise<FilaIngreso[]>;
+  areas(): Promise<AreaNegocio[]>;
+  totales(filtro: FiltroTotales): Promise<TotalArea[]>;
 }

@@ -17,6 +17,10 @@ import type { ConsultarProveedores } from '../../aplicacion/proveedores/Consulta
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
 import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
+import { leerCuerpoIngreso, leerIdIngreso } from './esquemas/ingresos';
+import type { RegistrarIngreso } from '../../aplicacion/finanzas/RegistrarIngreso';
+import type { EliminarIngreso } from '../../aplicacion/finanzas/EliminarIngreso';
+import type { ConsultarIngresos } from '../../aplicacion/finanzas/ConsultarIngresos';
 import type { RegistrarGasto } from '../../aplicacion/finanzas/RegistrarGasto';
 import type { ConsultarGastos } from '../../aplicacion/finanzas/ConsultarGastos';
 import type { ActualizarGasto } from '../../aplicacion/finanzas/ActualizarGasto';
@@ -80,6 +84,9 @@ export interface CasosDeUso {
   consultarGastos: ConsultarGastos;
   actualizarGasto: ActualizarGasto;
   eliminarGasto: EliminarGasto;
+  registrarIngreso: RegistrarIngreso;
+  eliminarIngreso: EliminarIngreso;
+  consultarIngresos: ConsultarIngresos;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -412,6 +419,49 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/gastos/:id',
     ...finanzas,
     async(async (req, res) => res.json(await casos.eliminarGasto.ejecutar(leerIdGasto(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-09 Ingresos (EDU-0014, ILA-0056, ILA-0057, ILA-0059) ----------------
+
+  // TBL-28 y TBL-31 con INP-69 (?q=)
+  r.get(
+    '/ingresos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.listar(req.usuario, req.query.q))),
+  );
+
+  // SEL-20 y SEL-23
+  r.get(
+    '/ingresos/areas',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.areas(req.usuario))),
+  );
+
+  // ILA-0059: BTN-62 Consultar (?desde=&hasta=&areaId=)
+  r.get(
+    '/ingresos/totales',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.totales(req.usuario, req.query))),
+  );
+
+  // ILA-0056: BTN-61 Registrar Ingreso
+  r.post(
+    '/ingresos',
+    ...finanzas,
+    async(async (req, res) =>
+      res.status(201).json(await casos.registrarIngreso.ejecutar(leerCuerpoIngreso(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0057: BTN-67 Confirmar Eliminación (motivo en el cuerpo)
+  r.delete(
+    '/ingresos/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.eliminarIngreso.ejecutar(leerIdIngreso(req.params.id), leerCuerpoIngreso(req.body), req.usuario),
+      ),
+    ),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------

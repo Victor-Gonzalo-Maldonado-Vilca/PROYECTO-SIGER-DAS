@@ -171,3 +171,24 @@ export interface Gasto {
   categoria: string;
   version: number;
 }
+
+// MOD-09 Ingresos
+export interface AreaNegocio {
+  id: number;
+  nombre: string;
+  habilitada: boolean;
+}
+
+export interface Ingreso {
+  id: number;
+  codigo: string;
+  fecha: string;
+  area: string;
+  monto: number;
+  concepto: string;
+}
+
+export interface TotalesIngresos {
+  areas: { areaId: number; area: string; total: number }[];
+  total: number;
+}

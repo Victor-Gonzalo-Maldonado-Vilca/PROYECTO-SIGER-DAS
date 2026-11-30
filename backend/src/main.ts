@@ -49,6 +49,10 @@ import { RegistrarGasto } from './aplicacion/finanzas/RegistrarGasto';
 import { ConsultarGastos } from './aplicacion/finanzas/ConsultarGastos';
 import { ActualizarGasto } from './aplicacion/finanzas/ActualizarGasto';
 import { EliminarGasto } from './aplicacion/finanzas/EliminarGasto';
+import { ConsultaIngresosTypeORM } from './acceso_datos/repositorios/ingresos';
+import { RegistrarIngreso } from './aplicacion/finanzas/RegistrarIngreso';
+import { EliminarIngreso } from './aplicacion/finanzas/EliminarIngreso';
+import { ConsultarIngresos } from './aplicacion/finanzas/ConsultarIngresos';
 import { crearApp } from './comunicacion/http/app';
 import { ServicioHashBcrypt, ServicioTokenJwt } from './comunicacion/seguridad/adaptadores';
 import { iniciarJobReintentos } from './integraciones/JobReintentos';
@@ -110,6 +114,9 @@ async function iniciar() {
       actualizarGasto: new ActualizarGasto(uow),
       eliminarGasto: new EliminarGasto(uow),
       consultarGastos: new ConsultarGastos(new ConsultaGastosTypeORM(ds)),
+      registrarIngreso: new RegistrarIngreso(uow),
+      eliminarIngreso: new EliminarIngreso(uow),
+      consultarIngresos: new ConsultarIngresos(new ConsultaIngresosTypeORM(ds)),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),
