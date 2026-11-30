@@ -1,7 +1,7 @@
 import { QueryFailedError } from 'typeorm';
 import { ErrorConflicto } from '../dominio/compartido/errores';
 import { errorRucDuplicado } from '../dominio/proveedores/Proveedor';
-import { errorPerfilDuplicado } from '../dominio/seguridad/Perfil';
+import { errorPerfilConCuentasActivasAlConfirmar, errorPerfilDuplicado } from '../dominio/seguridad/Perfil';
 
 /** Restricción única de PostgreSQL -> mensaje del catálogo. */
 const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
@@ -91,6 +91,10 @@ export function traducirErrorBD(error: unknown): unknown {
     // RN-INV-04: se registró un producto en la categoría mientras se eliminaba.
     if (driver.code === '23503' && driver.constraint === 'fk_producto_categoria') {
       return new ErrorConflicto('CATEGORIA-CON-PRODUCTOS', 'No se puede eliminar la categoría porque tiene productos asociados');
+    }
+    // ILA-0034: se asignó el perfil a una cuenta mientras se eliminaba.
+    if (driver.code === '23503' && driver.constraint === 'tab_usuario_perfil_id_fkey') {
+      return errorPerfilConCuentasActivasAlConfirmar();
     }
     if (driver.code === '23505' && driver.constraint && RESTRICCIONES_UNICAS[driver.constraint]) {
       const base = RESTRICCIONES_UNICAS[driver.constraint];

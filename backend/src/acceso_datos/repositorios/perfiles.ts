@@ -113,6 +113,23 @@ export class RepositorioPerfilesTypeORM implements RepositorioPerfiles {
       throw traducirErrorBD(error); // uq_perfil_nombre -> MSG-96
     }
   }
+
+  async contarCuentasDelPerfil(perfilId: number): Promise<{ activas: number; inactivas: number }> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT COUNT(*) FILTER (WHERE estado = 'ACTIVA') AS activas, COUNT(*) FILTER (WHERE estado <> 'ACTIVA') AS inactivas
+         FROM tab_usuario WHERE perfil_id = $1`,
+      [perfilId],
+    );
+    return { activas: Number(f.activas), inactivas: Number(f.inactivas) };
+  }
+
+  async eliminar(perfilId: number): Promise<void> {
+    try {
+      await this.em.query(`DELETE FROM tab_perfil_permiso WHERE id = $1`, [perfilId]);
+    } catch (error) {
+      throw traducirErrorBD(error); // tab_usuario_perfil_id_fkey -> MSG-101
+    }
+  }
 }
 
 export class ConsultaPerfilesTypeORM implements ConsultaPerfiles {

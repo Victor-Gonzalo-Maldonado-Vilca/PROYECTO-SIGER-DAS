@@ -30,6 +30,7 @@ import type { ActualizarCuenta } from '../../aplicacion/seguridad/ActualizarCuen
 import type { DesactivarCuenta } from '../../aplicacion/seguridad/DesactivarCuenta';
 import type { ConsultarPerfiles } from '../../aplicacion/seguridad/ConsultarPerfiles';
 import type { ActualizarPerfil } from '../../aplicacion/seguridad/ActualizarPerfil';
+import type { EliminarPerfil } from '../../aplicacion/seguridad/EliminarPerfil';
 import type { RegistrarPerfil } from '../../aplicacion/seguridad/RegistrarPerfil';
 import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion';
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
@@ -103,6 +104,7 @@ export interface CasosDeUso {
   registrarPerfil: RegistrarPerfil;
   consultarPerfiles: ConsultarPerfiles;
   actualizarPerfil: ActualizarPerfil;
+  eliminarPerfil: EliminarPerfil;
   // CU-SEG-06: revoca las sesiones de cuentas desactivadas.
   verificarSesion: VerificarSesion;
   consultarSueldos: ConsultarSueldos;
@@ -198,6 +200,20 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.actualizarPerfil.ejecutar(leerIdPerfil(req.params.id), req.body ?? {}, req.usuario)),
     ),
+  );
+
+  // ILA-0034: BTN-49 Eliminar (verifica antes de abrir MOD-13)
+  r.get(
+    '/perfiles/:id/eliminacion',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.eliminarPerfil.verificar(leerIdPerfil(req.params.id), req.usuario))),
+  );
+
+  // ILA-0034: BTN-50 Confirmar Eliminación
+  r.delete(
+    '/perfiles/:id',
+    ...seguridad,
+    async(async (req, res) => res.json(await casos.eliminarPerfil.ejecutar(leerIdPerfil(req.params.id), req.usuario))),
   );
 
   // ---------------- MOD-04 Ventas: venta de motos (EDU-0004) ----------------

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 
 // Gestión de Permisos (MOD-01, EDU-0008): registro INT-031 (ILA-0031 / CU-SEG-07), consulta INT-032 con MOD-11 (ILA-0032 / CU-SEG-08)
-// y edición INT-033 con MOD-12 (ILA-0033 / CU-SEG-09).
+// edición INT-033 con MOD-12 (ILA-0033 / CU-SEG-09) y eliminación INT-034 con MOD-13 (ILA-0034 / CU-SEG-10).
 
 type Rol = 'GERENTE' | 'VENDEDOR' | 'MECANICO';
 
@@ -41,6 +41,9 @@ export default function Perfiles() {
   const [detalle, setDetalle] = useState<FilaPerfil | null>(null);
   // ILA-0033: perfil abierto en MOD-12.
   const [aEditar, setAEditar] = useState<FilaPerfil | null>(null);
+  // ILA-0034: perfil validado por BTN-49 y abierto en MOD-13, y el error que impide eliminar.
+  const [aEliminar, setAEliminar] = useState<FilaPerfil | null>(null);
+  const [errorBaja, setErrorBaja] = useState<string | null>(null);
   const consultas = useQueryClient();
 
   // ILA-0032 pasos 2 a 9: TBL-26 por código, filtrada por INP-58.
@@ -66,6 +69,32 @@ export default function Perfiles() {
       await consultas.invalidateQueries({ queryKey: ['cuentas', 'opciones'] });
     },
   });
+
+  // BTN-49 (pasos 5 a 7): el backend verifica las cuentas del perfil antes de abrir MOD-13; si las hay, MSG-101.
+  const verificacion = useMutation({
+    mutationFn: async (p: FilaPerfil) => (await api.get(`/perfiles/${p.id}/eliminacion`)).data,
+    onSuccess: (_r, p) => setAEliminar(p),
+    onError: (e) => setErrorBaja(leerErrorApi(e).mensaje),
+  });
+
+  // BTN-50: el backend vuelve a contar las cuentas (ESP-0034 paso 5).
+  const baja = useMutation({
+    mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/perfiles/${id}`)).data,
+    onSuccess: (r) => setExito(r.mensaje), // MSG-102
+    onError: (e) => setErrorBaja(leerErrorApi(e).mensaje),
+    // En ambos casos se cierra MOD-13 y se refresca TBL-26.
+    onSettled: async () => {
+      setAEliminar(null);
+      await consultas.invalidateQueries({ queryKey: ['perfiles'] });
+      await consultas.invalidateQueries({ queryKey: ['cuentas', 'opciones'] });
+    },
+  });
+
+  const pedirEliminacion = (p: FilaPerfil) => {
+    setExito(null);
+    setErrorBaja(null);
+    verificacion.mutate(p);
+  };
 
   const guardando = registro.isPending;
   const error = registro.error ? leerErrorApi(registro.error) : null;
@@ -131,6 +160,7 @@ export default function Perfiles() {
       </div>
 
       {exito && <p className="mensaje exito">{exito}</p>}
+      {errorBaja && <p className="mensaje error">{errorBaja}</p>}
 
       {abierto && (
         <form className="tarjeta" onSubmit={guardar} noValidate>
@@ -241,7 +271,7 @@ export default function Perfiles() {
                 </tr>
               ) : (
                 perfiles.map((p) => (
-                  <tr key={p.id} className={detalle?.id === p.id || aEditar?.id === p.id ? 'seleccionada' : ''}>
+                  <tr key={p.id} className={[detalle, aEditar, aEliminar].some((x) => x?.id === p.id) ? 'seleccionada' : ''}>
                     <td>{p.codigo}</td>
                     <td>{p.nombre}</td>
                     <td>{ROLES[p.rol]}</td>
@@ -256,10 +286,15 @@ export default function Perfiles() {
                         className="secundario"
                         onClick={() => {
                           setExito(null);
+                          setErrorBaja(null);
                           setAEditar(p);
                         }}
                       >
                         Editar
+                      </button>{' '}
+                      {/* BTN-49 */}
+                      <button className="secundario" onClick={() => pedirEliminacion(p)} disabled={verificacion.isPending}>
+                        Eliminar
                       </button>
                     </td>
                   </tr>
@@ -309,6 +344,38 @@ export default function Perfiles() {
               {/* BTN-15 */}
               <button type="button" className="secundario" onClick={() => setDetalle(null)}>
                 Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {aEliminar && (
+        <div className="fondo-modal" onClick={() => !baja.isPending && setAEliminar(null)}>
+          <div className="modal" role="dialog" aria-label="Eliminar perfil de permisos" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              Eliminar perfil de permisos <span className="sutil">(MOD-13)</span>
+            </h3>
+            <dl className="ficha">
+              <dt>Nombre del perfil</dt>
+              <dd>{aEliminar.nombre}</dd>
+              <dt>Rol asociado</dt>
+              <dd>{ROLES[aEliminar.rol]}</dd>
+            </dl>
+            {/* LBL-18 */}
+            <p className="mensaje alerta">
+              ¿Está seguro de que desea eliminar el perfil de permisos {aEliminar.nombre} asociado al rol {ROLES[aEliminar.rol]}? Esta
+              acción es permanente e irreversible. El perfil eliminado no podrá recuperarse y deberá ser creado nuevamente si se
+              requiere en el futuro.
+            </p>
+            <div className="acciones">
+              {/* BTN-02 */}
+              <button type="button" className="secundario" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
+                Cancelar
+              </button>
+              {/* BTN-50 */}
+              <button type="button" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
+                {baja.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
               </button>
             </div>
           </div>

@@ -74,6 +74,10 @@ export interface RepositorioPerfiles {
   contarCuentasActivas(perfilIds: number[]): Promise<number>;
   // ILA-0033 paso 16: nombre, descripción y módulos (rol inalterado); devuelve la nueva versión.
   actualizar(perfilId: number, nombre: string, descripcion: string | null, modulos: CodigoModulo[]): Promise<number>;
+  // ILA-0034 paso 5: cuentas que usan ESE perfil (decisión del integrante 2), activas e inactivas.
+  contarCuentasDelPerfil(perfilId: number): Promise<{ activas: number; inactivas: number }>;
+  // ILA-0034 paso 10: DELETE del perfil; sus módulos se borran en cascada.
+  eliminar(perfilId: number): Promise<void>;
 }
 
 // Consultas de solo lectura de Gestión de Permisos (INT-031).

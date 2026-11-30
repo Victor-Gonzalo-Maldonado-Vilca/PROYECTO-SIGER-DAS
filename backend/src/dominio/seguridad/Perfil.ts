@@ -163,3 +163,32 @@ export const errorSinAccesoSeguridad = () =>
     'Debe quedar al menos una cuenta activa con acceso a Seguridad y Permisos. Habilite ese módulo en otro perfil con cuentas activas antes de quitarlo de este.',
     'modulos',
   );
+
+// ---------------- ILA-0034 Eliminar perfil ----------------
+
+// RN-SEG-17: el perfil Gerente de fábrica no admite borrado físico.
+export const PERFIL_PROTEGIDO = 'PRF-01';
+
+export const errorPerfilProtegido = () =>
+  new ErrorConflicto('PERFIL-PROTEGIDO', 'El perfil Gerente de fábrica está protegido por el sistema y no puede eliminarse.');
+
+// MSG-101 al pulsar BTN-49 (ILA-0034 paso 6).
+export const errorPerfilConCuentasActivas = () =>
+  new ErrorConflicto(
+    'MSG-101',
+    'No es posible eliminar el perfil de permisos seleccionado porque existen usuarios activos asociados a este rol en el sistema. Por favor, reasigne dichos usuarios a otro perfil o desactívelos antes de proceder con la eliminación.',
+  );
+
+// MSG-101 al confirmar con BTN-50 (ESP-0034 paso 5, condición de carrera).
+export const errorPerfilConCuentasActivasAlConfirmar = () =>
+  new ErrorConflicto(
+    'MSG-101',
+    'No es posible eliminar el perfil: se detectaron usuarios activos asociados al rol durante la confirmación.',
+  );
+
+// Decisión del integrante 2: las cuentas desactivadas no se borran (RN-SEG-09) y siguen apuntando a su perfil.
+export const errorPerfilConHistorial = () =>
+  new ErrorConflicto(
+    'PERFIL-CON-HISTORIAL',
+    'No es posible eliminar el perfil de permisos porque está asignado a cuentas desactivadas, que se conservan como historial.',
+  );

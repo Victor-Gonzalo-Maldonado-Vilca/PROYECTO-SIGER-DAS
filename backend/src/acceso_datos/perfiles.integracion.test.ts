@@ -2,6 +2,7 @@ import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ActualizarPerfil } from '../aplicacion/seguridad/ActualizarPerfil';
 import { ConsultarPerfiles } from '../aplicacion/seguridad/ConsultarPerfiles';
+import { EliminarPerfil } from '../aplicacion/seguridad/EliminarPerfil';
 import { RegistrarPerfil } from '../aplicacion/seguridad/RegistrarPerfil';
 import { VerificarSesion } from '../aplicacion/seguridad/VerificarSesion';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
@@ -118,6 +119,26 @@ describe('MOD-01 Perfiles de permisos (integración)', () => {
     await expect(
       actualizar.ejecutar(Number(g.id), { nombre: 'Gerente', modulos: [Modulos.ORDENES_SERVICIO], version: g.version }, gerente),
     ).rejects.toMatchObject({ codigo: 'SIN-ACCESO-SEGURIDAD' });
+  });
+
+  it('ILA-0034: borra el perfil sin cuentas con sus módulos; con cuentas activas o desactivadas, o PRF-01, no', async () => {
+    const registrar = new RegistrarPerfil(uow);
+    const eliminar = new EliminarPerfil(uow);
+    const { perfilId } = await registrar.ejecutar({ nombre: 'IT Sin uso', rol: 'VENDEDOR', modulos: [Modulos.VENTAS] }, gerente);
+
+    await expect(eliminar.verificar(perfilId, gerente)).resolves.toMatchObject({ nombre: 'IT Sin uso', rol: Rol.VENDEDOR });
+    await expect(eliminar.ejecutar(perfilId, gerente)).resolves.toMatchObject({ codigo: 'MSG-102' });
+    expect(await ds.query(`SELECT 1 FROM tab_perfil_permiso WHERE id = $1`, [perfilId])).toHaveLength(0);
+    expect(await ds.query(`SELECT 1 FROM tab_perfil_modulo WHERE perfil_id = $1`, [perfilId])).toHaveLength(0);
+
+    const { perfilId: enUso } = await registrar.ejecutar({ nombre: 'IT En uso', rol: 'VENDEDOR', modulos: [Modulos.VENTAS] }, gerente);
+    await ds.query(`INSERT INTO tab_usuario (usuario, contrasena_hash, nombre_completo, perfil_id) VALUES ('it.perfil', 'x', 'IT', $1)`, [enUso]);
+    await expect(eliminar.verificar(enUso, gerente)).rejects.toMatchObject({ codigo: 'MSG-101' });
+    await ds.query(`UPDATE tab_usuario SET estado = 'INACTIVA' WHERE usuario = 'it.perfil'`);
+    await expect(eliminar.ejecutar(enUso, gerente)).rejects.toMatchObject({ codigo: 'PERFIL-CON-HISTORIAL' });
+
+    const [g] = await ds.query(`SELECT id FROM tab_perfil_permiso WHERE codigo = 'PRF-01'`);
+    await expect(eliminar.ejecutar(Number(g.id), gerente)).rejects.toMatchObject({ codigo: 'PERFIL-PROTEGIDO' });
   });
 
   it('ILA-0031: un error de validación no deja el perfil a medias', async () => {
