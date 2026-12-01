@@ -9,6 +9,7 @@ import {
 } from '../../dominio/comprobantes/Comprobante';
 import {
   motivoNoEmitibleComoBoleta,
+  motivoNoEmitibleComoFactura,
   TipoTransaccion,
   type TransaccionFacturable,
 } from '../../dominio/comprobantes/TransaccionFacturable';
@@ -43,11 +44,11 @@ export function leerIdTransaccion(valor: unknown): number {
   return id;
 }
 
-/** Lo que distingue a cada tipo de emisión: la regla de elegibilidad y los textos del catálogo. */
+/** Lo que distingue ILA-0018 de ILA-0019: la regla de elegibilidad y los textos del catálogo. */
 export interface PerfilEmision {
-  ilacion: 'ILA-0018';
+  ilacion: 'ILA-0018' | 'ILA-0019';
   accion: string;
-  codigoValidacion: 'VAL-BOLETA';
+  codigoValidacion: 'VAL-BOLETA' | 'VAL-FACTURA';
   /** «la boleta», «la factura» o «el comprobante». */
   sustantivo: string;
   /** Tipo a emitir, o el motivo por el que la transacción no se puede emitir. */
@@ -72,6 +73,20 @@ export const PERFIL_BOLETA: PerfilEmision = {
     `Error de comunicación con la plataforma de la SUNAT: ${d}. El comprobante no fue emitido. Verifique la conectividad e intente nuevamente.`,
 };
 
+export const PERFIL_FACTURA: PerfilEmision = {
+  ilacion: 'ILA-0019',
+  accion: 'GENERAR_FACTURA',
+  codigoValidacion: 'VAL-FACTURA',
+  sustantivo: 'la factura',
+  evaluar: (t) => {
+    const motivo = motivoNoEmitibleComoFactura(t);
+    return motivo ? { motivo } : { tipo: TipoComprobante.FACTURA };
+  },
+  exito: 'La factura ha sido emitida y registrada exitosamente en la SUNAT.',
+  falloComunicacion: (d) =>
+    `Error de comunicación con la plataforma de la SUNAT: ${d}. La factura no fue emitida. Verifique la conectividad e intente nuevamente.`,
+};
+
 /** Rechaza con el error que corresponde a la regla incumplida. */
 export function rechazarSiNoEmitible(
   t: TransaccionFacturable,
@@ -85,7 +100,7 @@ export function rechazarSiNoEmitible(
 }
 
 /**
- * Flujo común de emisión (ILA-0018) (propuesta PRO-03/PRO-04 del Hito 3):
+ * Flujo común de ILA-0018 e ILA-0019 (propuesta PRO-03/PRO-04 del Hito 3):
  *  A. Transacción local: bloquea la transacción origen, valida, toma el correlativo de la
  *     serie, inserta el comprobante (GENERADO) y el pendiente (outbox), y COMMIT.
  *  B. Primer intento inmediato de envío con el mismo código del Job de Reintentos:

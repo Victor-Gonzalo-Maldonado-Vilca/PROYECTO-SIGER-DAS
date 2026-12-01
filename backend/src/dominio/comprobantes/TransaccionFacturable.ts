@@ -38,6 +38,16 @@ export interface TransaccionFacturable {
   tieneComprobante: boolean;
 }
 
+/** ILA-0019: «clientes con personería jurídica» con RUC registrado. */
+export function motivoNoEmitibleComoFactura(t: TransaccionFacturable): string | null {
+  if (t.tieneComprobante) return `la transacción ${t.referencia} ya tiene un comprobante`;
+  if (!t.listaParaComprobante) return `la transacción ${t.referencia} no está lista para comprobante`;
+  if (!t.cliente) return `la transacción ${t.referencia} no tiene cliente asociado`;
+  if (t.cliente.tipoDocumento !== 'RUC' || !t.cliente.numeroDocumento) return 'el cliente no tiene RUC registrado: corresponde boleta, no factura';
+  if (!(t.total > 0)) return `la transacción ${t.referencia} no tiene un monto válido`;
+  return null;
+}
+
 /**
  * Reglas para emitir BOLETA (ILA-0018: «clientes personas naturales»).
  * Devuelve el motivo si no se puede, o null.

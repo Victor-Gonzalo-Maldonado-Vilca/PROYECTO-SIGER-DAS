@@ -7,6 +7,7 @@ import { TipoTransaccion, type TransaccionFacturable } from '../../dominio/compr
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { EmitirBoleta } from './EmitirBoleta';
+import { EmitirFactura } from './EmitirFactura';
 import type { ProcesarPendientesSunat, ResultadoProcesamiento } from './ProcesarPendientesSunat';
 
 interface Guardado extends ComprobanteBloqueado {
@@ -153,5 +154,51 @@ describe('ILA-0018 Emitir boleta: textos literales', () => {
   it('rechaza a una persona jurídica', async () => {
     await expect(new EmitirBoleta(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(2), caja)).rejects.toBeInstanceOf(ErrorDominio);
     expect(bd.comprobantes).toHaveLength(0);
+  });
+});
+
+describe('ILA-0019 Emitir factura', () => {
+  it('emite con serie F001 y MSG-62 de factura', async () => {
+    const r = await new EmitirFactura(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(2), caja);
+    expect(r).toMatchObject({
+      codigo: 'MSG-62',
+      tipo: TipoComprobante.FACTURA,
+      numeroCompleto: 'F001-00000001',
+      mensaje: 'La factura ha sido emitida y registrada exitosamente en la SUNAT.',
+    });
+    expect(bd.pendientes[0]).toBe('20123456789-01-F001-1');
+  });
+
+  it('MSG-61 menciona la factura', async () => {
+    const r = await new EmitirFactura(uow, procesador(EstadoPendiente.POR_CONCILIAR, 'sin respuesta')).ejecutar(entrada(2), caja);
+    expect(r.mensaje).toContain('La factura no fue emitida.');
+  });
+
+  it.each([[1], [3]])('rechaza al cliente sin RUC (transacción %i)', async (id) => {
+    await expect(new EmitirFactura(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(id), caja)).rejects.toMatchObject({
+      codigo: 'VAL-FACTURA',
+    });
+    expect(bd.comprobantes).toHaveLength(0);
+  });
+
+  it('una segunda factura de la misma transacción es un conflicto', async () => {
+    const caso = new EmitirFactura(uow, procesador(EstadoPendiente.CONFIRMADO));
+    await caso.ejecutar(entrada(2), caja);
+    await expect(caso.ejecutar(entrada(2), caja)).rejects.toBeInstanceOf(ErrorConflicto);
+    expect(bd.contadores.F001).toBe(1);
+  });
+
+  it('sin datos fiscales no emite ni toma número', async () => {
+    bd.hayEmisor = false;
+    await expect(new EmitirFactura(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(2), caja)).rejects.toMatchObject({
+      codigo: 'SIN-EMISOR',
+    });
+    expect(bd.contadores.F001).toBe(0);
+  });
+
+  it('exige permiso de MOD-08', async () => {
+    await expect(new EmitirFactura(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(2), sinPermiso)).rejects.toBeInstanceOf(
+      ErrorAutorizacion,
+    );
   });
 });

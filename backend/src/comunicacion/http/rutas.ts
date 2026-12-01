@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { ConsultarComprobantes } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
+import type { EmitirFactura } from '../../aplicacion/comprobantes/EmitirFactura';
 import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
 import { MODOS_SUNAT, type ServicioTributarioSimulado } from '../../integraciones/sunat/ServicioTributarioSimulado';
@@ -105,6 +106,7 @@ export interface CasosDeUso {
   registrarConformidad: RegistrarConformidadServicio;
   consultarConformidades: ConsultarConformidades;
   emitirBoleta: EmitirBoleta;
+  emitirFactura: EmitirFactura;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
   registrarProveedor: RegistrarProveedor;
@@ -1112,6 +1114,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   );
   r.delete('/datos-fiscales', ...caja, async(async (req, res) => res.json(await casos.eliminarDatosFiscales.ejecutar(req.usuario))));
 
+  // ILA-0019: mismo flujo que la boleta con otra regla (201 si SUNAT la aceptó; 202 si quedó pendiente)
+  r.post(
+    '/comprobantes/facturas',
+    ...caja,
+    async(async (req, res) => {
+      const resultado = await casos.emitirFactura.ejecutar(req.body ?? {}, req.usuario);
+      res.status(resultado.emitido ? 201 : 202).json(resultado);
+    }),
+  );
 
   r.get(
     '/comprobantes',
