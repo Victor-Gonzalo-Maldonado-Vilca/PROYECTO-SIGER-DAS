@@ -73,7 +73,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0004 | ILA-0013 | ESP-0013 | Consultar las ventas de motos registradas | — | ◐ | M | Existe listado de ventas (`ListarVentasMoto`); falta contrastar filtros con la ficha. |
 | EDU-0004 | ILA-0014 | ESP-0014 | Actualizar la información de las ventas de motos | CU-VEN-08 (⚠️ inferido) | ✅ | — | README: CU-VEN-08 (correspondencia inferida). |
 | EDU-0004 | ILA-0015 | ESP-0015 | Eliminar registros de ventas de motos | — | ⬜ | M |  |
-| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ◐ | M | Comprobante «Listo para emisión» (D3) por `POST /ventas-moto/:id/comprobante`; falta el botón en «Venta de motos». Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
+| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ◐ | M | Comprobante «Listo para emisión» (D3) por `POST /ventas-moto/:id/comprobante`; falta el botón en «Venta de motos». Probado con la BD (`mod08.integracion.test.ts`). |
 | EDU-0004 | ILA-0017 | ESP-0017 | Asociar la venta de moto con el cliente correspondiente | CU-VEN-10 | ✅ | — |  |
 | EDU-0021 | ILA-0083 | ESP-0083 | Registro de Proformas | CU-VEN-01 | ✅ | — |  |
 | EDU-0021 | ILA-0084 | ESP-0084 | Consulta de Proformas Registradas | CU-VEN-02 | ✅ | — |  |
@@ -117,10 +117,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0005 | ILA-0018 | ESP-0018 | Emitir boleta de venta para clientes personas naturales | — | ✅ | — |  |
-| EDU-0005 | ILA-0019 | ESP-0019 | Emitir factura para clientes con personería jurídica | — | ◐ | L | Pestaña «Factura» (serie F001, regla de RUC). Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
-| EDU-0005 | ILA-0020 | ESP-0020 | Generar el comprobante al aceptar el presupuesto o realizar la compra | — | ◐ | L | Pestaña «Generar»: tipo por personería (DNI boleta, RUC factura) para ventas de moto, de repuestos y órdenes. Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
-| EDU-0005 | ILA-0021 | ESP-0021 | Eliminar un comprobante antes de su emisión definitiva | — | ◐ | L | Pestaña «Pendientes»; solo BORRADOR/LISTO sin número (MSG-69). El origen no cambia de estado hasta que SUNAT acepta, por eso no hay UPDATE de restauración. Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
-| EDU-0005 | ILA-0022 | ESP-0022 | Emitir comprobantes directamente a través de la plataforma de la SUNAT | — | ◐ | L | Pestaña «Envío SUNAT»: el número se toma al confirmar. Si SUNAT no responde el comprobante ya queda numerado y el job reintenta (la ilación dice que sigue «Listo»). SUNAT sigue simulada. Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
+| EDU-0005 | ILA-0019 | ESP-0019 | Emitir factura para clientes con personería jurídica | — | ✅ | L | Pestaña «Factura» (serie F001, regla de RUC). Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0005 | ILA-0020 | ESP-0020 | Generar el comprobante al aceptar el presupuesto o realizar la compra | — | ✅ | L | Pestaña «Generar»: tipo por personería (DNI boleta, RUC factura) para ventas de moto, de repuestos y órdenes. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0005 | ILA-0021 | ESP-0021 | Eliminar un comprobante antes de su emisión definitiva | — | ✅ | L | Pestaña «Pendientes»; solo BORRADOR/LISTO sin número (MSG-69). El origen no cambia de estado hasta que SUNAT acepta, por eso no hay UPDATE de restauración. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0005 | ILA-0022 | ESP-0022 | Emitir comprobantes directamente a través de la plataforma de la SUNAT | — | ✅ | L | Pestaña «Envío SUNAT»: el número se toma al confirmar. Si SUNAT no responde el comprobante ya queda numerado y el job reintenta (la ilación dice que sigue «Listo»). SUNAT sigue simulada. Probada con la BD (`mod08.integracion.test.ts`). |
 
 ## MOD-09 — Financiero y Reportes
 
@@ -152,10 +152,10 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
-| EDU-0018 | ILA-0071 | ESP-0071 | Registro de Datos Fiscales y Representación Legal | — | ◐ | M | Pantalla «Datos fiscales» (solo Gerente). Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
-| EDU-0018 | ILA-0072 | ESP-0072 | Visualización de Datos Fiscales y Representación Legal | — | ◐ | S | MSG-02 y paso al registro inicial. Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
-| EDU-0018 | ILA-0073 | ESP-0073 | Actualización de Datos Fiscales y Representación Legal | — | ◐ | M | Bloqueo optimista por `version`. Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
-| EDU-0018 | ILA-0074 | ESP-0074 | Eliminación de Datos Fiscales o Representación Legal | — | ◐ | M | Baja lógica (D5): los comprobantes ya emitidos conservan su emisor. Código y pruebas unitarias listos; falta aplicar los scripts `040` a `042` y correr las pruebas de integración con la BD. |
+| EDU-0018 | ILA-0071 | ESP-0071 | Registro de Datos Fiscales y Representación Legal | — | ✅ | M | Pantalla «Datos fiscales» (solo Gerente). Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0018 | ILA-0072 | ESP-0072 | Visualización de Datos Fiscales y Representación Legal | — | ✅ | S | MSG-02 y paso al registro inicial. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0018 | ILA-0073 | ESP-0073 | Actualización de Datos Fiscales y Representación Legal | — | ✅ | M | Bloqueo optimista por `version`. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0018 | ILA-0074 | ESP-0074 | Eliminación de Datos Fiscales o Representación Legal | — | ✅ | M | Baja lógica (D5): los comprobantes ya emitidos conservan su emisor. Probada con la BD (`mod08.integracion.test.ts`). |
 
 ## Observaciones para el reparto
 
