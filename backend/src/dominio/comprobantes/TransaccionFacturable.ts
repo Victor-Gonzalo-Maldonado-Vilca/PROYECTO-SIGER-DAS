@@ -6,7 +6,7 @@
 export enum TipoTransaccion {
   VENTA_MOTO = 'VENTA_MOTO',
   ORDEN_SERVICIO = 'ORDEN_SERVICIO',
-  VENTA_REPUESTO = 'VENTA_REPUESTO', // pendiente: aún no existe la venta de repuestos
+  VENTA_REPUESTO = 'VENTA_REPUESTO',
 }
 
 export interface ItemFacturable {

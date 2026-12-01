@@ -53,7 +53,8 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
     if (!Number.isInteger(id) || id <= 0) return null;
     if (tipo === TipoTransaccion.VENTA_MOTO) return this.ventaMoto(id);
     if (tipo === TipoTransaccion.ORDEN_SERVICIO) return this.ordenServicio(id);
-    return null; // VENTA_REPUESTO: aún no implementada
+    if (tipo === TipoTransaccion.VENTA_REPUESTO) return this.ventaRepuesto(id);
+    return null;
   }
 
   private async ventaMoto(id: number): Promise<TransaccionFacturable | null> {
@@ -86,6 +87,35 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
       ],
       total,
       listaParaComprobante: f.estado === 'CON_CLIENTE' && f.precio != null,
+      tieneComprobante: Boolean(f.tiene_comprobante),
+    };
+  }
+
+  private async ventaRepuesto(id: number): Promise<TransaccionFacturable | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT v.id, v.nro_venta, v.fecha, v.estado, v.total,
+              c.id AS cliente_id, c.tipo_documento, c.numero_documento, c.nombre_razon_social,
+              ${EXISTE_COMPROBANTE('VENTA_REPUESTO', 'v.id')} AS tiene_comprobante
+         FROM tab_venta_repuesto v
+         JOIN tab_cliente c ON c.id = v.cliente_id
+        WHERE v.id = $1
+          FOR UPDATE OF v`,
+      [id],
+    );
+    if (!f) return null;
+    const items: Fila[] = await this.em.query(
+      `SELECT descripcion, cantidad, subtotal FROM tab_detalle_venta_repuesto WHERE venta_id = $1 ORDER BY id`,
+      [id],
+    );
+    return {
+      tipo: TipoTransaccion.VENTA_REPUESTO,
+      id: num(f.id),
+      referencia: String(f.nro_venta),
+      fecha: f.fecha as Date,
+      cliente: cliente(f),
+      items: items.map((i) => ({ descripcion: String(i.descripcion), cantidad: num(i.cantidad), importe: num(i.subtotal) })),
+      total: num(f.total),
+      listaParaComprobante: f.estado === 'CONFIRMADA',
       tieneComprobante: Boolean(f.tiene_comprobante),
     };
   }
@@ -128,6 +158,12 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
     if (tipo === TipoTransaccion.VENTA_MOTO) {
       await this.em.query(
         `UPDATE tab_venta_moto SET estado = 'COMPROBANTE_EMITIDO', version = version + 1 WHERE id = $1`,
+        [id],
+      );
+    }
+    if (tipo === TipoTransaccion.VENTA_REPUESTO) {
+      await this.em.query(
+        `UPDATE tab_venta_repuesto SET estado = 'COMPROBANTE_EMITIDO', version = version + 1 WHERE id = $1`,
         [id],
       );
     }
@@ -340,6 +376,12 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
            WHERE v.estado = 'CON_CLIENTE' AND v.precio IS NOT NULL AND c.tipo_documento = 'DNI'
              AND NOT ${EXISTE_COMPROBANTE('VENTA_MOTO', 'v.id')}
           UNION ALL
+          SELECT 'VENTA_REPUESTO', vr.id, vr.nro_venta, c.nombre_razon_social, c.numero_documento, vr.total, vr.fecha
+            FROM tab_venta_repuesto vr
+            JOIN tab_cliente c ON c.id = vr.cliente_id
+           WHERE vr.estado = 'CONFIRMADA' AND c.tipo_documento = 'DNI'
+             AND NOT ${EXISTE_COMPROBANTE('VENTA_REPUESTO', 'vr.id')}
+          UNION ALL
           SELECT 'ORDEN_SERVICIO', os.id, os.nro_orden, c.nombre_razon_social, c.numero_documento, p.total, os.fecha_recepcion
             FROM tab_os os
             JOIN tab_cliente c ON c.id = os.cliente_id
@@ -379,12 +421,13 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
       `SELECT co.id, co.tipo_comprobante, co.serie, co.numero, co.fecha_emision, co.monto_total, co.estado,
               co.codigo_respuesta_sunat, c.nombre_razon_social AS cliente,
               p.estado AS estado_envio, p.intentos, p.ultimo_error,
-              COALESCE(v.nro_venta, os.nro_orden) AS referencia
+              COALESCE(v.nro_venta, os.nro_orden, vr.nro_venta) AS referencia
          FROM tab_comprobante_oficial co
          JOIN tab_cliente c ON c.id = co.cliente_id
     LEFT JOIN tab_comprobante_pendiente p ON p.comprobante_id = co.id
     LEFT JOIN tab_venta_moto v ON co.tipo_transaccion = 'VENTA_MOTO'     AND v.id  = co.transaccion_id
     LEFT JOIN tab_os os        ON co.tipo_transaccion = 'ORDEN_SERVICIO' AND os.id = co.transaccion_id
+    LEFT JOIN tab_venta_repuesto vr ON co.tipo_transaccion = 'VENTA_REPUESTO' AND vr.id = co.transaccion_id
      ORDER BY co.id DESC
         LIMIT 200`,
     );

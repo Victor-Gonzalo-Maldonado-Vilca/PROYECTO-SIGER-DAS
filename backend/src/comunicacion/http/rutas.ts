@@ -45,6 +45,7 @@ import type { RegistrarCliente } from '../../aplicacion/clientes/RegistrarClient
 import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarInventario';
 import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
 import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
+import type { RegistrarVentaRepuesto } from '../../aplicacion/inventario/RegistrarVentaRepuesto';
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
 import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
 import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
@@ -130,6 +131,7 @@ export interface CasosDeUso {
   gestionarCategorias: GestionarCategorias;
   registrarMovimientos: RegistrarMovimientos;
   consultarInventario: ConsultarInventario;
+  registrarVentaRepuesto: RegistrarVentaRepuesto;
   registrarEmpleado: RegistrarEmpleado;
   consultarEmpleados: ConsultarEmpleados;
   actualizarEmpleado: ActualizarEmpleado;
@@ -904,6 +906,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) => res.status(201).json(await casos.registrarMovimientos.salida(req.body ?? {}, req.usuario))),
   );
 
+  // Venta de repuestos (D4): salida a cliente con precio; MOD-08 la liquida con su comprobante
+  r.post(
+    '/inventario/ventas-repuesto',
+    ...almacen,
+    async(async (req, res) => res.status(201).json(await casos.registrarVentaRepuesto.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
   const taller = [conSesion, requiereModulo(Modulos.ORDENES_SERVICIO)];
 
   // ---------------- MOD-02 Órdenes de servicio (EDU-0001, INT-001) ----------------
@@ -1077,6 +1086,7 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       res.status(resultado.emitido ? 201 : 202).json(resultado);
     }),
   );
+
 
   r.get(
     '/comprobantes',

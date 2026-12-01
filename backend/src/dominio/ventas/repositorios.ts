@@ -1,3 +1,4 @@
+import type { NuevaVentaRepuesto } from './VentaRepuesto';
 import type { Moto, TipoVehiculo } from './Moto';
 import type { EstadoProforma, PartidaProforma } from './Proforma';
 import type { EstadoVenta, VentaMoto } from './VentaMoto';
@@ -176,4 +177,9 @@ export interface ConsultaProformas {
   detalle(id: number): Promise<DetalleProforma | null>;
   ordenesPresupuestables(): Promise<OrdenPresupuestable[]>;
   clientes(texto?: string): Promise<ClienteParaProforma[]>;
+}
+
+/** Venta de repuestos (D4): cabecera y detalle se guardan juntos. */
+export interface RepositorioVentasRepuesto {
+  registrar(venta: NuevaVentaRepuesto): Promise<VentaMotoRegistrada>;
 }
