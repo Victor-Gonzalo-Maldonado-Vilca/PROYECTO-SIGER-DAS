@@ -13,7 +13,7 @@ export interface DatosReporte {
   areaId: number | null;
 }
 
-/** Montos de un área; areaId null es la fila «Gastos generales». */
+/** Montos de un área; areaId null son las filas «Gastos generales» y «Planilla». */
 export interface DetalleReporte {
   areaId: number | null;
   area: string;

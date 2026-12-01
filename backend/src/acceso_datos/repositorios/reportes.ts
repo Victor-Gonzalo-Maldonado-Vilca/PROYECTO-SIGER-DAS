@@ -17,20 +17,24 @@ type Fila = Record<string, unknown>;
 export class RepositorioReportesTypeORM implements RepositorioReportes {
   constructor(private readonly em: EntityManager) {}
 
-  // Una sola sentencia: ingresos y egresos salen de la misma foto de los datos.
+  // Una sola sentencia: misma foto de los datos; los sueldos (S20) van solo con «Todas las áreas».
   async desglosar(desde: string, hasta: string, areaId: number | null): Promise<DetalleReporte[]> {
     const filas: Fila[] = await this.em.query(
       `WITH ing AS (SELECT area_id, SUM(monto) AS total FROM tab_ingreso WHERE fecha BETWEEN $1 AND $2 GROUP BY area_id),
             egr AS (SELECT area_id, SUM(monto) AS total FROM tab_gasto_operativo WHERE fecha BETWEEN $1 AND $2 GROUP BY area_id)
        SELECT area_id, area, ingresos, egresos
-         FROM (SELECT a.id AS area_id, a.nombre AS area, COALESCE(ing.total, 0) AS ingresos, COALESCE(egr.total, 0) AS egresos
+         FROM (SELECT 0 AS orden, a.id AS area_id, a.nombre AS area, COALESCE(ing.total, 0) AS ingresos, COALESCE(egr.total, 0) AS egresos
                  FROM tab_area_negocio a
                  LEFT JOIN ing ON ing.area_id = a.id
                  LEFT JOIN egr ON egr.area_id = a.id
                 WHERE $3::int IS NULL OR a.id = $3
                 UNION ALL
-               SELECT NULL, 'Gastos generales', 0, total FROM egr WHERE area_id IS NULL AND $3::int IS NULL) d
-     ORDER BY area_id NULLS LAST`,
+               SELECT 1, NULL, 'Gastos generales', 0, total FROM egr WHERE area_id IS NULL AND $3::int IS NULL
+                UNION ALL
+               SELECT 2, NULL, 'Planilla', 0, SUM(monto) FROM tab_pago_sueldo
+                WHERE fecha_pago BETWEEN $1 AND $2 AND $3::int IS NULL
+               HAVING SUM(monto) IS NOT NULL) d
+     ORDER BY orden, area_id`,
       [desde, hasta, areaId],
     );
     return filas.map((f) => ({
@@ -114,7 +118,7 @@ export class ConsultaReportesTypeORM implements ConsultaReportes {
     if (!f) return null;
     const filas: Fila[] = await this.ds.query(
       `SELECT area_id, area, ingresos, egresos, utilidad
-         FROM tab_reporte_detalle WHERE reporte_id = $1 ORDER BY area_id NULLS LAST`,
+         FROM tab_reporte_detalle WHERE reporte_id = $1 ORDER BY area_id NULLS LAST, id`,
       [reporteId],
     );
     return {

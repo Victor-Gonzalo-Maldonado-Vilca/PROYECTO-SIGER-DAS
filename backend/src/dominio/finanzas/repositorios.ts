@@ -106,7 +106,8 @@ export interface ConsultaIngresos {
 
 /** Totales del período; null cuando no hay registros (ILA-0043). */
 export interface ConsultaUtilidad {
-  totales(desde: string, hasta: string): Promise<{ ingresos: number | null; gastos: number | null }>;
+  /** gastos son los operativos; sueldos, los pagos de planilla del período. */
+  totales(desde: string, hasta: string): Promise<{ ingresos: number | null; gastos: number | null; sueldos: number | null }>;
 }
 
 /** Fila de TBL-43 (ILA-0065). */

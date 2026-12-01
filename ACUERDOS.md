@@ -52,6 +52,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 | Ya están en `main` los scripts `061` a `065` (MOD-09) | Todos | Aplicarlos en la base local: [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main). |
 | El kardex ahora se ordena por el orden real de los movimientos (PR #9, MOD-03) | Integrante 3 | Tenerlo en cuenta: no ordenar movimientos por `fecha`, que es la hora de inicio de la transacción. |
 | ILA-0065 entregada: la venta de moto (MOD-04) tiene selector de tipo de vehículo, «Moto» por defecto (script `066`) | Todos; Integrante 3 por la pantalla de ventas | Aplicar `066` antes de probar; las motos existentes quedan como «Moto». |
+| La utilidad y el reporte financiero ya suman los pagos de `tab_pago_sueldo`; hay datos demo opcionales (script `068`) | Integrante 2 | Si cambia `tab_pago_sueldo` (`monto`, `fecha_pago`), avisar: MOD-09 depende de esas columnas. |
 | Pendiente (ILA-0064, productos más vendidos): falta una tabla de ventas de productos | Integrante 3 | Integrarla a `main` cuando esté. |
 
 ## Para no chocar

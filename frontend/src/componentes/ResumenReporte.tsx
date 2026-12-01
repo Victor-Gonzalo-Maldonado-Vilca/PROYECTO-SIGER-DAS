@@ -26,7 +26,7 @@ export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'de
           </thead>
           <tbody>
             {reporte.detalle.map((f) => (
-              <tr key={f.areaId ?? 'generales'}>
+              <tr key={f.areaId ?? f.area}>
                 <td>{f.area}</td>
                 <td>{soles(f.ingresos)}</td>
                 <td>{soles(f.egresos)}</td>

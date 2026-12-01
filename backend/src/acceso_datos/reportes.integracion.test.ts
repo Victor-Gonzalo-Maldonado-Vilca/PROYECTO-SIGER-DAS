@@ -9,6 +9,7 @@ import { RegistrarIngreso } from '../aplicacion/finanzas/RegistrarIngreso';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
 import { ConsultaReportesTypeORM } from './repositorios/reportes';
+import { ConsultaUtilidadTypeORM } from './repositorios/utilidad';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 // MOD-09 contra PostgreSQL real; solo se borran las filas cuyos ids crea esta corrida.
@@ -18,6 +19,7 @@ let uow: UnidadDeTrabajoTypeORM;
 const gastos: number[] = [];
 const ingresos: number[] = [];
 const reportes: number[] = [];
+const empleados: number[] = [];
 
 beforeAll(async () => {
   ds = crearFuenteDatos();
@@ -43,6 +45,8 @@ afterAll(async () => {
   await ds.query(`DELETE FROM tab_reporte_financiero WHERE id = ANY($1)`, [reportes]);
   await ds.query(`DELETE FROM tab_gasto_operativo WHERE id = ANY($1)`, [gastos]);
   await ds.query(`DELETE FROM tab_ingreso WHERE id = ANY($1)`, [ingresos]);
+  await ds.query(`DELETE FROM tab_pago_sueldo WHERE empleado_id = ANY($1)`, [empleados]);
+  await ds.query(`DELETE FROM tab_empleado WHERE id = ANY($1)`, [empleados]);
   await ds.destroy();
 });
 
@@ -96,5 +100,42 @@ describe('MOD-09 Reporte financiero (integración)', () => {
 
     await new EliminarReporte(uow).ejecutar(todas.reporteId, { motivo: 'Prueba' }, gerente);
     await expect(consultar.detalle(gerente, todas.reporteId)).rejects.toMatchObject({ codigo: 'MSG-142' });
+  });
+
+  it('S20: los sueldos pagados van en la fila «Planilla» y en la utilidad', async () => {
+    const fecha = '2001-06-15';
+    const [e] = await ds.query(
+      `INSERT INTO tab_empleado (nombre_completo, dni, direccion, telefono, cargo, rol)
+       VALUES ('Prueba Planilla', $1, 'Calle 1', '999999999', 'Mecánico', 'MECANICO') RETURNING id`,
+      [String(Date.now()).slice(-8)],
+    );
+    empleados.push(e.id);
+    await ds.query(
+      `INSERT INTO tab_pago_sueldo (empleado_id, monto, fecha_pago, usuario_id) VALUES ($1, 1200.50, $2, $3)`,
+      [e.id, fecha, gerente.id],
+    );
+    const [categoria] = await ds.query(`SELECT id FROM tab_categoria_gasto ORDER BY id LIMIT 1`);
+    const gasto = { concepto: 'Prueba de planilla', fecha, categoriaId: categoria.id, monto: '20' };
+    gastos.push((await new RegistrarGasto(uow).ejecutar(gasto, gerente)).gastoId);
+
+    const generar = new GenerarReporteFinanciero(uow);
+    const rango = { tipoPeriodo: 'MENSUAL', desde: fecha, hasta: fecha };
+    const todas = await generar.ejecutar(rango, gerente);
+    reportes.push(todas.reporteId);
+    expect(todas.detalle.slice(-2).map((d) => d.area)).toEqual(['Gastos generales', 'Planilla']);
+    expect(todas.detalle.at(-1)).toEqual({ areaId: null, area: 'Planilla', ingresos: 0, egresos: 1200.5, utilidad: -1200.5 });
+    const consultar = new ConsultarReportes(new ConsultaReportesTypeORM(ds));
+    expect((await consultar.detalle(gerente, todas.reporteId)).detalle).toEqual(todas.detalle);
+
+    const [area] = await ds.query(`SELECT id FROM tab_area_negocio WHERE habilitada ORDER BY id LIMIT 1`);
+    const unArea = await generar.ejecutar({ ...rango, areaId: area.id }, gerente);
+    reportes.push(unArea.reporteId);
+    expect(unArea.detalle.map((d) => d.area)).not.toContain('Planilla');
+
+    expect(await new ConsultaUtilidadTypeORM(ds).totales(fecha, fecha)).toEqual({
+      ingresos: null,
+      gastos: 20,
+      sueldos: 1200.5,
+    });
   });
 });

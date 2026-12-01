@@ -86,6 +86,7 @@ docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-ent
 | `064_reportes_financieros.sql` | Integrante 1 | MOD-09 Área opcional del gasto y reportes financieros |
 | `065_reporte_exportacion.sql` | Integrante 1 | MOD-09 Fecha de impresión del reporte |
 | `066_tipo_vehiculo.sql` | Integrante 1 | MOD-04/MOD-09 Tipo de vehículo (Moto o Motocarguero); sin él no se registran ni listan ventas de motos |
+| `068_datos_demo_personal.sql` | Integrante 1 | Datos demo: 2 mecánicos con sueldo vigente y su pago de noviembre de 2026 (opcional, solo para probar) |
 
 Quien agrega un script a `db/init/` suma su fila en esta tabla en el mismo Pull Request. Una base creada desde cero ya los incluye.
 

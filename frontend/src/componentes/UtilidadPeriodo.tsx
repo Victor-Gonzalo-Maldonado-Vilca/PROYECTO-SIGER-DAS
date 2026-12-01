@@ -8,6 +8,8 @@ interface Utilidad {
   mensaje: string;
   ingresos: number;
   gastos: number;
+  gastosOperativos: number;
+  sueldos: number;
   utilidad: number;
 }
 
@@ -51,7 +53,12 @@ export function UtilidadPeriodo() {
             <dt>Total de ingresos</dt>
             <dd>S/ {r.ingresos.toFixed(2)}</dd>
             <dt>Total de gastos</dt>
-            <dd>S/ {r.gastos.toFixed(2)}</dd>
+            <dd>
+              S/ {r.gastos.toFixed(2)}{' '}
+              <span className="sutil">
+                (operativos S/ {r.gastosOperativos.toFixed(2)} + sueldos S/ {r.sueldos.toFixed(2)})
+              </span>
+            </dd>
             <dt>Utilidad del período</dt>
             <dd>
               {r.utilidad < 0 ? (
