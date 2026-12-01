@@ -3,6 +3,7 @@ import type { ConsultarComprobantes } from '../../aplicacion/comprobantes/Consul
 import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
 import type { EmitirFactura } from '../../aplicacion/comprobantes/EmitirFactura';
 import type { GenerarComprobante } from '../../aplicacion/comprobantes/GenerarComprobante';
+import type { EnviarComprobanteSunat } from '../../aplicacion/comprobantes/EnviarComprobanteSunat';
 import type { GenerarComprobanteVentaMoto } from '../../aplicacion/ventas/GenerarComprobanteVentaMoto';
 import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
@@ -110,6 +111,7 @@ export interface CasosDeUso {
   emitirBoleta: EmitirBoleta;
   emitirFactura: EmitirFactura;
   generarComprobante: GenerarComprobante;
+  enviarComprobanteSunat: EnviarComprobanteSunat;
   generarComprobanteVentaMoto: GenerarComprobanteVentaMoto;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
@@ -1163,6 +1165,28 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     }),
   );
 
+  // ILA-0021 y ILA-0022: comprobantes aún sin numeración oficial (TBL-22 y TBL-23)
+  r.get(
+    '/comprobantes/sin-numerar',
+    ...caja,
+    async(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+      res.json(await casos.consultarComprobantes.sinNumerar(req.usuario, req.query.solo === 'listos', q));
+    }),
+  );
+  r.get(
+    '/comprobantes/:id/vista-envio',
+    ...caja,
+    async(async (req, res) => res.json(await casos.consultarComprobantes.vistaEnvio(req.usuario, Number(req.params.id)))),
+  );
+  r.post(
+    '/comprobantes/:id/enviar',
+    ...caja,
+    async(async (req, res) => {
+      const resultado = await casos.enviarComprobanteSunat.ejecutar(Number(req.params.id), req.usuario);
+      res.status(resultado.emitido ? 201 : 202).json(resultado);
+    }),
+  );
 
   r.get(
     '/comprobantes',

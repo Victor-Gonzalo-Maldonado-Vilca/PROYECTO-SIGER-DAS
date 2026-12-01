@@ -38,7 +38,24 @@ export interface NuevoComprobante {
   usuarioId: number;
 }
 
+/** Comprobante leído con FOR UPDATE para enviarlo o eliminarlo (ILA-0021, ILA-0022). */
+export interface ComprobanteBloqueado {
+  id: number;
+  tipo: TipoComprobante;
+  estado: EstadoComprobante;
+  serie: string | null;
+  numero: number | null;
+  clienteId: number;
+  cliente: string;
+  total: number;
+  tipoTransaccion: TipoTransaccion;
+  transaccionId: number;
+}
+
 export interface RepositorioComprobantes {
+  bloquearPorId(id: number): Promise<ComprobanteBloqueado | null>;
+  /** LISTO -> GENERADO: fija serie, número y el emisor activo (solo si sigue LISTO). */
+  asignarNumero(id: number, serie: string, numero: number, emisorId: number): Promise<boolean>;
   emisor(): Promise<DatosEmisor>;
   /** Toma el siguiente número de la serie sin huecos (UPDATE ... RETURNING). */
   siguienteNumero(tipo: TipoComprobante, serie: string): Promise<number>;
@@ -114,6 +131,17 @@ export interface FilaComprobante {
   codigoRespuesta: string | null;
 }
 
+export interface FilaComprobanteSinNumerar {
+  id: number;
+  numeroInterno: string;
+  tipo: TipoComprobante;
+  cliente: string;
+  total: number;
+  fecha: Date;
+  estado: EstadoComprobante;
+  referenciaTransaccion: string;
+}
+
 export interface DocumentoComprobante {
   id: number;
   tipo: TipoComprobante;
@@ -137,6 +165,8 @@ export interface ConsultaComprobantes {
     texto?: string;
     solo?: TipoTransaccion;
   }): Promise<FilaTransaccionPendiente[]>;
+  /** TBL-22 y TBL-23: comprobantes aún sin numeración oficial. */
+  listarSinNumerar(estados: EstadoComprobante[], texto?: string): Promise<FilaComprobanteSinNumerar[]>;
   /** Próximo número de la serie (solo referencial para la vista previa). */
   proximoNumero(tipo: TipoComprobante, serie: string): Promise<number>;
   listar(): Promise<FilaComprobante[]>;

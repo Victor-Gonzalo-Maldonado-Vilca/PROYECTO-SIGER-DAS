@@ -1,5 +1,5 @@
 import { ErrorDominio } from '../../dominio/compartido/errores';
-import { calcularTotales, formatearNumero, serieDe } from '../../dominio/comprobantes/Comprobante';
+import { calcularTotales, EstadoComprobante, formatearNumero, serieDe } from '../../dominio/comprobantes/Comprobante';
 import type { ConsultaComprobantes } from '../../dominio/comprobantes/repositorios';
 import { TipoTransaccion } from '../../dominio/comprobantes/TransaccionFacturable';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
@@ -74,6 +74,23 @@ export class ConsultarComprobantes {
       items: t.items,
       ...calcularTotales(t.total),
     };
+  }
+
+  /** TBL-22 (BORRADOR y LISTO, ILA-0021) y TBL-23 (solo LISTO, ILA-0022). */
+  sinNumerar(usuario: UsuarioAutenticado | undefined, soloListos: boolean, texto?: string) {
+    autorizar(usuario, Modulos.COMPROBANTES);
+    const estados = soloListos ? [EstadoComprobante.LISTO] : [EstadoComprobante.BORRADOR, EstadoComprobante.LISTO];
+    return this.consulta.listarSinNumerar(estados, texto?.trim() || undefined);
+  }
+
+  /** Paso 7 de ILA-0022: LBL-13 tipo, LBL-10 cliente, LBL-15 N.° interno y LBL-12 total con IGV. */
+  async vistaEnvio(usuario: UsuarioAutenticado | undefined, id: number) {
+    autorizar(usuario, Modulos.COMPROBANTES);
+    const doc = await this.consulta.documento(id);
+    if (!doc || doc.estado !== EstadoComprobante.LISTO) {
+      throw new ErrorDominio('NO-ENCONTRADO', 'El comprobante no existe o ya no está listo para emisión.');
+    }
+    return doc;
   }
 
   listar(usuario: UsuarioAutenticado | undefined) {

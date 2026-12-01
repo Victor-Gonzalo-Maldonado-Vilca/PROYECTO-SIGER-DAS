@@ -2,14 +2,17 @@ import type { DataSource, EntityManager } from 'typeorm';
 import {
   EstadoComprobante,
   EstadoPendiente,
+  numeroInterno,
   numeroVisible,
   type TipoComprobante,
 } from '../../dominio/comprobantes/Comprobante';
 import type {
+  ComprobanteBloqueado,
   ConsultaComprobantes,
   DatosEmisor,
   DocumentoComprobante,
   FilaComprobante,
+  FilaComprobanteSinNumerar,
   FilaTransaccionPendiente,
   NuevoComprobante,
   PendienteTomado,
@@ -229,6 +232,42 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
     }
   }
 
+  async bloquearPorId(id: number): Promise<ComprobanteBloqueado | null> {
+    if (!Number.isInteger(id) || id <= 0) return null;
+    const [f]: Fila[] = await this.em.query(
+      `SELECT co.id, co.tipo_comprobante, co.estado, co.serie, co.numero, co.cliente_id, co.monto_total,
+              co.tipo_transaccion, co.transaccion_id, c.nombre_razon_social
+         FROM tab_comprobante_oficial co
+         JOIN tab_cliente c ON c.id = co.cliente_id
+        WHERE co.id = $1
+          FOR UPDATE OF co`,
+      [id],
+    );
+    if (!f) return null;
+    return {
+      id: num(f.id),
+      tipo: f.tipo_comprobante as TipoComprobante,
+      estado: f.estado as EstadoComprobante,
+      serie: (f.serie as string | null) ?? null,
+      numero: f.numero == null ? null : num(f.numero),
+      clienteId: num(f.cliente_id),
+      cliente: String(f.nombre_razon_social),
+      total: num(f.monto_total),
+      tipoTransaccion: f.tipo_transaccion as TipoTransaccion,
+      transaccionId: num(f.transaccion_id),
+    };
+  }
+
+  async asignarNumero(id: number, serie: string, numero: number, emisorId: number): Promise<boolean> {
+    const [, cantidad]: [unknown, number] = await this.em.query(
+      `UPDATE tab_comprobante_oficial
+          SET serie = $2, numero = $3, emisor_id = $4, estado = '${EstadoComprobante.GENERADO}', fecha_emision = NOW()
+        WHERE id = $1 AND estado = '${EstadoComprobante.LISTO}'`,
+      [id, serie, numero, emisorId],
+    );
+    return cantidad === 1;
+  }
+
   async registrarRespuesta(id: number, estado: EstadoComprobante, codigo: string, descripcion: string): Promise<void> {
     // { estado EMITIDO inmutable }: solo se actualiza un comprobante GENERADO.
     await this.em.query(
@@ -408,6 +447,36 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
       documento: String(f.documento),
       total: num(f.total),
       fecha: f.fecha as Date,
+    }));
+  }
+
+  async listarSinNumerar(estados: EstadoComprobante[], texto?: string): Promise<FilaComprobanteSinNumerar[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT co.id, co.tipo_comprobante, co.monto_total, co.fecha_emision, co.estado,
+              c.nombre_razon_social AS cliente,
+              COALESCE(v.nro_venta, os.nro_orden, vr.nro_venta) AS referencia
+         FROM tab_comprobante_oficial co
+         JOIN tab_cliente c ON c.id = co.cliente_id
+    LEFT JOIN tab_venta_moto v ON co.tipo_transaccion = 'VENTA_MOTO'     AND v.id  = co.transaccion_id
+    LEFT JOIN tab_os os        ON co.tipo_transaccion = 'ORDEN_SERVICIO' AND os.id = co.transaccion_id
+    LEFT JOIN tab_venta_repuesto vr ON co.tipo_transaccion = 'VENTA_REPUESTO' AND vr.id = co.transaccion_id
+        WHERE co.estado = ANY($1::text[]) AND co.serie IS NULL
+          AND ($2::text IS NULL
+               OR c.nombre_razon_social ILIKE '%' || $2 || '%'
+               OR c.numero_documento ILIKE '%' || $2 || '%'
+               OR ('COMP-' || LPAD(co.id::text, 8, '0')) ILIKE '%' || $2 || '%')
+     ORDER BY co.id`,
+      [estados, texto ?? null],
+    );
+    return filas.map((f) => ({
+      id: num(f.id),
+      numeroInterno: numeroInterno(num(f.id)),
+      tipo: f.tipo_comprobante as TipoComprobante,
+      cliente: String(f.cliente),
+      total: num(f.monto_total),
+      fecha: f.fecha_emision as Date,
+      estado: f.estado as EstadoComprobante,
+      referenciaTransaccion: String(f.referencia ?? '—'),
     }));
   }
 

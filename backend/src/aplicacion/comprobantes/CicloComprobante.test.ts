@@ -9,6 +9,7 @@ import { GenerarComprobanteVentaMoto } from '../ventas/GenerarComprobanteVentaMo
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { EmitirBoleta } from './EmitirBoleta';
 import { EmitirFactura } from './EmitirFactura';
+import { EnviarComprobanteSunat } from './EnviarComprobanteSunat';
 import { GenerarComprobante } from './GenerarComprobante';
 import type { ProcesarPendientesSunat, ResultadoProcesamiento } from './ProcesarPendientesSunat';
 
@@ -242,5 +243,49 @@ describe('ILA-0016 Comprobante de venta de moto (D3)', () => {
     const caso = new GenerarComprobanteVentaMoto(uow);
     await caso.ejecutar({ ventaId: 1 }, caja);
     await expect(caso.ejecutar({ ventaId: 1 }, caja)).rejects.toBeInstanceOf(ErrorConflicto);
+  });
+});
+
+describe('ILA-0022 Enviar comprobante a SUNAT', () => {
+  beforeEach(async () => {
+    await new GenerarComprobanteVentaMoto(uow).ejecutar({ ventaId: 1 }, caja);
+  });
+
+  it('toma el número al confirmar y responde MSG-73 con la serie asignada', async () => {
+    const r = await new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(1, caja);
+    expect(r).toMatchObject({
+      codigo: 'MSG-73',
+      emitido: true,
+      numeroCompleto: 'B001-00000001',
+      mensaje: 'El comprobante ha sido registrado exitosamente ante la SUNAT. Número de serie oficial asignado: B001-00000001.',
+    });
+    expect(bd.comprobantes[0]).toMatchObject({ estado: 'GENERADO', serie: 'B001', numero: 1 });
+    expect(bd.pendientes).toEqual(['20123456789-03-B001-1']);
+  });
+
+  it('MSG-61 de la ilación si SUNAT no responde', async () => {
+    const r = await new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.PENDIENTE, 'sin conexión')).ejecutar(1, caja);
+    expect(r.codigo).toBe('MSG-61');
+    expect(r.mensaje).toContain('Puede reintentar el envío mediante BTN-22 (Reintentar) o volver al listado.');
+  });
+
+  it('no reenvía uno que ya no está LISTO y no consume otro número', async () => {
+    const caso = new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.CONFIRMADO));
+    await caso.ejecutar(1, caja);
+    await expect(caso.ejecutar(1, caja)).rejects.toMatchObject({ codigo: 'COMPROBANTE-NO-LISTO' });
+    expect(bd.contadores.B001).toBe(1);
+  });
+
+  it('sin emisor activo no toma número', async () => {
+    bd.hayEmisor = false;
+    await expect(new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(1, caja)).rejects.toMatchObject({
+      codigo: 'SIN-EMISOR',
+    });
+    expect(bd.contadores.B001).toBe(0);
+    expect(bd.comprobantes[0].estado).toBe('LISTO');
+  });
+
+  it('comprobante inexistente', async () => {
+    await expect(new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(99, caja)).rejects.toBeInstanceOf(ErrorDominio);
   });
 });

@@ -20,7 +20,7 @@ import { autorizar } from '../seguridad/autorizar';
 import type { ProcesarPendientesSunat } from './ProcesarPendientesSunat';
 
 export interface ResultadoEmision {
-  codigo: 'MSG-62' | 'MSG-61' | 'RECHAZO-SUNAT';
+  codigo: 'MSG-62' | 'MSG-73' | 'MSG-61' | 'RECHAZO-SUNAT';
   mensaje: string;
   emitido: boolean;
   tipo: TipoComprobante;
@@ -181,11 +181,11 @@ export class EmisionInmediata {
 export function interpretarEnvio(
   resultado: Awaited<ReturnType<ProcesarPendientesSunat['procesarSiguiente']>>,
   generado: { tipo: TipoComprobante; comprobanteId: number; numeroCompleto: string },
-  perfil: Pick<PerfilEmision, 'sustantivo' | 'exito' | 'falloComunicacion'>,
+  perfil: Pick<PerfilEmision, 'sustantivo' | 'exito' | 'falloComunicacion'> & { codigoExito?: 'MSG-62' | 'MSG-73' },
 ): ResultadoEmision {
   const estadoEnvio = resultado?.estado ?? EstadoPendiente.EN_PROCESO;
   if (estadoEnvio === EstadoPendiente.CONFIRMADO) {
-    return { codigo: 'MSG-62', mensaje: perfil.exito, emitido: true, estadoEnvio, ...generado };
+    return { codigo: perfil.codigoExito ?? 'MSG-62', mensaje: perfil.exito, emitido: true, estadoEnvio, ...generado };
   }
   if (estadoEnvio === EstadoPendiente.RECHAZADO) {
     return {

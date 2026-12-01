@@ -50,6 +50,7 @@ import { ConsultarComprobantes } from './aplicacion/comprobantes/ConsultarCompro
 import { EmitirBoleta } from './aplicacion/comprobantes/EmitirBoleta';
 import { EmitirFactura } from './aplicacion/comprobantes/EmitirFactura';
 import { GenerarComprobante } from './aplicacion/comprobantes/GenerarComprobante';
+import { EnviarComprobanteSunat } from './aplicacion/comprobantes/EnviarComprobanteSunat';
 import { GenerarComprobanteVentaMoto } from './aplicacion/ventas/GenerarComprobanteVentaMoto';
 import { ProcesarPendientesSunat } from './aplicacion/comprobantes/ProcesarPendientesSunat';
 import { ReintentarEnvio } from './aplicacion/comprobantes/ReintentarEnvio';
@@ -154,6 +155,7 @@ async function iniciar() {
       emitirBoleta: new EmitirBoleta(uow, procesadorSunat),
       emitirFactura: new EmitirFactura(uow, procesadorSunat),
       generarComprobante: new GenerarComprobante(uow, procesadorSunat),
+      enviarComprobanteSunat: new EnviarComprobanteSunat(uow, procesadorSunat),
       generarComprobanteVentaMoto: new GenerarComprobanteVentaMoto(uow),
       consultarComprobantes: new ConsultarComprobantes(new ConsultaComprobantesTypeORM(ds), uow),
       reintentarEnvio: new ReintentarEnvio(procesadorSunat),
