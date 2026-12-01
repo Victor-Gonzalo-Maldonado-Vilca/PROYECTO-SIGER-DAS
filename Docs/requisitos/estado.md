@@ -174,6 +174,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 > - ILA-0057: todavía no hay reportes cerrados o conciliados, así que cualquier ingreso se puede eliminar.
 > - ILA-0060: como la ilación pide egresos por área y ILA-0039 no la registra, el gasto tiene un **área opcional** (script `064`); los gastos sin área salen en la fila «Gastos generales», solo con «Todas las áreas». TBL-38 espera a los mecánicos. El tipo de período o el área desconocidos responden `VAL-REPORTE`. GRF-01 se dibuja con barras nativas del navegador.
 > - ILA-0061/0062: BTN-71 usa la impresión del navegador; el PDF del servidor (BTN-70) requiere acordar una dependencia. La fecha de impresión se registra al presionar el botón (script `065`), aunque después se cancele el diálogo.
+> - ILA-0061: en el historial, un inicio posterior al fin responde MSG-140 (la ilación no define mensaje para el buscador); con una sola fecha se filtra igual.
 > - ILA-0063: el texto de LBL-39 sale de la ESP. Motivo vacío o de más de 200 caracteres responde MSG-146.
 > - ILA-0065: el filtro por tipo de vehículo queda pendiente de acordar con MOD-04. El ranking agrupa por marca y modelo (TBL-43 muestra el puesto en lugar de un código de modelo, que no existe) y cuenta toda venta registrada, con la fecha de Lima.
 > - ILA-0043: la utilidad es global (ingresos menos gastos operativos), sin separar por área; está en la pantalla «Gastos operativos». Una fecha vacía también responde MSG-113.

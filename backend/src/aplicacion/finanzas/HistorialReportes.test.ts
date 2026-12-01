@@ -84,6 +84,18 @@ describe('ILA-0061 Consultar e imprimir reportes', () => {
     expect(filtros.at(-1)).toEqual({ texto: 'rep-0001', desde: '2026-11-01', hasta: undefined });
   });
 
+  it('rechaza un rango invertido sin consultar (MSG-140)', async () => {
+    const antes = filtros.length;
+    await expect(
+      new ConsultarReportes(consulta).listar(gerente, { desde: '2026-11-30', hasta: '2026-11-01' }),
+    ).rejects.toMatchObject({
+      codigo: 'MSG-140',
+      message:
+        'El rango de fechas seleccionado no es válido. Verifique que la fecha de inicio sea anterior o igual a la fecha de fin.',
+    });
+    expect(filtros).toHaveLength(antes);
+  });
+
   it('un reporte inexistente no está disponible', async () => {
     await expect(new ConsultarReportes(consulta).detalle(gerente, 9)).rejects.toMatchObject(noDisponible);
   });

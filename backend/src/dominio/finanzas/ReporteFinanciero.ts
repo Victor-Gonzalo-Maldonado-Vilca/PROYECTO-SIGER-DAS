@@ -42,16 +42,19 @@ export const errorAreaReporte = () => errorReporte('El área seleccionada no exi
 
 const texto = (v: unknown) => (v == null ? '' : String(v).trim());
 
+export const errorRangoReporte = () =>
+  new ErrorDominio(
+    'MSG-140',
+    'El rango de fechas seleccionado no es válido. Verifique que la fecha de inicio sea anterior o igual a la fecha de fin.',
+    'desde',
+  );
+
 /** ILA-0060 paso 7: rango completo y ordenado. */
 export function validarReporte(entrada: Record<string, unknown>): DatosReporte {
   const desde = texto(entrada.desde);
   const hasta = texto(entrada.hasta);
   if (!esFechaValida(desde) || !esFechaValida(hasta) || desde > hasta) {
-    throw new ErrorDominio(
-      'MSG-140',
-      'El rango de fechas seleccionado no es válido. Verifique que la fecha de inicio sea anterior o igual a la fecha de fin.',
-      'desde',
-    );
+    throw errorRangoReporte();
   }
   const tipoPeriodo = texto(entrada.tipoPeriodo);
   if (tipoPeriodo !== 'SEMANAL' && tipoPeriodo !== 'MENSUAL') {
