@@ -23,6 +23,12 @@ export class ConsultarIngresos {
     return this.consulta.areas();
   }
 
+  /** SEL-21. */
+  async mecanicos(usuarioSesion: UsuarioAutenticado | undefined) {
+    autorizar(usuarioSesion, Modulos.FINANCIERO);
+    return this.consulta.mecanicos();
+  }
+
   /** TBL-29 y LBL-23; sin área se consultan todas. */
   async totales(
     usuarioSesion: UsuarioAutenticado | undefined,

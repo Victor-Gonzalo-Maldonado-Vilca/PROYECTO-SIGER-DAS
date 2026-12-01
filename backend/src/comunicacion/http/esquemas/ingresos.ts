@@ -5,6 +5,7 @@ import { ErrorDominio } from '../../../dominio/compartido/errores';
 const numero = z.union([z.string(), z.number()]).nullish();
 const cuerpo = z.object({
   areaId: numero,
+  empleadoId: numero,
   monto: numero,
   concepto: z.string().nullish(),
   fecha: z.string().nullish(),

@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { TotalesIngresos } from '../componentes/TotalesIngresos';
-import type { AreaNegocio, Ingreso } from '../tipos';
+import type { AreaNegocio, Ingreso, Mecanico } from '../tipos';
 
 // MOD-09 Ingresos (ILA-0056, ILA-0057, ILA-0059): INT-056, INT-057 e INT-059 en una pantalla.
 
 const hoy = () => new Intl.DateTimeFormat('en-CA').format(new Date());
-const vacio = () => ({ areaId: '', monto: '', concepto: '', fecha: hoy() });
+const vacio = () => ({ areaId: '', empleadoId: '', monto: '', concepto: '', fecha: hoy() });
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
 export default function Ingresos() {
@@ -22,6 +22,12 @@ export default function Ingresos() {
   const areas = useQuery({
     queryKey: ['ingresos', 'areas'],
     queryFn: async () => (await api.get<AreaNegocio[]>('/ingresos/areas')).data,
+  });
+  const esTaller = (areas.data ?? []).some((a) => String(a.id) === form.areaId && a.nombre === 'Servicio de Taller');
+  const mecanicos = useQuery({
+    queryKey: ['ingresos', 'mecanicos'],
+    queryFn: async () => (await api.get<Mecanico[]>('/ingresos/mecanicos')).data,
+    enabled: esTaller,
   });
   const lista = useQuery({
     queryKey: ['ingresos', 'lista', filtro],
@@ -53,7 +59,7 @@ export default function Ingresos() {
   };
 
   const errorRegistro = registrar.error ? leerErrorApi(registrar.error) : null;
-  const errorLectura = lista.error ?? areas.error;
+  const errorLectura = lista.error ?? areas.error ?? mecanicos.error;
   const ingresos = lista.data ?? [];
   const clase = (campo: string) => (errorRegistro?.campo === campo ? 'invalido' : '');
   const control = (campo: keyof typeof form) => ({
@@ -93,6 +99,17 @@ export default function Ingresos() {
               ))}
             </select>
           </label>
+          <label className={clase('empleadoId')}>
+            Mecánico responsable
+            <select {...control('empleadoId')} disabled={!esTaller}>
+              <option value="">{esTaller ? 'Seleccione un mecánico…' : 'Solo para Servicio de Taller'}</option>
+              {(mecanicos.data ?? []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className={clase('monto')}>
             Monto (S/)
             <input inputMode="decimal" {...control('monto')} />
@@ -106,6 +123,9 @@ export default function Ingresos() {
             <input type="date" max={hoy()} {...control('fecha')} />
           </label>
         </div>
+        {esTaller && mecanicos.data?.length === 0 && (
+          <p className="mensaje error">No existen mecánicos activos disponibles para asociar al ingreso.</p>
+        )}
         {errorRegistro && <p className="mensaje error">{errorRegistro.mensaje}</p>}
         <div className="acciones">
           <button

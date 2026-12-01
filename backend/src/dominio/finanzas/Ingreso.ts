@@ -9,6 +9,8 @@ export interface DatosIngreso {
   concepto: string;
   fecha: string;
   usuarioId: number;
+  /** SEL-21: solo en «Servicio de Taller». */
+  empleadoId: number | null;
 }
 
 export interface Ingreso extends DatosIngreso {
@@ -19,9 +21,11 @@ export interface Ingreso extends DatosIngreso {
 export interface AreaNegocio {
   id: number;
   nombre: string;
-  /** «Servicio de Taller» espera a los mecánicos de ILA-0027 (S16). */
   habilitada: boolean;
 }
+
+// Nombre fijo del catálogo (063): es el área que exige mecánico.
+export const AREA_TALLER = 'Servicio de Taller';
 
 const texto = (v: unknown) => (v == null ? '' : String(v).trim());
 
@@ -31,6 +35,12 @@ export const errorAreaNoSeleccionada = () => errorRegistro('Debe seleccionar un 
 
 export const errorAreaNoHabilitada = (nombre: string) =>
   new ErrorDominio('AREA-NO-HABILITADA', `El área «${nombre}» aún no está habilitada para registrar ingresos.`, 'areaId');
+
+export const errorMecanicoNoSeleccionado = () =>
+  errorRegistro('Debe seleccionar un mecánico responsable del servicio.', 'empleadoId');
+
+export const errorSinMecanicos = () =>
+  errorRegistro('No existen mecánicos activos disponibles para asociar al ingreso.', 'empleadoId');
 
 /** ILA-0056 paso 8; INP-64 vacío toma la fecha actual. */
 export function validarIngreso(entrada: Record<string, unknown>, hoy: string): Omit<DatosIngreso, 'usuarioId'> {
@@ -48,5 +58,7 @@ export function validarIngreso(entrada: Record<string, unknown>, hoy: string): O
   if (!esFechaValida(fecha) || fecha > hoy) {
     throw errorRegistro('La fecha de registro no es válida ni puede ser futura.', 'fecha');
   }
-  return { areaId, monto, concepto, fecha };
+  const empleado = Number(texto(entrada.empleadoId));
+  const empleadoId = Number.isInteger(empleado) && empleado > 0 && empleado <= 2147483647 ? empleado : null;
+  return { areaId, monto, concepto, fecha, empleadoId };
 }

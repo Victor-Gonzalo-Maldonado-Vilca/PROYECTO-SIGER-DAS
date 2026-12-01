@@ -183,6 +183,11 @@ export interface AreaNegocio {
   habilitada: boolean;
 }
 
+export interface Mecanico {
+  id: number;
+  nombre: string;
+}
+
 export interface Ingreso {
   id: number;
   codigo: string;

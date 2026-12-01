@@ -68,6 +68,9 @@ export interface ConsultaGastos {
 /** Repositorio transaccional de Tab_ING (MOD-09). */
 export interface RepositorioIngresos {
   area(areaId: number): Promise<AreaNegocio | null>;
+  /** Bloquea al empleado hasta el COMMIT para que no se dé de baja a la vez. */
+  esMecanico(empleadoId: number): Promise<boolean>;
+  hayMecanicos(): Promise<boolean>;
   registrar(datos: DatosIngreso): Promise<{ id: number; codigo: string }>;
   /** Lee el ingreso bloqueándolo (FOR UPDATE) hasta el COMMIT. */
   bloquear(ingresoId: number): Promise<Ingreso | null>;
@@ -97,10 +100,16 @@ export interface FiltroTotales {
   areaId?: number;
 }
 
+export interface Mecanico {
+  id: number;
+  nombre: string;
+}
+
 /** Consultas de solo lectura (ILA-0059 e INP-69). */
 export interface ConsultaIngresos {
   listar(texto?: string): Promise<FilaIngreso[]>;
   areas(): Promise<AreaNegocio[]>;
+  mecanicos(): Promise<Mecanico[]>;
   totales(filtro: FiltroTotales): Promise<TotalArea[]>;
 }
 

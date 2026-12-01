@@ -12,11 +12,13 @@ import { RegistrarIngreso } from './RegistrarIngreso';
 class BaseFalsa {
   ingresos: Ingreso[] = [];
   auditoria: EntradaAuditoria[] = [];
+  mecanicos: number[] = [5];
 }
 
 const areas = [
-  { id: 1, nombre: 'Servicio de Taller', habilitada: false },
+  { id: 1, nombre: 'Servicio de Taller', habilitada: true },
   { id: 2, nombre: 'Venta de Repuestos/Accesorios', habilitada: true },
+  { id: 3, nombre: 'Área sin habilitar', habilitada: false },
 ];
 
 // Confirma los cambios solo si el caso de uso termina sin error (COMMIT/ROLLBACK).
@@ -27,6 +29,8 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
     const tx = { ingresos: [...this.bd.ingresos], auditoria: [...this.bd.auditoria] };
     const ingresos: RepositorioIngresos = {
       area: async (id) => areas.find((a) => a.id === id) ?? null,
+      esMecanico: async (id) => this.bd.mecanicos.includes(id),
+      hayMecanicos: async () => this.bd.mecanicos.length > 0,
       registrar: async (d: DatosIngreso) => {
         const id = tx.ingresos.length + 1;
         const codigo = `ING-${String(id).padStart(4, '0')}`;
@@ -89,9 +93,32 @@ describe('ILA-0056 Registrar ingreso', () => {
     [{ ...datos, monto: 'x' }, 'LBL-20', 'El monto debe ser un valor numérico mayor a cero.'],
     [{ ...datos, concepto: '  ' }, 'LBL-20', 'El concepto del ingreso no puede estar vacío.'],
     [{ ...datos, fecha: '2026-11-30' }, 'LBL-20', 'La fecha de registro no es válida ni puede ser futura.'],
-    [{ ...datos, areaId: 1 }, 'AREA-NO-HABILITADA', 'El área «Servicio de Taller» aún no está habilitada para registrar ingresos.'],
+    [{ ...datos, areaId: 3 }, 'AREA-NO-HABILITADA', 'El área «Área sin habilitar» aún no está habilitada para registrar ingresos.'],
+    [{ ...datos, areaId: 1 }, 'LBL-20', 'Debe seleccionar un mecánico responsable del servicio.'],
+    [{ ...datos, areaId: 1, empleadoId: '9' }, 'LBL-20', 'Debe seleccionar un mecánico responsable del servicio.'],
   ])('rechaza sin cambios (%#)', async (entrada, codigo, message) => {
     await expect(registrar(entrada)).rejects.toMatchObject({ codigo, message });
+    expect(bd.ingresos).toHaveLength(0);
+    expect(bd.auditoria).toHaveLength(0);
+  });
+
+  it('vincula el mecánico en Servicio de Taller (SEL-21) y lo audita', async () => {
+    await registrar({ ...datos, areaId: 1, empleadoId: '5' });
+    expect(bd.ingresos[0]).toMatchObject({ areaId: 1, empleadoId: 5 });
+    expect(bd.auditoria[0]).toMatchObject({ detalle: { empleadoId: 5 } });
+  });
+
+  it('ignora el mecánico en otra área', async () => {
+    await registrar({ ...datos, empleadoId: '5' });
+    expect(bd.ingresos[0].empleadoId).toBeNull();
+  });
+
+  it('rechaza el taller sin mecánicos registrados (LBL-20)', async () => {
+    bd.mecanicos = [];
+    await expect(registrar({ ...datos, areaId: 1 })).rejects.toMatchObject({
+      codigo: 'LBL-20',
+      message: 'No existen mecánicos activos disponibles para asociar al ingreso.',
+    });
     expect(bd.ingresos).toHaveLength(0);
     expect(bd.auditoria).toHaveLength(0);
   });
@@ -138,6 +165,7 @@ describe('ILA-0059 Consultar totales por área y período', () => {
   const consulta: ConsultaIngresos = {
     listar: async () => [],
     areas: async () => [],
+    mecanicos: async () => [{ id: 5, nombre: 'Mecánico' }],
     totales: async (f) => {
       llamadas.push(f);
       return [
@@ -160,6 +188,11 @@ describe('ILA-0059 Consultar totales por área y período', () => {
     [{ desde: '2026-11-02', hasta: '2026-11-01' }, 'La fecha de inicio debe ser anterior o igual a la fecha de fin.'],
   ])('valida el rango (LBL-22) %#', async (filtro, message) => {
     await expect(caso.totales(gerente, filtro)).rejects.toMatchObject({ codigo: 'LBL-22', message });
+  });
+
+  it('lista los mecánicos de SEL-21 solo con permiso', async () => {
+    expect(await caso.mecanicos(gerente)).toEqual([{ id: 5, nombre: 'Mecánico' }]);
+    await expect(caso.mecanicos(vendedor)).rejects.toBeInstanceOf(ErrorAutorizacion);
   });
 
   it('niega la consulta sin permiso', async () => {

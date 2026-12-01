@@ -54,7 +54,7 @@ describe('MOD-09 Reporte financiero (integración)', () => {
   it('ILA-0060: desglosa por área, separa los gastos generales y guarda Tab_REP y Tab_DRA', async () => {
     // Una fecha antigua aísla la prueba de los movimientos reales.
     const fecha = '2001-05-10';
-    const [area] = await ds.query(`SELECT id, nombre FROM tab_area_negocio WHERE habilitada ORDER BY id LIMIT 1`);
+    const [area] = await ds.query(`SELECT id, nombre FROM tab_area_negocio WHERE habilitada AND nombre <> 'Servicio de Taller' ORDER BY id LIMIT 1`);
     const [categoria] = await ds.query(`SELECT id FROM tab_categoria_gasto ORDER BY id LIMIT 1`);
     const gasto = { concepto: 'Prueba de reporte', fecha, categoriaId: categoria.id };
 

@@ -16,8 +16,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
-| MOD-09 Financiero y Reportes | 13 | 4 | 2 | 1/5/0 |
-| **Total (86 ILA)** | **59** | **11** | **16** | |
+| MOD-09 Financiero y Reportes | 14 | 3 | 2 | 1/4/0 |
+| **Total (86 ILA)** | **60** | **10** | **16** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -135,7 +135,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0010 | ILA-0041 | ESP-0041 | Actualización de Gastos Operativos | — | ✅ | — |  |
 | EDU-0010 | ILA-0042 | ESP-0042 | Eliminación de Gastos Operativos | — | ✅ | — |  |
 | EDU-0010 | ILA-0043 | ESP-0043 | Calcular utilidad del período | — | ✅ | — |  |
-| EDU-0014 | ILA-0056 | ESP-0056 | Registro de Ingreso por Área de Negocio | — | ◐ | M |  |
+| EDU-0014 | ILA-0056 | ESP-0056 | Registro de Ingreso por Área de Negocio | — | ✅ | — | «Servicio de Taller» con mecánico responsable (script `067`). |
 | EDU-0014 | ILA-0057 | ESP-0057 | Eliminar Ingreso Registrado (con Auditoría) | — | ✅ | — |  |
 | EDU-0014 | ILA-0058 | ESP-0058 | Desglose de Ingresos del Área de Servicio por Mecánico | — | ⬜ | S |  |
 | EDU-0014 | ILA-0059 | ESP-0059 | Consulta de Total de Ingresos por Área y Período | — | ✅ | — |  |
@@ -165,12 +165,12 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
-- **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056 parcial, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con la exportación solo como impresión); falta el desglose por mecánico.
+- **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con la exportación solo como impresión); falta el desglose por mecánico.
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.
 > - ILA-0008 a ILA-0011: el permiso se aplica como el módulo `MOD-09` (solo el Gerente), aunque la ilación nombra al recepcionista. La ilación no define los motivos de SEL-11; se usan «Registrado por error», «Registro duplicado», «Línea de negocio descontinuada» y «Otro». El texto de MSG-42 se toma de ESP-0011. Las cuatro interfaces se unifican en una pantalla.
 > - ILA-0011: ninguna tabla referencia a los tipos de transacción; `tieneOperacionesActivas` devuelve siempre falso (MSG-44 preparado) y debe ampliarse al crear la primera relación.
 > - ILA-0039 a ILA-0042: el permiso es el del módulo `MOD-09`. En ILA-0041 se usan MSG-35, MSG-36, MSG-115 y MSG-116 (la ilación los numera de dos formas) y la fecha también se valida al editar (MSG-37). La categoría «Otros» se agregó a las tres de la ilación. No hay campo de comprobante porque la ilación no define su control. Una categoría inexistente responde `VAL-GASTO` y una edición concurrente `GASTO-MODIFICADO`.
-> - ILA-0056: el área «Servicio de Taller» está en el catálogo pero deshabilitada (`AREA-NO-HABILITADA`) hasta tener mecánicos (ILA-0027). Los textos de LBL-20, LBL-22 y LBL-27 salen de la ESP porque la ilación no los define. No se admiten fechas futuras: INP-64 solo se justifica para registros retroactivos.
+> - ILA-0056: «Servicio de Taller» exige un mecánico (SEL-21), guardado en `tab_ingreso.empleado_id` (script `067`); en otras áreas se ignora. «Mecánico activo» es todo empleado con rol `MECANICO`, porque no tienen estado; quien tenga ingresos de taller no se puede dar de baja (ILA-0030). Los textos de LBL-20, LBL-22 y LBL-27 salen de la ESP porque la ilación no los define. No se admiten fechas futuras: INP-64 solo se justifica para registros retroactivos.
 > - ILA-0057: todavía no hay reportes cerrados o conciliados, así que cualquier ingreso se puede eliminar.
 > - ILA-0060: como la ilación pide egresos por área y ILA-0039 no la registra, el gasto tiene un **área opcional** (script `064`); los gastos sin área salen en la fila «Gastos generales», solo con «Todas las áreas». TBL-38 espera a los mecánicos. Los sueldos pagados del período (`tab_pago_sueldo`) suman a los egresos en una fila «Planilla», sin área y solo con «Todas las áreas». El tipo de período o el área desconocidos responden `VAL-REPORTE`. GRF-01 se dibuja con barras nativas del navegador.
 > - ILA-0061/0062: BTN-71 usa la impresión del navegador; el PDF del servidor (BTN-70) requiere acordar una dependencia. La fecha de impresión se registra al presionar el botón (script `065`), aunque después se cancele el diálogo.

@@ -576,6 +576,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) => res.json(await casos.consultarIngresos.areas(req.usuario))),
   );
 
+  // SEL-21
+  r.get(
+    '/ingresos/mecanicos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.mecanicos(req.usuario))),
+  );
+
   // ILA-0059: BTN-62 Consultar (?desde=&hasta=&areaId=)
   r.get(
     '/ingresos/totales',
