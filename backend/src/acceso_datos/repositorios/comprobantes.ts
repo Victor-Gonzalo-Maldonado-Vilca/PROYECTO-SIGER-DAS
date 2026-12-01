@@ -2,7 +2,7 @@ import type { DataSource, EntityManager } from 'typeorm';
 import {
   EstadoComprobante,
   EstadoPendiente,
-  formatearNumero,
+  numeroVisible,
   type TipoComprobante,
 } from '../../dominio/comprobantes/Comprobante';
 import type {
@@ -204,8 +204,8 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
       const [f]: Fila[] = await this.em.query(
         `INSERT INTO tab_comprobante_oficial
             (tipo_comprobante, serie, numero, subtotal, igv, monto_total, emisor_id, cliente_id,
-             tipo_transaccion, transaccion_id, detalle, usuario_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+             tipo_transaccion, transaccion_id, detalle, usuario_id, estado)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING id, fecha_emision`,
         [
           c.tipo,
@@ -220,6 +220,7 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
           c.transaccionId,
           JSON.stringify(c.detalle),
           c.usuarioId,
+          c.estado ?? EstadoComprobante.GENERADO,
         ],
       );
       return { id: num(f.id), fechaEmision: f.fecha_emision as Date };
@@ -250,7 +251,7 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
       id: num(f.id),
       estado: f.estado as EstadoComprobante,
       clienteId: num(f.cliente_id),
-      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+      numeroCompleto: numeroVisible(num(f.id), (f.serie as string | null) ?? null, f.numero == null ? null : num(f.numero)),
     };
   }
 }
@@ -366,7 +367,7 @@ export class RepositorioPendientesTypeORM implements RepositorioPendientes {
 export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
   constructor(private readonly ds: DataSource) {}
 
-  async transaccionesPendientes(filtro: { documento: 'DNI' | 'RUC' | null; texto?: string }): Promise<FilaTransaccionPendiente[]> {
+  async transaccionesPendientes(filtro: { documento: 'DNI' | 'RUC' | null; texto?: string; solo?: TipoTransaccion }): Promise<FilaTransaccionPendiente[]> {
     // Transacciones listas, sin comprobante vigente y del tipo de documento pedido (DNI boleta, RUC factura).
     const filas: Fila[] = await this.ds.query(
       `SELECT * FROM (
@@ -391,12 +392,12 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
              AND EXISTS (SELECT 1 FROM tab_cs cs WHERE cs.orden_id = os.id)
              AND NOT ${EXISTE_COMPROBANTE('ORDEN_SERVICIO', 'os.id')}
        ) t
-       WHERE $1::text IS NULL
+       WHERE ($3::text IS NULL OR t.tipo = $3) AND ($1::text IS NULL
           OR t.referencia ILIKE '%' || $1 || '%'
           OR t.cliente    ILIKE '%' || $1 || '%'
-          OR t.documento  ILIKE '%' || $1 || '%'
+          OR t.documento  ILIKE '%' || $1 || '%')
        ORDER BY t.fecha`,
-      [filtro.texto ?? null, filtro.documento],
+      [filtro.texto ?? null, filtro.documento, filtro.solo ?? null],
     );
     return filas.map((f) => ({
       tipo: f.tipo as TipoTransaccion,
@@ -436,7 +437,7 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
     return filas.map((f) => ({
       id: num(f.id),
       tipo: f.tipo_comprobante as TipoComprobante,
-      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+      numeroCompleto: numeroVisible(num(f.id), (f.serie as string | null) ?? null, f.numero == null ? null : num(f.numero)),
       fechaEmision: f.fecha_emision as Date,
       cliente: String(f.cliente),
       total: num(f.monto_total),
@@ -463,7 +464,7 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
     return {
       id: num(f.id),
       tipo: f.tipo_comprobante as TipoComprobante,
-      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+      numeroCompleto: numeroVisible(num(f.id), (f.serie as string | null) ?? null, f.numero == null ? null : num(f.numero)),
       fechaEmision: f.fecha_emision as Date,
       estado: f.estado as EstadoComprobante,
       emisor: {

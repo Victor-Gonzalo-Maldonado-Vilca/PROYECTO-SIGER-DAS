@@ -22,8 +22,11 @@ export interface RepositorioTransaccionesFacturables {
 
 export interface NuevoComprobante {
   tipo: TipoComprobante;
-  serie: string;
-  numero: number;
+  /** Sin serie ni número mientras el estado sea LISTO (ILA-0016). */
+  serie: string | null;
+  numero: number | null;
+  /** GENERADO por defecto: numerado y listo para el outbox. */
+  estado?: EstadoComprobante;
   subtotal: number;
   igv: number;
   total: number;
@@ -128,8 +131,12 @@ export interface DocumentoComprobante {
 }
 
 export interface ConsultaComprobantes {
-  /** documento: DNI para boletas, RUC para facturas, null para ambos (ILA-0020). */
-  transaccionesPendientes(filtro: { documento: 'DNI' | 'RUC' | null; texto?: string }): Promise<FilaTransaccionPendiente[]>;
+  /** documento: DNI para boletas, RUC para facturas, null para ambos (ILA-0020); solo: limita el tipo de transacción. */
+  transaccionesPendientes(filtro: {
+    documento: 'DNI' | 'RUC' | null;
+    texto?: string;
+    solo?: TipoTransaccion;
+  }): Promise<FilaTransaccionPendiente[]>;
   /** Próximo número de la serie (solo referencial para la vista previa). */
   proximoNumero(tipo: TipoComprobante, serie: string): Promise<number>;
   listar(): Promise<FilaComprobante[]>;

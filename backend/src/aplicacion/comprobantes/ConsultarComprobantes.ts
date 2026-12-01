@@ -1,6 +1,7 @@
 import { ErrorDominio } from '../../dominio/compartido/errores';
 import { calcularTotales, formatearNumero, serieDe } from '../../dominio/comprobantes/Comprobante';
 import type { ConsultaComprobantes } from '../../dominio/comprobantes/repositorios';
+import { TipoTransaccion } from '../../dominio/comprobantes/TransaccionFacturable';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
@@ -15,20 +16,24 @@ import {
 } from './EmisionInmediata';
 
 /** Pantalla de MOD-08 / MOD-04 que pide el listado o la vista previa. */
-export type FlujoComprobante = 'BOLETA' | 'FACTURA' | 'GENERAL';
+export type FlujoComprobante = 'BOLETA' | 'FACTURA' | 'GENERAL' | 'VENTA_MOTO';
 
 const PERFILES: Record<FlujoComprobante, PerfilEmision> = {
   BOLETA: PERFIL_BOLETA,
   FACTURA: PERFIL_FACTURA,
   GENERAL: PERFIL_GENERAL,
+  VENTA_MOTO: PERFIL_GENERAL,
 };
+
+// ILA-0016 pertenece a «Gestión de Venta de Motos» (MOD-04); el resto a MOD-08.
+const moduloDe = (flujo: FlujoComprobante) => (flujo === 'VENTA_MOTO' ? Modulos.VENTAS : Modulos.COMPROBANTES);
 
 export function leerFlujo(valor: unknown): FlujoComprobante {
   if (typeof valor === 'string' && valor in PERFILES) return valor as FlujoComprobante;
   throw new ErrorDominio('VAL-FLUJO', 'Seleccione un tipo de comprobante válido.', 'flujo');
 }
 
-/** Consultas de INT-018 a INT-020 (TBL-19 a TBL-21, vistas previas, listado y documento). */
+/** Consultas de INT-016 a INT-022 (TBL-18 a TBL-23, vistas previas, listado y documento). */
 export class ConsultarComprobantes {
   constructor(
     private readonly consulta: ConsultaComprobantes,
@@ -36,18 +41,22 @@ export class ConsultarComprobantes {
   ) {}
 
   /**
-   * TBL-19 (boletas, DNI), TBL-20 (facturas, RUC) y TBL-21 (ambos, ILA-0020). Los MSG-59/60,
-   * 63/64 y 65/66 los muestra la interfaz según haya o no filtro.
+   * TBL-19 (boletas, DNI), TBL-20 (facturas, RUC), TBL-21 (ambos, ILA-0020) y TBL-18 (ventas de moto,
+   * ILA-0016). Los MSG-59/60, 63/64, 65/66 y 54 los muestra la interfaz según haya o no filtro.
    */
   pendientes(usuario: UsuarioAutenticado | undefined, flujo: FlujoComprobante, texto?: string) {
-    autorizar(usuario, Modulos.COMPROBANTES);
+    autorizar(usuario, moduloDe(flujo));
     const documento = flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : null;
-    return this.consulta.transaccionesPendientes({ documento, texto: texto?.trim() || undefined });
+    return this.consulta.transaccionesPendientes({
+      documento,
+      texto: texto?.trim() || undefined,
+      solo: flujo === 'VENTA_MOTO' ? TipoTransaccion.VENTA_MOTO : undefined,
+    });
   }
 
   /** Vista previa: N.° referencial, fecha, LBL-13 tipo, LBL-10 cliente, LBL-11 detalle y LBL-12 total. */
   async vistaPrevia(usuario: UsuarioAutenticado | undefined, flujo: FlujoComprobante, tipoTransaccion: unknown, id: unknown) {
-    autorizar(usuario, Modulos.COMPROBANTES);
+    autorizar(usuario, moduloDe(flujo));
     const tipoT = leerTipoTransaccion(tipoTransaccion);
     const transaccionId = leerIdTransaccion(id);
     // Lectura dentro de una transacción corta: misma regla que usará la emisión.

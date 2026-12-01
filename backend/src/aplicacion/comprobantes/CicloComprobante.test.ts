@@ -5,6 +5,7 @@ import { EstadoComprobante, EstadoPendiente, TipoComprobante } from '../../domin
 import type { ComprobanteBloqueado, NuevoComprobante } from '../../dominio/comprobantes/repositorios';
 import { TipoTransaccion, type TransaccionFacturable } from '../../dominio/comprobantes/TransaccionFacturable';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
+import { GenerarComprobanteVentaMoto } from '../ventas/GenerarComprobanteVentaMoto';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { EmitirBoleta } from './EmitirBoleta';
 import { EmitirFactura } from './EmitirFactura';
@@ -222,5 +223,24 @@ describe('ILA-0020 Generar comprobante: tipo por personería', () => {
     await expect(caso.ejecutar(entrada(3), caja)).rejects.toBeInstanceOf(ErrorDominio);
     await expect(caso.ejecutar(entrada(4), caja)).rejects.toBeInstanceOf(ErrorDominio);
     expect(bd.comprobantes).toHaveLength(0);
+  });
+});
+
+describe('ILA-0016 Comprobante de venta de moto (D3)', () => {
+  it('crea el comprobante LISTO sin serie ni número y sin tocar la serie', async () => {
+    const r = await new GenerarComprobanteVentaMoto(uow).ejecutar({ ventaId: 2 }, caja);
+    expect(r).toMatchObject({
+      codigo: 'MSG-55',
+      mensaje: 'El comprobante de venta ha sido emitido y registrado exitosamente en el sistema.',
+      numeroInterno: 'COMP-00000001',
+    });
+    expect(bd.comprobantes[0]).toMatchObject({ estado: 'LISTO', serie: null, numero: null, tipo: 'FACTURA' });
+    expect(bd.contadores).toEqual({ B001: 0, F001: 0 });
+  });
+
+  it('una venta con comprobante no genera otro', async () => {
+    const caso = new GenerarComprobanteVentaMoto(uow);
+    await caso.ejecutar({ ventaId: 1 }, caja);
+    await expect(caso.ejecutar({ ventaId: 1 }, caja)).rejects.toBeInstanceOf(ErrorConflicto);
   });
 });

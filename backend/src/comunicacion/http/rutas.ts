@@ -3,6 +3,7 @@ import type { ConsultarComprobantes } from '../../aplicacion/comprobantes/Consul
 import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
 import type { EmitirFactura } from '../../aplicacion/comprobantes/EmitirFactura';
 import type { GenerarComprobante } from '../../aplicacion/comprobantes/GenerarComprobante';
+import type { GenerarComprobanteVentaMoto } from '../../aplicacion/ventas/GenerarComprobanteVentaMoto';
 import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
 import { MODOS_SUNAT, type ServicioTributarioSimulado } from '../../integraciones/sunat/ServicioTributarioSimulado';
@@ -109,6 +110,7 @@ export interface CasosDeUso {
   emitirBoleta: EmitirBoleta;
   emitirFactura: EmitirFactura;
   generarComprobante: GenerarComprobante;
+  generarComprobanteVentaMoto: GenerarComprobanteVentaMoto;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
   registrarProveedor: RegistrarProveedor;
@@ -282,6 +284,33 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       const soloSinCliente = req.query.sinCliente === '1' || req.query.sinCliente === 'true';
       res.json(await casos.listarVentasMoto.ejecutar(req.usuario, texto, soloSinCliente));
     }),
+  );
+
+  // ILA-0016: TBL-18 ventas sin comprobante, vista previa (paso 6) y BTN-21 Emitir Comprobante
+  r.get(
+    '/ventas-moto/sin-comprobante',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+      res.json(await casos.consultarComprobantes.pendientes(req.usuario, 'VENTA_MOTO', q));
+    }),
+  );
+  r.get(
+    '/ventas-moto/:id/comprobante/vista-previa',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) =>
+      res.json(await casos.consultarComprobantes.vistaPrevia(req.usuario, 'VENTA_MOTO', 'VENTA_MOTO', req.params.id)),
+    ),
+  );
+  r.post(
+    '/ventas-moto/:id/comprobante',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) =>
+      res.status(201).json(await casos.generarComprobanteVentaMoto.ejecutar({ ventaId: req.params.id }, req.usuario)),
+    ),
   );
 
   // ILA-0017 paso 6: búsqueda de clientes por DNI, RUC o nombres (TBL-12)
