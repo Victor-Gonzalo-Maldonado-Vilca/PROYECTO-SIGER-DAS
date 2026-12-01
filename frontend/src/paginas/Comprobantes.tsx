@@ -1,34 +1,24 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision';
+import { PanelSinNumerar } from '../componentes/PanelSinNumerar';
 import type { Usuario } from '../tipos';
 
 /**
- * INT-018 — Gestión de Comprobantes de Pago: emitir boleta (ILA-0018, EDU-0005).
- * TBL-19 · INP-36/INP-01 + BTN-28 Buscar · BTN-21 Emitir Boleta · vista previa
- * (LBL-10 cliente, LBL-11 detalle, LBL-12 total) · BTN-31 Confirmar · BTN-02 Cancelar
- * · MSG-59/60/61/62 · BTN-22 Imprimir o Descargar.
+ * MOD-08 Gestión de Comprobantes de Pago (EDU-0005): una pestaña por pantalla.
+ * INT-018 Boleta · INT-019 Factura · INT-020 Generar · INT-022 Envío SUNAT · INT-021 Pendientes.
+ * Debajo, el listado de comprobantes con su estado de envío y BTN-22 Imprimir o Descargar.
  */
 
-interface Pendiente {
-  tipo: string;
-  id: number;
-  referencia: string;
-  cliente: string;
-  documento: string;
-  total: number;
-  fecha: string;
-}
+type Pestana = 'BOLETA' | 'FACTURA' | 'GENERAL' | 'ENVIO' | 'PENDIENTES';
 
-interface VistaPrevia {
-  numeroReferencial: string;
-  fecha: string;
-  transaccion: { tipo: string; id: number; referencia: string };
-  cliente: { tipoDocumento: string; numeroDocumento: string; nombre: string };
-  items: Array<{ descripcion: string; cantidad: number; importe: number }>;
-  subtotal: number;
-  igv: number;
-  total: number;
-}
+const PESTANAS: ReadonlyArray<{ clave: Pestana; titulo: string }> = [
+  { clave: 'BOLETA', titulo: 'Boleta' },
+  { clave: 'FACTURA', titulo: 'Factura' },
+  { clave: 'GENERAL', titulo: 'Generar' },
+  { clave: 'ENVIO', titulo: 'Envío SUNAT' },
+  { clave: 'PENDIENTES', titulo: 'Pendientes' },
+];
 
 interface FilaComprobante {
   id: number;
@@ -36,7 +26,7 @@ interface FilaComprobante {
   fechaEmision: string;
   cliente: string;
   total: number;
-  estado: 'GENERADO' | 'EMITIDO' | 'RECHAZADO';
+  estado: 'BORRADOR' | 'LISTO' | 'GENERADO' | 'EMITIDO' | 'RECHAZADO';
   estadoEnvio: string | null;
   intentos: number;
   ultimoError: string | null;
@@ -44,6 +34,7 @@ interface FilaComprobante {
 }
 
 interface Documento {
+  tipo: 'BOLETA' | 'FACTURA';
   numeroCompleto: string;
   fechaEmision: string;
   estado: string;
@@ -57,16 +48,7 @@ interface Documento {
   descripcionRespuesta: string | null;
 }
 
-interface ResultadoEmision {
-  codigo: string;
-  mensaje: string;
-  emitido: boolean;
-  comprobanteId: number;
-  numeroCompleto: string;
-}
-
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
-const TIPO: Record<string, string> = { VENTA_MOTO: 'Venta de moto', ORDEN_SERVICIO: 'Orden de servicio' };
 const ENVIO: Record<string, string> = {
   PENDIENTE: 'Pendiente',
   EN_PROCESO: 'En proceso',
@@ -78,30 +60,17 @@ const ENVIO: Record<string, string> = {
 const REINTENTABLE = ['PENDIENTE', 'POR_CONCILIAR'];
 
 export default function Comprobantes({ usuario }: { usuario: Usuario }) {
-  const [pendientes, setPendientes] = useState<Pendiente[]>([]);
-  const [busqueda, setBusqueda] = useState('');
-  const [filtroAplicado, setFiltroAplicado] = useState('');
-  const [seleccion, setSeleccion] = useState<Pendiente | null>(null);
-  const [vista, setVista] = useState<VistaPrevia | null>(null);
-  const [resultado, setResultado] = useState<ResultadoEmision | null>(null);
+  const [pestana, setPestana] = useState<Pestana>('BOLETA');
   const [error, setError] = useState<ErrorApi | null>(null);
-  const [procesando, setProcesando] = useState(false);
   const [comprobantes, setComprobantes] = useState<FilaComprobante[]>([]);
   const [documento, setDocumento] = useState<Documento | null>(null);
   const [modoSunat, setModoSunat] = useState<{ modo: string; modos: string[] } | null>(null);
-
-  const cargarPendientes = useCallback(async (q = '') => {
-    const r = await api.get<Pendiente[]>('/comprobantes/transacciones-pendientes', { params: q ? { q } : {} });
-    setPendientes(r.data);
-    setFiltroAplicado(q);
-  }, []);
 
   const cargarComprobantes = useCallback(async () => {
     setComprobantes((await api.get<FilaComprobante[]>('/comprobantes')).data);
   }, []);
 
   useEffect(() => {
-    cargarPendientes().catch((e) => setError(leerErrorApi(e)));
     cargarComprobantes().catch((e) => setError(leerErrorApi(e)));
     // Solo desarrollo: panel de la SUNAT simulada (si el perfil puede verlo).
     api
@@ -113,52 +82,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       cargarComprobantes().catch(() => {});
     }, 10000);
     return () => clearInterval(t);
-  }, [cargarPendientes, cargarComprobantes, usuario.id]);
-
-  const buscar = (e: FormEvent) => {
-    e.preventDefault();
-    setSeleccion(null);
-    cargarPendientes(busqueda.trim()).catch((err) => setError(leerErrorApi(err)));
-  };
-
-  // BTN-21 Emitir Boleta -> paso 6, vista previa
-  const abrirVistaPrevia = async () => {
-    if (!seleccion) return;
-    setError(null);
-    setResultado(null);
-    try {
-      const r = await api.get<VistaPrevia>('/comprobantes/vista-previa', {
-        params: { tipo: seleccion.tipo, id: seleccion.id },
-      });
-      setVista(r.data);
-    } catch (err) {
-      setError(leerErrorApi(err));
-    }
-  };
-
-  // BTN-02 Cancelar: descarta la vista previa sin registrar nada ni enviar a SUNAT.
-  const cancelar = () => setVista(null);
-
-  // BTN-31 Confirmar emisión
-  const confirmar = async () => {
-    if (!vista) return;
-    setProcesando(true);
-    setError(null);
-    try {
-      const r = await api.post<ResultadoEmision>('/comprobantes/boletas', {
-        tipoTransaccion: vista.transaccion.tipo,
-        transaccionId: vista.transaccion.id,
-      });
-      setResultado(r.data);
-      setVista(null);
-      setSeleccion(null);
-      await Promise.all([cargarPendientes(filtroAplicado), cargarComprobantes()]); // paso 11
-    } catch (err) {
-      setError(leerErrorApi(err));
-    } finally {
-      setProcesando(false);
-    }
-  };
+  }, [cargarComprobantes, usuario.id]);
 
   const reintentar = async (id: number) => {
     setError(null);
@@ -167,7 +91,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
     } catch (err) {
       setError(leerErrorApi(err));
     }
-    await Promise.all([cargarPendientes(filtroAplicado), cargarComprobantes()]);
+    await cargarComprobantes();
   };
 
   // BTN-22 Imprimir o Descargar
@@ -179,6 +103,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
     }
   };
 
+
   const cambiarModoSunat = async (modo: string) => {
     const r = await api.put('/dev/sunat-simulado', { modo });
     setModoSunat((m) => (m ? { ...m, modo: r.data.modo } : m));
@@ -187,7 +112,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
   return (
     <section>
       <div className="encabezado">
-        <h2>Comprobantes de pago · Boletas</h2>
+        <h2>Comprobantes de pago</h2>
         {modoSunat && (
           <label className="sunat-dev">
             SUNAT simulada (desarrollo)
@@ -200,17 +125,14 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
         )}
       </div>
 
-      {resultado && (
-        <div className={`mensaje ${resultado.emitido ? 'exito' : 'error'}`}>
-          <strong>{resultado.codigo}: </strong>
-          {resultado.mensaje} ({resultado.numeroCompleto})
-          {resultado.emitido && (
-            <button className="secundario enlinea" onClick={() => void verDocumento(resultado.comprobanteId)}>
-              Imprimir o descargar
-            </button>
-          )}
-        </div>
-      )}
+      <div className="pestanas-internas">
+        {PESTANAS.map((p) => (
+          <button key={p.clave} className={pestana === p.clave ? '' : 'secundario'} onClick={() => setPestana(p.clave)}>
+            {p.titulo}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <p className="mensaje error">
           {error.codigo && <strong>{error.codigo}: </strong>}
@@ -218,124 +140,11 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
         </p>
       )}
 
-      {/* Paso 6: vista previa */}
-      {vista && (
-        <div className="tarjeta vista-previa">
-          <h3>Vista previa de la boleta</h3>
-          <p className="sutil">
-            N.° {vista.numeroReferencial} (referencial: el número definitivo se asigna al confirmar) ·{' '}
-            {new Date(vista.fecha).toLocaleString('es-PE')} · {TIPO[vista.transaccion.tipo]} {vista.transaccion.referencia}
-          </p>
-          <p>
-            <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Descripción</th>
-                <th>Cant.</th>
-                <th>Importe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vista.items.map((i, k) => (
-                <tr key={k}>
-                  <td className="ajustar">{i.descripcion}</td>
-                  <td>{i.cantidad}</td>
-                  <td>{soles(i.importe)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2}>Op. gravada</td>
-                <td>{soles(vista.subtotal)}</td>
-              </tr>
-              <tr>
-                <td colSpan={2}>IGV (18 %)</td>
-                <td>{soles(vista.igv)}</td>
-              </tr>
-              <tr>
-                <th colSpan={2}>Importe total</th>
-                <th>{soles(vista.total)}</th>
-              </tr>
-            </tfoot>
-          </table>
-          <div className="acciones">
-            <button className="secundario" onClick={cancelar} disabled={procesando}>
-              Cancelar
-            </button>
-            <button onClick={() => void confirmar()} disabled={procesando}>
-              {procesando ? 'Enviando a SUNAT…' : 'Confirmar emisión'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* TBL-19 */}
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Transacciones pendientes de boleta</h3>
-          <form onSubmit={buscar} className="busqueda">
-            <input
-              placeholder="N.° de transacción, cliente o DNI"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <button type="submit" className="secundario">
-              Buscar
-            </button>
-          </form>
-        </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th></th>
-                <th>N.° transacción</th>
-                <th>Tipo</th>
-                <th>Cliente</th>
-                <th>DNI</th>
-                <th>Monto total</th>
-                <th>Fecha</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendientes.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    {filtroAplicado
-                      ? 'MSG-60: Sin resultados para el criterio ingresado.'
-                      : 'MSG-59: No existen transacciones pendientes de boleta para personas naturales.'}
-                  </td>
-                </tr>
-              ) : (
-                pendientes.map((p) => {
-                  const marcada = seleccion?.tipo === p.tipo && seleccion.id === p.id;
-                  return (
-                    <tr key={`${p.tipo}-${p.id}`} className={marcada ? 'seleccionada' : ''} onClick={() => setSeleccion(p)}>
-                      <td>
-                        <input type="radio" checked={marcada} onChange={() => setSeleccion(p)} aria-label={p.referencia} />
-                      </td>
-                      <td>{p.referencia}</td>
-                      <td>{TIPO[p.tipo] ?? p.tipo}</td>
-                      <td>{p.cliente}</td>
-                      <td>{p.documento}</td>
-                      <td>{soles(p.total)}</td>
-                      <td>{new Date(p.fecha).toLocaleDateString('es-PE')}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="acciones">
-          <button disabled={!seleccion || !!vista} onClick={() => void abrirVistaPrevia()}>
-            Emitir boleta
-          </button>
-        </div>
-      </div>
+      {pestana === 'BOLETA' && <PanelEmision flujo="BOLETA" alEmitir={() => void cargarComprobantes()} />}
+      {pestana === 'FACTURA' && <PanelEmision flujo="FACTURA" alEmitir={() => void cargarComprobantes()} />}
+      {pestana === 'GENERAL' && <PanelEmision flujo="GENERAL" alEmitir={() => void cargarComprobantes()} />}
+      {pestana === 'ENVIO' && <PanelSinNumerar modo="envio" alEmitir={() => void cargarComprobantes()} />}
+      {pestana === 'PENDIENTES' && <PanelSinNumerar modo="eliminar" alEmitir={() => void cargarComprobantes()} />}
 
       {/* Comprobantes y estado de envío a SUNAT */}
       <div className="tarjeta">
@@ -409,7 +218,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
                 <div className="recuadro">
                   <p>RUC {documento.emisor.ruc}</p>
                   <p>
-                    <strong>BOLETA DE VENTA ELECTRÓNICA</strong>
+                    <strong>{documento.tipo === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}</strong>
                   </p>
                   <p>{documento.numeroCompleto}</p>
                 </div>
