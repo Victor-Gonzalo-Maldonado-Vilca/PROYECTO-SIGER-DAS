@@ -41,6 +41,8 @@ Trazabilidad: cada **educción (EDU)** es un requisito del cliente agrupado en u
 | MOD-09 Financiero y reportes | EDU-0014 | ILA-0056, ILA-0057, ILA-0059 | Ingresos manuales por área (LBL-20, MSG-133), eliminación con motivo auditado en la misma transacción (LBL-26/LBL-27, MSG-134) y totales por área y período semanal o mensual (LBL-22/LBL-23). «Servicio de Taller» espera a los mecánicos. Script `063` | ◐ |
 | MOD-09 Financiero y reportes | EDU-0010 | ILA-0043 | Utilidad del período: ingresos menos gastos, con pérdida resaltada (MSG-113, MSG-120, MSG-121) | ✅ |
 | MOD-09 Financiero y reportes | EDU-0015 | ILA-0060 | Reporte financiero por período semanal o mensual y por área: ingresos, egresos y utilidad (TBL-37), comparativo de ingresos (GRF-01), guardado en una transacción con código REP-XXXX (MSG-140, MSG-141). Área opcional en el gasto. Falta TBL-38 (mecánicos). Script `064` | ◐ |
+| MOD-09 Financiero y reportes | EDU-0015 | ILA-0061, ILA-0062 | Historial de reportes por código, área o rango, vista del detalle e impresión del navegador con fecha registrada (MSG-142, MSG-143). Falta el PDF propio. Script `065` | ◐ |
+| MOD-09 Financiero y reportes | EDU-0015 | ILA-0063 | Eliminar un reporte con motivo, auditado en la misma transacción (MSG-146, MSG-147) | ✅ |
 | MOD-08 Comprobantes de pago | EDU-0005 | ILA-0018 | Emitir boleta a persona natural: outbox, job de reintentos, conciliación y correlativo sin huecos (PRO-03 y PRO-04), con SUNAT simulada. Desde ILA-0007, la boleta de una orden ya no la pasa a Entregado: queda Finalizado hasta vincularla | ✅ |
 
 > ⚠️ Pendientes de confirmar con el equipo:

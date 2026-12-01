@@ -199,3 +199,15 @@ export interface ReporteGenerado {
   codigoReporte: string;
   detalle: { areaId: number | null; area: string; ingresos: number; egresos: number; utilidad: number }[];
 }
+
+export interface FilaReporte {
+  id: number;
+  codigo: string;
+  tipoPeriodo: 'SEMANAL' | 'MENSUAL';
+  desde: string;
+  hasta: string;
+  area: string;
+  fechaGeneracion: string;
+}
+
+export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle'>;

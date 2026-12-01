@@ -7,7 +7,17 @@ const cuerpo = z.object({
   desde: z.string().nullish(),
   hasta: z.string().nullish(),
   areaId: z.union([z.string(), z.number()]).nullish(),
+  motivo: z.string().nullish(),
 });
+
+// Entero positivo dentro del rango INTEGER de PostgreSQL.
+const id = z.coerce.number().int().positive().max(2147483647);
+
+/** Un id mal formado se trata como reporte inexistente. */
+export function leerIdReporte(valor: unknown): number {
+  const resultado = id.safeParse(valor);
+  return resultado.success ? resultado.data : 0;
+}
 
 export function leerCuerpoReporte(valor: unknown): z.infer<typeof cuerpo> {
   const resultado = cuerpo.safeParse(valor ?? {});

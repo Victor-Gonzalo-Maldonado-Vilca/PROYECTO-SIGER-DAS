@@ -1,10 +1,14 @@
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ConsultarReportes } from '../aplicacion/finanzas/ConsultarReportes';
+import { EliminarReporte } from '../aplicacion/finanzas/EliminarReporte';
+import { ImprimirReporte } from '../aplicacion/finanzas/ImprimirReporte';
 import { GenerarReporteFinanciero } from '../aplicacion/finanzas/GenerarReporteFinanciero';
 import { RegistrarGasto } from '../aplicacion/finanzas/RegistrarGasto';
 import { RegistrarIngreso } from '../aplicacion/finanzas/RegistrarIngreso';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
 import { crearFuenteDatos } from './fuenteDatos';
+import { ConsultaReportesTypeORM } from './repositorios/reportes';
 import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
 
 // MOD-09 contra PostgreSQL real; solo se borran las filas cuyos ids crea esta corrida.
@@ -78,5 +82,19 @@ describe('MOD-09 Reporte financiero (integración)', () => {
     const unArea = await generar.ejecutar({ ...rango, areaId: area.id }, gerente);
     reportes.push(unArea.reporteId);
     expect(unArea.detalle.map((d) => d.areaId)).toEqual([Number(area.id)]);
+
+    const consultar = new ConsultarReportes(new ConsultaReportesTypeORM(ds));
+    const encontrados = await consultar.listar(gerente, { q: todas.codigoReporte, desde: fecha, hasta: fecha });
+    expect(encontrados).toMatchObject([{ id: todas.reporteId, area: 'Todas las áreas', desde: fecha, hasta: fecha }]);
+    expect((await consultar.detalle(gerente, todas.reporteId)).detalle).toEqual(todas.detalle);
+
+    await new ImprimirReporte(uow).ejecutar(todas.reporteId, gerente);
+    const [{ fecha_exportacion }] = await ds.query(`SELECT fecha_exportacion FROM tab_reporte_financiero WHERE id = $1`, [
+      todas.reporteId,
+    ]);
+    expect(fecha_exportacion).not.toBeNull();
+
+    await new EliminarReporte(uow).ejecutar(todas.reporteId, { motivo: 'Prueba' }, gerente);
+    await expect(consultar.detalle(gerente, todas.reporteId)).rejects.toMatchObject({ codigo: 'MSG-142' });
   });
 });

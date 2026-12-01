@@ -1,15 +1,17 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import { HistorialReportes } from '../componentes/HistorialReportes';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import { ResumenReporte } from '../componentes/ResumenReporte';
 import type { AreaNegocio, ReporteGenerado } from '../tipos';
 
-// MOD-09 ILA-0060: SEL-29, SEL-30, INP-75, INP-76, BTN-68 y BTN-69.
+// MOD-09 ILA-0060 a ILA-0063; generación: SEL-29, SEL-30, INP-75, INP-76, BTN-68 y BTN-69.
 
 const inicial = () => ({ tipoPeriodo: 'MENSUAL' as TipoPeriodo, areaId: '', ...periodoActual('MENSUAL') });
 
 export default function ReportesFinancieros() {
+  const consultas = useQueryClient();
   const [form, setForm] = useState(inicial);
   const areas = useQuery({
     queryKey: ['ingresos', 'areas'],
@@ -17,6 +19,7 @@ export default function ReportesFinancieros() {
   });
   const generar = useMutation({
     mutationFn: async (datos: typeof form) => (await api.post<ReporteGenerado>('/reportes', datos)).data,
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ['reportes'] }),
   });
   const error = generar.error ? leerErrorApi(generar.error) : null;
   const errorPagina = error ?? (areas.error ? leerErrorApi(areas.error) : null);
@@ -93,7 +96,14 @@ export default function ReportesFinancieros() {
         </div>
       </form>
 
-      {generar.data && <ResumenReporte reporte={generar.data} />}
+      {generar.data && (
+        <div className="tarjeta">
+          <p className="mensaje exito">{generar.data.mensaje}</p>
+          <ResumenReporte reporte={generar.data} />
+        </div>
+      )}
+
+      <HistorialReportes />
     </section>
   );
 }

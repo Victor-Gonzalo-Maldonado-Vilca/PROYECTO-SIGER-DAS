@@ -4,7 +4,7 @@ import type { ReporteGenerado } from '../tipos';
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 
-export function ResumenReporte({ reporte }: { reporte: ReporteGenerado }) {
+export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'detalle'> }) {
   // Se suma en céntimos para no arrastrar error de coma flotante.
   const total = (campo: 'ingresos' | 'egresos' | 'utilidad') =>
     reporte.detalle.reduce((suma, f) => suma + Math.round(f[campo] * 100), 0) / 100;
@@ -12,8 +12,7 @@ export function ResumenReporte({ reporte }: { reporte: ReporteGenerado }) {
   const ingresos = total('ingresos');
 
   return (
-    <div className="tarjeta">
-      <p className="mensaje exito">{reporte.mensaje}</p>
+    <>
       <h3>Resumen por área</h3>
       <div className="tabla-scroll">
         <table>
@@ -57,6 +56,6 @@ export function ResumenReporte({ reporte }: { reporte: ReporteGenerado }) {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

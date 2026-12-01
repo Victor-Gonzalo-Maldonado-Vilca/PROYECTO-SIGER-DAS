@@ -1,9 +1,15 @@
-import type { EntityManager } from 'typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
 import type {
+  ConsultaReportes,
   DatosReporte,
   DetalleReporte,
   FilaReporte,
+  FilaReporteGenerado,
+  FiltroReportes,
   RepositorioReportes,
+  ReporteBloqueado,
+  ReporteCompleto,
+  TipoPeriodo,
 } from '../../dominio/finanzas/ReporteFinanciero';
 
 type Fila = Record<string, unknown>;
@@ -49,5 +55,77 @@ export class RepositorioReportesTypeORM implements RepositorioReportes {
       );
     }
     return { id: Number(f.id), codigo: String(f.codigo) };
+  }
+
+  async bloquear(reporteId: number): Promise<ReporteBloqueado | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT id, codigo, (SELECT COUNT(*) FROM tab_reporte_detalle d WHERE d.reporte_id = r.id) AS areas
+         FROM tab_reporte_financiero r WHERE id = $1 FOR UPDATE`,
+      [reporteId],
+    );
+    return f ? { id: Number(f.id), codigo: String(f.codigo), areas: Number(f.areas) } : null;
+  }
+
+  async marcarExportacion(reporteId: number): Promise<void> {
+    await this.em.query(`UPDATE tab_reporte_financiero SET fecha_exportacion = NOW() WHERE id = $1`, [reporteId]);
+  }
+
+  async eliminar(reporteId: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_reporte_detalle WHERE reporte_id = $1`, [reporteId]);
+    await this.em.query(`DELETE FROM tab_reporte_financiero WHERE id = $1`, [reporteId]);
+  }
+}
+
+const SELECCION = `SELECT r.id, r.codigo, r.tipo_periodo, TO_CHAR(r.desde, 'YYYY-MM-DD') AS desde,
+                          TO_CHAR(r.hasta, 'YYYY-MM-DD') AS hasta, COALESCE(a.nombre, 'Todas las áreas') AS area,
+                          r.fecha_generacion
+                     FROM tab_reporte_financiero r LEFT JOIN tab_area_negocio a ON a.id = r.area_id`;
+
+const aReporte = (f: Fila): FilaReporteGenerado => ({
+  id: Number(f.id),
+  codigo: String(f.codigo),
+  tipoPeriodo: f.tipo_periodo as TipoPeriodo,
+  desde: String(f.desde),
+  hasta: String(f.hasta),
+  area: String(f.area),
+  fechaGeneracion: new Date(f.fecha_generacion as string).toISOString(),
+});
+
+export class ConsultaReportesTypeORM implements ConsultaReportes {
+  constructor(private readonly ds: DataSource) {}
+
+  // El rango busca reportes cuyo período se cruce con él; strpos evita comodines.
+  async listar({ texto, desde, hasta }: FiltroReportes): Promise<FilaReporteGenerado[]> {
+    const filas: Fila[] = await this.ds.query(
+      `${SELECCION}
+        WHERE ($1::text IS NULL
+               OR STRPOS(LOWER(r.codigo), LOWER($1)) > 0
+               OR STRPOS(LOWER(COALESCE(a.nombre, 'Todas las áreas')), LOWER($1)) > 0)
+          AND ($2::date IS NULL OR r.hasta >= $2)
+          AND ($3::date IS NULL OR r.desde <= $3)
+     ORDER BY r.id DESC`,
+      [texto ?? null, desde ?? null, hasta ?? null],
+    );
+    return filas.map(aReporte);
+  }
+
+  async detalle(reporteId: number): Promise<ReporteCompleto | null> {
+    const [f]: Fila[] = await this.ds.query(`${SELECCION} WHERE r.id = $1`, [reporteId]);
+    if (!f) return null;
+    const filas: Fila[] = await this.ds.query(
+      `SELECT area_id, area, ingresos, egresos, utilidad
+         FROM tab_reporte_detalle WHERE reporte_id = $1 ORDER BY area_id NULLS LAST`,
+      [reporteId],
+    );
+    return {
+      ...aReporte(f),
+      detalle: filas.map((d) => ({
+        areaId: d.area_id == null ? null : Number(d.area_id),
+        area: String(d.area),
+        ingresos: Number(d.ingresos),
+        egresos: Number(d.egresos),
+        utilidad: Number(d.utilidad),
+      })),
+    };
   }
 }
