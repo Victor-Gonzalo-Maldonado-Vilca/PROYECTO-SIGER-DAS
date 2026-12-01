@@ -55,7 +55,8 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 | La utilidad y el reporte financiero ya suman los pagos de `tab_pago_sueldo`; hay datos demo opcionales (script `068`) | Integrante 2 | Si cambia `tab_pago_sueldo` (`monto`, `fecha_pago`), avisar: MOD-09 depende de esas columnas. |
 | ILA-0056 completa: el ingreso de taller guarda el mecánico (script `067`; datos demo opcionales, `069`) y la baja de empleado también revisa esos ingresos | Todos; Integrante 2 por ILA-0030 | Aplicar `067` antes de probar: sin él fallan el registro de ingresos y la baja de empleado. |
 | El reporte financiero guarda el rendimiento por mecánico (script `070`) y se exporta a PDF | Todos | Aplicar `070` antes de probar: sin él no se generan ni se consultan reportes. |
-| Pendiente (ILA-0064, productos más vendidos): falta una tabla de ventas de productos | Integrante 3 | Integrarla a `main` cuando esté. |
+| Ya existe la venta de repuestos (`tab_venta_repuesto` y `tab_detalle_venta_repuesto`, script `040`; se registra con `POST /inventario/ventas-repuesto`), lo que desbloquea ILA-0064 | Integrante 1 | Aplicar `040`; el detalle trae `producto_id`, cantidad, precio y subtotal. Aún no hay pantalla. |
+| Datos fiscales con baja lógica (script `041`) y comprobante en `BORRADOR`/`LISTO` con serie y número opcionales (script `042`) | Todos | Aplicar `041` y `042` antes de probar MOD-08. Sin datos fiscales activos no se emite ningún comprobante. |
 
 ## Para no chocar
 

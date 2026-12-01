@@ -2,6 +2,13 @@
 
 MOD-08 Comprobantes (con EDU-0018) · MOD-02 Órdenes · MOD-04 Ventas · MOD-03 Inventario. Rama `integrante-3`. Actualizado: 2026-12-01. Entrega: **2026-12-10**. El estado por ILA manda en [requisitos/estado.md](requisitos/estado.md).
 
+## Avance (2026-12-01)
+
+- **Fase 0 hecha en código:** scripts `040` y `041`, venta de repuestos (`POST /inventario/ventas-repuesto`, sin pantalla), `VENTA_REPUESTO` en `bloquear()` y `marcarComprobanteEmitido()`, ILA-0071 a ILA-0074 y pantalla «Datos fiscales».
+- **Fase 1 hecha en código:** script `042`, ILA-0016 (backend), ILA-0019, ILA-0020, ILA-0021, ILA-0022 y la pantalla «Comprobantes» con pestañas. MSG-59 a MSG-73 y MSG-55 salen literales de la ilación.
+- **Pendiente de estas fases:** aplicar `040` a `042` en la BD y correr las pruebas de integración (no había base disponible al implementar), el botón de ILA-0016 en «Venta de motos» (fase 2) y la pantalla de venta de repuestos.
+- Decisión tomada: si SUNAT no responde al enviar un comprobante «Listo», queda numerado y el job lo reintenta (la ilación dice que sigue «Listo»; no se puede devolver el número sin crear huecos).
+
 ## Punto de partida
 
 - La rama `integrante-3` no tenía commits propios; se puso al día con `main` (PR #11 incluido).
