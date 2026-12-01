@@ -105,6 +105,12 @@ export class RepositorioPersonalTypeORM implements RepositorioPersonal {
     ]);
     if (Number(p.pagos) > 0) referencias.push(`${Number(p.pagos)} pago(s) de sueldo`);
 
+    // ILA-0056: los ingresos de taller apuntan al mecánico.
+    const [i]: Fila[] = await this.em.query(`SELECT COUNT(*) AS ingresos FROM tab_ingreso WHERE empleado_id = $1`, [
+      empleadoId,
+    ]);
+    if (Number(i.ingresos) > 0) referencias.push(`${Number(i.ingresos)} ingreso(s) de taller`);
+
     // Las operaciones guardan el usuario que las hizo: se revisa la cuenta vinculada al empleado.
     const [f]: Fila[] = await this.em.query(
       `SELECT u.estado AS cuenta,

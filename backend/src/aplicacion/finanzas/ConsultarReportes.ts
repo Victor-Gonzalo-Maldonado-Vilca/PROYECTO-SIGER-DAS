@@ -1,5 +1,10 @@
 import { esFechaValida } from '../../dominio/finanzas/fechas';
-import { errorRangoReporte, errorReporteNoDisponible, type ConsultaReportes } from '../../dominio/finanzas/ReporteFinanciero';
+import {
+  errorRangoReporte,
+  errorReporteNoDisponible,
+  muestraRendimiento,
+  type ConsultaReportes,
+} from '../../dominio/finanzas/ReporteFinanciero';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import { autorizar } from '../seguridad/autorizar';
 
@@ -19,11 +24,18 @@ export class ConsultarReportes {
     return this.consulta.listar({ texto: texto || undefined, desde, hasta });
   }
 
-  /** LBL-36. */
+  /** LBL-36 y TBL-38. */
   async detalle(usuarioSesion: UsuarioAutenticado | undefined, reporteId: number) {
     autorizar(usuarioSesion, Modulos.FINANCIERO);
-    const reporte = await this.consulta.detalle(reporteId);
-    if (!reporte) throw errorReporteNoDisponible();
-    return reporte;
+    const guardado = await this.consulta.detalle(reporteId);
+    if (!guardado) throw errorReporteNoDisponible();
+    const { rendimientoGuardado, ...reporte } = guardado;
+    // «Todas las áreas» es el texto de la consulta para un reporte sin área.
+    const muestra = muestraRendimiento(reporte.area === 'Todas las áreas' ? null : reporte.area);
+    const rendimientoActual = muestra && rendimientoGuardado === null;
+    const rendimiento = !muestra
+      ? null
+      : (rendimientoGuardado ?? (await this.consulta.rendimiento(reporte.desde, reporte.hasta)));
+    return { ...reporte, rendimiento, rendimientoActual };
   }
 }

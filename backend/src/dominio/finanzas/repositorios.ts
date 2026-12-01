@@ -1,3 +1,4 @@
+import type { TipoVehiculo } from '../ventas/Moto';
 import type { DatosGasto, GastoOperativo } from './GastoOperativo';
 import type { AreaNegocio, DatosIngreso, Ingreso } from './Ingreso';
 import type { DatosTipoTransaccion, EstadoTipoTransaccion, TipoTransaccionNegocio } from './TipoTransaccionNegocio';
@@ -67,6 +68,9 @@ export interface ConsultaGastos {
 /** Repositorio transaccional de Tab_ING (MOD-09). */
 export interface RepositorioIngresos {
   area(areaId: number): Promise<AreaNegocio | null>;
+  /** Bloquea al empleado hasta el COMMIT para que no se dé de baja a la vez. */
+  esMecanico(empleadoId: number): Promise<boolean>;
+  hayMecanicos(): Promise<boolean>;
   registrar(datos: DatosIngreso): Promise<{ id: number; codigo: string }>;
   /** Lee el ingreso bloqueándolo (FOR UPDATE) hasta el COMMIT. */
   bloquear(ingresoId: number): Promise<Ingreso | null>;
@@ -96,26 +100,50 @@ export interface FiltroTotales {
   areaId?: number;
 }
 
-/** Consultas de solo lectura (ILA-0059 e INP-69). */
+export interface Mecanico {
+  id: number;
+  nombre: string;
+}
+
+/** Fila de TBL-30 y TBL-38. */
+export interface IngresoMecanico {
+  empleadoId: number;
+  mecanico: string;
+  servicios: number;
+  total: number;
+}
+
+export interface FiltroPorMecanico {
+  desde: string;
+  hasta: string;
+  empleadoId?: number;
+}
+
+/** Consultas de solo lectura (ILA-0058, ILA-0059 e INP-69). */
 export interface ConsultaIngresos {
   listar(texto?: string): Promise<FilaIngreso[]>;
   areas(): Promise<AreaNegocio[]>;
+  mecanicos(): Promise<Mecanico[]>;
+  porMecanico(filtro: FiltroPorMecanico): Promise<IngresoMecanico[]>;
   totales(filtro: FiltroTotales): Promise<TotalArea[]>;
 }
 
 /** Totales del período; null cuando no hay registros (ILA-0043). */
 export interface ConsultaUtilidad {
-  totales(desde: string, hasta: string): Promise<{ ingresos: number | null; gastos: number | null }>;
+  /** gastos son los operativos; sueldos, los pagos de planilla del período. */
+  totales(desde: string, hasta: string): Promise<{ ingresos: number | null; gastos: number | null; sueldos: number | null }>;
 }
 
 /** Fila de TBL-43 (ILA-0065). */
 export interface ModeloVendido {
   marca: string;
   modelo: string;
+  tipoVehiculo: TipoVehiculo;
   unidades: number;
   monto: number;
 }
 
 export interface ConsultaModelosVendidos {
-  ranking(desde: string, hasta: string): Promise<ModeloVendido[]>;
+  /** Sin tipo, incluye todos los vehículos (SEL-36 «Todos»). */
+  ranking(desde: string, hasta: string, tipo?: TipoVehiculo): Promise<ModeloVendido[]>;
 }

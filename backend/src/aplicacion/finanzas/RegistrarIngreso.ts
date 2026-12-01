@@ -1,5 +1,12 @@
 import { hoyEnLima } from '../../dominio/finanzas/fechas';
-import { errorAreaNoHabilitada, errorAreaNoSeleccionada, validarIngreso } from '../../dominio/finanzas/Ingreso';
+import {
+  AREA_TALLER,
+  errorAreaNoHabilitada,
+  errorAreaNoSeleccionada,
+  errorMecanicoNoSeleccionado,
+  errorSinMecanicos,
+  validarIngreso,
+} from '../../dominio/finanzas/Ingreso';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
@@ -19,13 +26,19 @@ export class RegistrarIngreso {
       const area = await r.ingresos.area(datos.areaId);
       if (!area) throw errorAreaNoSeleccionada();
       if (!area.habilitada) throw errorAreaNoHabilitada(area.nombre);
-      const { id, codigo } = await r.ingresos.registrar(datos);
+      // En otra área el mecánico se ignora.
+      const empleadoId = area.nombre === AREA_TALLER ? datos.empleadoId : null;
+      if (area.nombre === AREA_TALLER && (empleadoId === null || !(await r.ingresos.esMecanico(empleadoId)))) {
+        throw (await r.ingresos.hayMecanicos()) ? errorMecanicoNoSeleccionado() : errorSinMecanicos();
+      }
+      const ingreso = { ...datos, empleadoId };
+      const { id, codigo } = await r.ingresos.registrar(ingreso);
       await r.auditoria.registrar({
         usuarioId: usuario.id,
         accion: 'REGISTRAR_INGRESO',
         entidad: 'Tab_ING',
         entidadId: id,
-        detalle: { casoDeUso: 'ILA-0056', codigo, ...datos },
+        detalle: { casoDeUso: 'ILA-0056', codigo, ...ingreso },
       });
       return {
         codigo: 'MSG-133',

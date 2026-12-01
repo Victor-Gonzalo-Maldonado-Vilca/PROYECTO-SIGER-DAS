@@ -6,13 +6,15 @@ import type { ModelosVendidos } from '../tipos';
 
 // MOD-09 ILA-0065: SEL-35, INP-80, INP-81, BTN-81, BTN-82, TBL-43 y GRF-03.
 
-const inicial = () => ({ tipo: 'MENSUAL' as TipoPeriodo, ...periodoActual('MENSUAL') });
+const inicial = () => ({ tipo: 'MENSUAL' as TipoPeriodo, vehiculo: 'TODOS', ...periodoActual('MENSUAL') });
+
+const ETIQUETA_VEHICULO = { MOTO: 'Moto', MOTOCARGUERO: 'Motocarguero' };
 
 export default function EstadisticasVentas() {
   const [filtro, setFiltro] = useState(inicial);
   const consultar = useMutation({
-    mutationFn: async ({ desde, hasta }: typeof filtro) =>
-      (await api.get<ModelosVendidos>('/estadisticas/modelos-motos', { params: { desde, hasta } })).data,
+    mutationFn: async ({ desde, hasta, vehiculo }: typeof filtro) =>
+      (await api.get<ModelosVendidos>('/estadisticas/modelos-motos', { params: { desde, hasta, tipo: vehiculo } })).data,
   });
   const resultado = consultar.data;
   const maximo = resultado?.modelos[0]?.unidades ?? 0;
@@ -36,7 +38,7 @@ export default function EstadisticasVentas() {
             value={filtro.tipo}
             onChange={(e) => {
               const tipo = e.target.value as TipoPeriodo;
-              setFiltro({ tipo, ...periodoActual(tipo) });
+              setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
             }}
           >
             <option value="SEMANAL">Semanal</option>
@@ -54,6 +56,15 @@ export default function EstadisticasVentas() {
             value={filtro.hasta}
             onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
           />
+          <select
+            aria-label="Tipo de vehículo"
+            value={filtro.vehiculo}
+            onChange={(e) => setFiltro({ ...filtro, vehiculo: e.target.value })}
+          >
+            <option value="TODOS">Todos</option>
+            <option value="MOTO">Motos</option>
+            <option value="MOTOCARGUERO">Motocargueros</option>
+          </select>
           <button type="submit" disabled={consultar.isPending}>
             {consultar.isPending ? 'Generando…' : 'Generar Estadística'}
           </button>
@@ -80,17 +91,19 @@ export default function EstadisticasVentas() {
                   <tr>
                     <th>Puesto</th>
                     <th>Marca y modelo</th>
+                    <th>Tipo de vehículo</th>
                     <th>Unidades vendidas</th>
                     <th>Monto total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {resultado.modelos.map((m, i) => (
-                    <tr key={`${m.marca}-${m.modelo}`}>
+                    <tr key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}>
                       <td>{i + 1}</td>
                       <td>
                         {m.marca} {m.modelo}
                       </td>
+                      <td>{ETIQUETA_VEHICULO[m.tipoVehiculo]}</td>
                       <td>{m.unidades}</td>
                       <td>S/ {m.monto.toFixed(2)}</td>
                     </tr>
@@ -101,7 +114,7 @@ export default function EstadisticasVentas() {
             <h3>Top de modelos por unidades</h3>
             <div className="rejilla">
               {resultado.modelos.slice(0, 5).map((m) => (
-                <label key={`${m.marca}-${m.modelo}`}>
+                <label key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}>
                   {m.marca} {m.modelo}: {m.unidades}
                   <meter min={0} max={maximo} value={m.unidades} />
                 </label>

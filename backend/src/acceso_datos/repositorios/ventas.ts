@@ -13,6 +13,7 @@ import type {
 } from '../../dominio/ventas/repositorios';
 import { traducirErrorBD } from '../erroresBD';
 import { MotoEsquema, VentaMotoEsquema } from '../esquemas';
+import type { TipoVehiculo } from '../../dominio/ventas/Moto';
 
 /** Repositorio de Tab_moto. Recibe el EntityManager de la transacción en curso. */
 export class RepositorioMotosTypeORM implements RepositorioMotos {
@@ -39,6 +40,7 @@ export class RepositorioMotosTypeORM implements RepositorioMotos {
         color: moto.datos.color,
         numeroMotor: moto.datos.numeroMotor,
         numeroChasis: moto.datos.numeroChasis,
+        tipoVehiculo: moto.datos.tipoVehiculo,
       });
     } catch (error) {
       throw traducirErrorBD(error); // índice único: otro usuario tomó ese motor/chasis a la vez
@@ -55,6 +57,7 @@ export class RepositorioMotosTypeORM implements RepositorioMotos {
         color: moto.datos.color,
         numeroMotor: moto.datos.numeroMotor,
         numeroChasis: moto.datos.numeroChasis,
+        tipoVehiculo: moto.datos.tipoVehiculo,
       });
       return Number(resultado.identifiers[0].id);
     } catch (error) {
@@ -186,7 +189,7 @@ export class ConsultaVentasMotoTypeORM implements ConsultaVentasMoto {
   async listar(filtro?: { texto?: string; soloSinCliente?: boolean }): Promise<FilaVentaMoto[]> {
     const filas: Array<Record<string, unknown>> = await this.ds.query(
       `SELECT v.id, v.nro_venta, v.fecha, v.estado, v.version, v.precio,
-              m.marca, m.modelo, m.anio, m.color, m.numero_motor, m.numero_chasis,
+              m.marca, m.modelo, m.anio, m.color, m.numero_motor, m.numero_chasis, m.tipo_vehiculo,
               c.nombre_razon_social AS cliente
          FROM tab_venta_moto v
          JOIN tab_moto m      ON m.id = v.moto_id
@@ -215,6 +218,7 @@ export class ConsultaVentasMotoTypeORM implements ConsultaVentasMoto {
       color: String(f.color),
       numeroMotor: String(f.numero_motor),
       numeroChasis: String(f.numero_chasis),
+      tipoVehiculo: f.tipo_vehiculo as TipoVehiculo,
       cliente: (f.cliente as string | null) ?? null,
       version: Number(f.version),
       precio: f.precio == null ? null : Number(f.precio),

@@ -19,14 +19,14 @@ export class EliminarIngreso {
       const ingreso = await r.ingresos.bloquear(ingresoId);
       if (!ingreso) throw new ErrorDominio('LBL-27', 'El ingreso seleccionado ya no existe en el sistema.');
       await r.ingresos.eliminar(ingresoId);
-      const { codigo, areaId, monto, concepto, fecha } = ingreso;
+      const { codigo, areaId, monto, concepto, fecha, empleadoId } = ingreso;
       await r.auditoria.registrar({
         usuarioId: usuario.id,
         accion: 'ELIMINAR_INGRESO',
         entidad: 'Tab_ING',
         entidadId: ingresoId,
         motivo,
-        detalle: { casoDeUso: 'ILA-0057', codigo, areaId, monto, concepto, fecha },
+        detalle: { casoDeUso: 'ILA-0057', codigo, areaId, monto, concepto, fecha, empleadoId },
       });
       return {
         codigo: 'MSG-134',

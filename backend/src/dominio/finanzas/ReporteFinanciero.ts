@@ -1,5 +1,7 @@
 import { ErrorDominio } from '../compartido/errores';
 import { esFechaValida } from './fechas';
+import { AREA_TALLER } from './Ingreso';
+import type { IngresoMecanico } from './repositorios';
 
 // MOD-09 Reporte financiero (EDU-0015, ILA-0060); textos literales de la ILA.
 
@@ -13,7 +15,7 @@ export interface DatosReporte {
   areaId: number | null;
 }
 
-/** Montos de un área; areaId null es la fila «Gastos generales». */
+/** Montos de un área; areaId null son las filas «Gastos generales» y «Planilla». */
 export interface DetalleReporte {
   areaId: number | null;
   area: string;
@@ -25,14 +27,24 @@ export interface FilaReporte extends DetalleReporte {
   utilidad: number;
 }
 
+/** TBL-38 solo acompaña a «Todas las áreas» (null) y al taller. */
+export const muestraRendimiento = (area: string | null) => area === null || area === AREA_TALLER;
+
 /** Repositorio transaccional de Tab_REP y Tab_DRA. */
 export interface RepositorioReportes {
   desglosar(desde: string, hasta: string, areaId: number | null): Promise<DetalleReporte[]>;
-  registrar(datos: DatosReporte, usuarioId: number, detalle: FilaReporte[]): Promise<{ id: number; codigo: string }>;
+  /** TBL-38 del período; se copia con el reporte. */
+  rendimiento(desde: string, hasta: string): Promise<IngresoMecanico[]>;
+  registrar(
+    datos: DatosReporte,
+    usuarioId: number,
+    detalle: FilaReporte[],
+    rendimiento: IngresoMecanico[],
+  ): Promise<{ id: number; codigo: string }>;
   /** Lee el reporte bloqueándolo (FOR UPDATE) hasta el COMMIT. */
   bloquear(reporteId: number): Promise<ReporteBloqueado | null>;
   marcarExportacion(reporteId: number): Promise<void>;
-  /** Borra Tab_DRA y luego Tab_REP. */
+  /** Borra Tab_DRA, la copia de TBL-38 y luego Tab_REP. */
   eliminar(reporteId: number): Promise<void>;
 }
 
@@ -93,6 +105,11 @@ export interface ReporteCompleto extends FilaReporteGenerado {
   detalle: FilaReporte[];
 }
 
+export interface ReporteGuardado extends ReporteCompleto {
+  /** null en reportes anteriores al script 070. */
+  rendimientoGuardado: IngresoMecanico[] | null;
+}
+
 /** SEL-31 y SEL-32: código o área, y rango de fechas. */
 export interface FiltroReportes {
   texto?: string;
@@ -103,7 +120,8 @@ export interface FiltroReportes {
 /** Consultas de solo lectura (ILA-0061). */
 export interface ConsultaReportes {
   listar(filtro: FiltroReportes): Promise<FilaReporteGenerado[]>;
-  detalle(reporteId: number): Promise<ReporteCompleto | null>;
+  detalle(reporteId: number): Promise<ReporteGuardado | null>;
+  rendimiento(desde: string, hasta: string): Promise<IngresoMecanico[]>;
 }
 
 export const errorReporteNoDisponible = () =>

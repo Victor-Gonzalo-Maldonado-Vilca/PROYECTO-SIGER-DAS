@@ -1,4 +1,4 @@
-import type { Moto } from './Moto';
+import type { Moto, TipoVehiculo } from './Moto';
 import type { EstadoProforma, PartidaProforma } from './Proforma';
 import type { EstadoVenta, VentaMoto } from './VentaMoto';
 
@@ -81,6 +81,7 @@ export interface FilaVentaMoto {
   version: number;
   /** null en ventas registradas antes de capturar el precio. */
   precio: number | null;
+  tipoVehiculo: TipoVehiculo;
 }
 
 export interface ConsultaVentasMoto {

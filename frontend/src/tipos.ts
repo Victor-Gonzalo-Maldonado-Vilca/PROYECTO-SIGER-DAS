@@ -10,6 +10,8 @@ export interface Usuario {
 
 export type EstadoVenta = 'SIN_CLIENTE' | 'CON_CLIENTE' | 'COMPROBANTE_EMITIDO';
 
+export type TipoVehiculo = 'MOTO' | 'MOTOCARGUERO';
+
 export interface FilaVentaMoto {
   id: number;
   nroVenta: string;
@@ -21,6 +23,7 @@ export interface FilaVentaMoto {
   color: string;
   numeroMotor: string;
   numeroChasis: string;
+  tipoVehiculo: TipoVehiculo;
   cliente: string | null;
   /** Bloqueo optimista */
   version: number;
@@ -180,6 +183,19 @@ export interface AreaNegocio {
   habilitada: boolean;
 }
 
+export interface Mecanico {
+  id: number;
+  nombre: string;
+}
+
+// Fila de TBL-30 y TBL-38.
+export interface IngresoMecanico {
+  empleadoId: number;
+  mecanico: string;
+  servicios: number;
+  total: number;
+}
+
 export interface Ingreso {
   id: number;
   codigo: string;
@@ -198,6 +214,10 @@ export interface ReporteGenerado {
   mensaje: string;
   codigoReporte: string;
   detalle: { areaId: number | null; area: string; ingresos: number; egresos: number; utilidad: number }[];
+  /** TBL-38; null cuando el área del reporte no es el taller. */
+  rendimiento: IngresoMecanico[] | null;
+  /** true en reportes anteriores sin copia guardada. */
+  rendimientoActual?: boolean;
 }
 
 export interface FilaReporte {
@@ -210,9 +230,9 @@ export interface FilaReporte {
   fechaGeneracion: string;
 }
 
-export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle'>;
+export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle' | 'rendimiento' | 'rendimientoActual'>;
 
 export interface ModelosVendidos {
   mensaje?: string;
-  modelos: { marca: string; modelo: string; unidades: number; monto: number }[];
+  modelos: { marca: string; modelo: string; tipoVehiculo: TipoVehiculo; unidades: number; monto: number }[];
 }

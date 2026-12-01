@@ -45,6 +45,18 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 5. Otro integrante revisa y aprueba.
 6. Al integrar, avisa si hay un script nuevo en `db/init/` y anótalo en [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main).
 
+## Avisos al equipo
+
+| Aviso | Para | Qué hacer |
+|---|---|---|
+| Ya están en `main` los scripts `061` a `065` (MOD-09) | Todos | Aplicarlos en la base local: [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main). |
+| El kardex ahora se ordena por el orden real de los movimientos (PR #9, MOD-03) | Integrante 3 | Tenerlo en cuenta: no ordenar movimientos por `fecha`, que es la hora de inicio de la transacción. |
+| ILA-0065 entregada: la venta de moto (MOD-04) tiene selector de tipo de vehículo, «Moto» por defecto (script `066`) | Todos; Integrante 3 por la pantalla de ventas | Aplicar `066` antes de probar; las motos existentes quedan como «Moto». |
+| La utilidad y el reporte financiero ya suman los pagos de `tab_pago_sueldo`; hay datos demo opcionales (script `068`) | Integrante 2 | Si cambia `tab_pago_sueldo` (`monto`, `fecha_pago`), avisar: MOD-09 depende de esas columnas. |
+| ILA-0056 completa: el ingreso de taller guarda el mecánico (script `067`; datos demo opcionales, `069`) y la baja de empleado también revisa esos ingresos | Todos; Integrante 2 por ILA-0030 | Aplicar `067` antes de probar: sin él fallan el registro de ingresos y la baja de empleado. |
+| El reporte financiero guarda el rendimiento por mecánico (script `070`) y se exporta a PDF | Todos | Aplicar `070` antes de probar: sin él no se generan ni se consultan reportes. |
+| Pendiente (ILA-0064, productos más vendidos): falta una tabla de ventas de productos | Integrante 3 | Integrarla a `main` cuando esté. |
+
 ## Para no chocar
 
 **Scripts de base de datos.** Cada uno usa su rango; así no se repiten números:

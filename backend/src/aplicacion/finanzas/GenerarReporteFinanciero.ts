@@ -1,4 +1,4 @@
-import { conUtilidad, errorAreaReporte, validarReporte } from '../../dominio/finanzas/ReporteFinanciero';
+import { conUtilidad, errorAreaReporte, muestraRendimiento, validarReporte } from '../../dominio/finanzas/ReporteFinanciero';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
@@ -12,9 +12,13 @@ export class GenerarReporteFinanciero {
     const datos = validarReporte(entrada);
 
     return this.uow.ejecutar(async (r) => {
-      if (datos.areaId !== null && !(await r.ingresos.area(datos.areaId))) throw errorAreaReporte();
+      const area = datos.areaId === null ? null : await r.ingresos.area(datos.areaId);
+      if (datos.areaId !== null && !area) throw errorAreaReporte();
       const detalle = (await r.reportes.desglosar(datos.desde, datos.hasta, datos.areaId)).map(conUtilidad);
-      const { id, codigo } = await r.reportes.registrar(datos, usuario.id, detalle);
+      const rendimiento = muestraRendimiento(area?.nombre ?? null)
+        ? await r.reportes.rendimiento(datos.desde, datos.hasta)
+        : null;
+      const { id, codigo } = await r.reportes.registrar(datos, usuario.id, detalle, rendimiento ?? []);
       await r.auditoria.registrar({
         usuarioId: usuario.id,
         accion: 'GENERAR_REPORTE',
@@ -28,6 +32,7 @@ export class GenerarReporteFinanciero {
         reporteId: id,
         codigoReporte: codigo,
         detalle,
+        rendimiento,
       };
     });
   }

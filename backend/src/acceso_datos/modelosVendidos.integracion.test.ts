@@ -1,7 +1,9 @@
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearFuenteDatos } from './fuenteDatos';
+import { Moto } from '../dominio/ventas/Moto';
 import { ConsultaModelosVendidosTypeORM } from './repositorios/modelosVendidos';
+import { RepositorioMotosTypeORM } from './repositorios/ventas';
 
 // MOD-09 contra PostgreSQL real; solo se borran las filas cuyos ids crea esta corrida.
 let ds: DataSource;
@@ -19,12 +21,12 @@ afterAll(async () => {
   await ds.destroy();
 });
 
-async function vender(modelo: string, precio: number, fecha: string) {
+async function vender(modelo: string, precio: number, fecha: string, tipo = 'MOTO') {
   const serie = `ILA65-${Date.now()}-${motos.length}`;
   const [moto] = await ds.query(
-    `INSERT INTO tab_moto (marca, modelo, anio, color, numero_motor, numero_chasis)
-     VALUES ('Prueba', $1, 2001, 'Rojo', $2, $2) RETURNING id`,
-    [modelo, serie],
+    `INSERT INTO tab_moto (marca, modelo, anio, color, numero_motor, numero_chasis, tipo_vehiculo)
+     VALUES ('Prueba', $1, 2001, 'Rojo', $2, $2, $3) RETURNING id`,
+    [modelo, serie, tipo],
   );
   motos.push(moto.id);
   const [venta] = await ds.query(
@@ -47,5 +49,29 @@ describe('MOD-09 Modelos con mayor salida (integración)', () => {
       ['dos', 2, 10500],
       ['uno', 1, 9000],
     ]);
+  });
+
+  it('ILA-0065: SEL-36 filtra por tipo de vehículo', async () => {
+    await vender('Lineal', 4000, '2001-08-10T12:00:00-05:00');
+    await vender('Carga', 7000, '2001-08-10T12:00:00-05:00', 'MOTOCARGUERO');
+    const consulta = new ConsultaModelosVendidosTypeORM(ds);
+
+    const cargueros = await consulta.ranking('2001-08-10', '2001-08-10', 'MOTOCARGUERO');
+    expect(cargueros.map((m) => [m.modelo, m.tipoVehiculo])).toEqual([['Carga', 'MOTOCARGUERO']]);
+    expect(await consulta.ranking('2001-08-10', '2001-08-10')).toHaveLength(2);
+  });
+
+  it('ILA-0065: editar sin tipo conserva el motocarguero y guardar sin tipo usa MOTO', async () => {
+    const repo = new RepositorioMotosTypeORM(ds.manager);
+    const serie = `ILA65E-${Date.now()}`;
+    const datos = { marca: 'Prueba', modelo: 'Edita', anio: 2001, color: 'Rojo', numeroMotor: serie, numeroChasis: serie };
+    const id = await repo.guardar(Moto.crear(datos));
+    motos.push(id);
+    const tipo = async () => (await ds.query(`SELECT tipo_vehiculo FROM tab_moto WHERE id = $1`, [id]))[0].tipo_vehiculo;
+    expect(await tipo()).toBe('MOTO');
+
+    await repo.actualizarDatos(id, Moto.crear({ ...datos, tipoVehiculo: 'MOTOCARGUERO' }));
+    await repo.actualizarDatos(id, Moto.crear({ ...datos, color: 'Azul' }));
+    expect(await tipo()).toBe('MOTOCARGUERO');
   });
 });

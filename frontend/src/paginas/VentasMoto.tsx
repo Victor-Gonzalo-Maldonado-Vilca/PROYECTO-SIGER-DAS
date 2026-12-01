@@ -9,7 +9,7 @@ import type { EstadoVenta, FilaVentaMoto, Usuario } from '../tipos';
  * y listado de ventas TBL-12.
  */
 
-const VACIO = { marca: '', modelo: '', anio: '', color: '', numeroMotor: '', numeroChasis: '', precio: '' };
+const VACIO = { marca: '', modelo: '', anio: '', color: '', numeroMotor: '', numeroChasis: '', precio: '', tipoVehiculo: 'MOTO' };
 type Formulario = typeof VACIO;
 
 const CAMPOS: Array<{ campo: keyof Formulario; id: string; etiqueta: string; tipo?: string; ayuda?: string }> = [
@@ -99,6 +99,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
       numeroMotor: v.numeroMotor,
       numeroChasis: v.numeroChasis,
       precio: v.precio == null ? '' : v.precio.toFixed(2),
+      tipoVehiculo: v.tipoVehiculo,
     });
     setMostrarFormulario(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -152,6 +153,17 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
         <form className="tarjeta" onSubmit={guardar} noValidate>
           <h3>{editando ? `Editar venta ${editando.nroVenta}` : 'Datos de la moto vendida'}</h3>
           <div className="rejilla">
+            <label className={error?.campo === 'tipoVehiculo' ? 'invalido' : ''}>
+              Tipo de vehículo
+              <select
+                value={form.tipoVehiculo}
+                onChange={(e) => setForm({ ...form, tipoVehiculo: e.target.value })}
+                aria-invalid={error?.campo === 'tipoVehiculo'}
+              >
+                <option value="MOTO">Moto</option>
+                <option value="MOTOCARGUERO">Motocarguero</option>
+              </select>
+            </label>
             {CAMPOS.map(({ campo, id, etiqueta, tipo, ayuda }) => (
               <label key={campo} className={error?.campo === campo ? 'invalido' : ''}>
                 {etiqueta} <span className="sutil">({id})</span>
@@ -240,6 +252,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                     <td>{new Date(v.fecha).toLocaleString('es-PE')}</td>
                     <td>
                       {v.marca} {v.modelo}
+                      {v.tipoVehiculo === 'MOTOCARGUERO' && <span className="sutil"> (Motocarguero)</span>}
                     </td>
                     <td>{v.anio}</td>
                     <td>{v.color}</td>

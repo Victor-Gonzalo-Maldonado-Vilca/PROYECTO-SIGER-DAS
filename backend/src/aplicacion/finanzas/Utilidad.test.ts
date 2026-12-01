@@ -12,8 +12,8 @@ const usuario = (modulos: UsuarioAutenticado['modulos']): UsuarioAutenticado => 
 });
 const gerente = usuario([Modulos.FINANCIERO]);
 const periodo = { desde: '2026-11-01', hasta: '2026-11-30' };
-const caso = (ingresos: number | null, gastos: number | null) =>
-  new CalcularUtilidad({ totales: async () => ({ ingresos, gastos }) });
+const caso = (ingresos: number | null, gastos: number | null, sueldos: number | null = null) =>
+  new CalcularUtilidad({ totales: async () => ({ ingresos, gastos, sueldos }) });
 
 describe('ILA-0043 Calcular utilidad del período', () => {
   it('resta los gastos a los ingresos sin error de redondeo (MSG-121)', async () => {
@@ -22,12 +22,27 @@ describe('ILA-0043 Calcular utilidad del período', () => {
       mensaje: 'El cálculo de la utilidad del periodo se ha generado exitosamente.',
       ingresos: 0.3,
       gastos: 0.1,
+      gastosOperativos: 0.1,
+      sueldos: 0,
       utilidad: 0.2,
     });
   });
 
   it('admite pérdida y un lado sin registros', async () => {
     expect(await caso(null, 50).ejecutar(gerente, periodo)).toMatchObject({ ingresos: 0, gastos: 50, utilidad: -50 });
+  });
+
+  it('S20: suma los sueldos pagados a los gastos y los desglosa', async () => {
+    expect(await caso(1000, 0.1, 0.2).ejecutar(gerente, periodo)).toMatchObject({
+      gastos: 0.3,
+      gastosOperativos: 0.1,
+      sueldos: 0.2,
+      utilidad: 999.7,
+    });
+  });
+
+  it('S20: un período con solo sueldos tiene registros', async () => {
+    expect(await caso(null, null, 1500).ejecutar(gerente, periodo)).toMatchObject({ gastos: 1500, utilidad: -1500 });
   });
 
   it('advierte un período sin registros (MSG-120)', async () => {

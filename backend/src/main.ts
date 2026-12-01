@@ -81,6 +81,8 @@ import { CalcularUtilidad } from './aplicacion/finanzas/CalcularUtilidad';
 import { ConsultaReportesTypeORM } from './acceso_datos/repositorios/reportes';
 import { ConsultarReportes } from './aplicacion/finanzas/ConsultarReportes';
 import { ImprimirReporte } from './aplicacion/finanzas/ImprimirReporte';
+import { ExportarReporte } from './aplicacion/finanzas/ExportarReporte';
+import { GeneradorPdfReporte } from './integraciones/pdf/GeneradorPdfReporte';
 import { EliminarReporte } from './aplicacion/finanzas/EliminarReporte';
 import { ConsultaModelosVendidosTypeORM } from './acceso_datos/repositorios/modelosVendidos';
 import { ConsultarModelosMasVendidos } from './aplicacion/finanzas/ConsultarModelosMasVendidos';
@@ -162,6 +164,11 @@ async function iniciar() {
       generarReporteFinanciero: new GenerarReporteFinanciero(uow),
       consultarReportes: new ConsultarReportes(new ConsultaReportesTypeORM(ds)),
       imprimirReporte: new ImprimirReporte(uow),
+      exportarReporte: new ExportarReporte(
+        uow,
+        new ConsultarReportes(new ConsultaReportesTypeORM(ds)),
+        new GeneradorPdfReporte(),
+      ),
       eliminarReporte: new EliminarReporte(uow),
       consultarModelosMasVendidos: new ConsultarModelosMasVendidos(new ConsultaModelosVendidosTypeORM(ds)),
       registrarCliente: new RegistrarCliente(uow),
