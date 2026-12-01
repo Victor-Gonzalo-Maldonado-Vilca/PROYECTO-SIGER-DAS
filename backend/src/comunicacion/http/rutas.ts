@@ -2,6 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import type { ConsultarComprobantes } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
 import type { EmitirFactura } from '../../aplicacion/comprobantes/EmitirFactura';
+import type { GenerarComprobante } from '../../aplicacion/comprobantes/GenerarComprobante';
 import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
 import { MODOS_SUNAT, type ServicioTributarioSimulado } from '../../integraciones/sunat/ServicioTributarioSimulado';
@@ -107,6 +108,7 @@ export interface CasosDeUso {
   consultarConformidades: ConsultarConformidades;
   emitirBoleta: EmitirBoleta;
   emitirFactura: EmitirFactura;
+  generarComprobante: GenerarComprobante;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
   registrarProveedor: RegistrarProveedor;
@@ -1114,7 +1116,7 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   );
   r.delete('/datos-fiscales', ...caja, async(async (req, res) => res.json(await casos.eliminarDatosFiscales.ejecutar(req.usuario))));
 
-  // ILA-0019: mismo flujo que la boleta con otra regla (201 si SUNAT la aceptó; 202 si quedó pendiente)
+  // ILA-0019 y ILA-0020: mismo flujo con otra regla (201 si SUNAT la aceptó; 202 si quedó pendiente)
   r.post(
     '/comprobantes/facturas',
     ...caja,
@@ -1123,6 +1125,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       res.status(resultado.emitido ? 201 : 202).json(resultado);
     }),
   );
+  r.post(
+    '/comprobantes/generar',
+    ...caja,
+    async(async (req, res) => {
+      const resultado = await casos.generarComprobante.ejecutar(req.body ?? {}, req.usuario);
+      res.status(resultado.emitido ? 201 : 202).json(resultado);
+    }),
+  );
+
 
   r.get(
     '/comprobantes',

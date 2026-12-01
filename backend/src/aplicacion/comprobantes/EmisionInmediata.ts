@@ -10,6 +10,7 @@ import {
 import {
   motivoNoEmitibleComoBoleta,
   motivoNoEmitibleComoFactura,
+  tipoSegunPersoneria,
   TipoTransaccion,
   type TransaccionFacturable,
 } from '../../dominio/comprobantes/TransaccionFacturable';
@@ -44,11 +45,11 @@ export function leerIdTransaccion(valor: unknown): number {
   return id;
 }
 
-/** Lo que distingue ILA-0018 de ILA-0019: la regla de elegibilidad y los textos del catálogo. */
+/** Lo que distingue ILA-0018, ILA-0019 e ILA-0020: la regla de elegibilidad y los textos del catálogo. */
 export interface PerfilEmision {
-  ilacion: 'ILA-0018' | 'ILA-0019';
+  ilacion: 'ILA-0018' | 'ILA-0019' | 'ILA-0020';
   accion: string;
-  codigoValidacion: 'VAL-BOLETA' | 'VAL-FACTURA';
+  codigoValidacion: 'VAL-BOLETA' | 'VAL-FACTURA' | 'VAL-COMPROBANTE';
   /** «la boleta», «la factura» o «el comprobante». */
   sustantivo: string;
   /** Tipo a emitir, o el motivo por el que la transacción no se puede emitir. */
@@ -87,6 +88,25 @@ export const PERFIL_FACTURA: PerfilEmision = {
     `Error de comunicación con la plataforma de la SUNAT: ${d}. La factura no fue emitida. Verifique la conectividad e intente nuevamente.`,
 };
 
+export const PERFIL_GENERAL: PerfilEmision = {
+  ilacion: 'ILA-0020',
+  accion: 'GENERAR_COMPROBANTE',
+  codigoValidacion: 'VAL-COMPROBANTE',
+  sustantivo: 'el comprobante',
+  evaluar: (t) => {
+    const tipo = tipoSegunPersoneria(t);
+    if (!tipo) {
+      return { motivo: t.cliente ? 'el cliente no tiene DNI ni RUC registrado' : `la transacción ${t.referencia} no tiene cliente asociado` };
+    }
+    // Las demás reglas (comprobante existente, estado, monto) son las de cada tipo.
+    const motivo = tipo === 'FACTURA' ? motivoNoEmitibleComoFactura(t) : motivoNoEmitibleComoBoleta(t);
+    return motivo ? { motivo } : { tipo: tipo === 'FACTURA' ? TipoComprobante.FACTURA : TipoComprobante.BOLETA };
+  },
+  exito: 'El comprobante ha sido emitido y registrado exitosamente en la SUNAT.',
+  falloComunicacion: (d) =>
+    `Error de comunicación con la plataforma de la SUNAT: ${d}. El comprobante no fue emitido. Verifique la conectividad e intente nuevamente.`,
+};
+
 /** Rechaza con el error que corresponde a la regla incumplida. */
 export function rechazarSiNoEmitible(
   t: TransaccionFacturable,
@@ -100,7 +120,7 @@ export function rechazarSiNoEmitible(
 }
 
 /**
- * Flujo común de ILA-0018 e ILA-0019 (propuesta PRO-03/PRO-04 del Hito 3):
+ * Flujo común de ILA-0018, ILA-0019 e ILA-0020 (propuesta PRO-03/PRO-04 del Hito 3):
  *  A. Transacción local: bloquea la transacción origen, valida, toma el correlativo de la
  *     serie, inserta el comprobante (GENERADO) y el pendiente (outbox), y COMMIT.
  *  B. Primer intento inmediato de envío con el mismo código del Job de Reintentos:

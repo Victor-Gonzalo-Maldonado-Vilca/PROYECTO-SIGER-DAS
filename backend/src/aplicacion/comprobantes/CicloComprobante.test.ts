@@ -8,6 +8,7 @@ import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/p
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { EmitirBoleta } from './EmitirBoleta';
 import { EmitirFactura } from './EmitirFactura';
+import { GenerarComprobante } from './GenerarComprobante';
 import type { ProcesarPendientesSunat, ResultadoProcesamiento } from './ProcesarPendientesSunat';
 
 interface Guardado extends ComprobanteBloqueado {
@@ -200,5 +201,26 @@ describe('ILA-0019 Emitir factura', () => {
     await expect(new EmitirFactura(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(2), sinPermiso)).rejects.toBeInstanceOf(
       ErrorAutorizacion,
     );
+  });
+});
+
+describe('ILA-0020 Generar comprobante: tipo por personería', () => {
+  it('DNI -> boleta y RUC -> factura', async () => {
+    const caso = new GenerarComprobante(uow, procesador(EstadoPendiente.CONFIRMADO));
+    expect((await caso.ejecutar(entrada(1), caja)).tipo).toBe(TipoComprobante.BOLETA);
+    expect((await caso.ejecutar(entrada(2), caja)).tipo).toBe(TipoComprobante.FACTURA);
+  });
+
+  it('MSG-62 genérico', async () => {
+    const r = await new GenerarComprobante(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(entrada(1), caja);
+    expect(r.mensaje).toBe('El comprobante ha sido emitido y registrado exitosamente en la SUNAT.');
+  });
+
+  it('sin documento o sin estar lista, no genera', async () => {
+    bd.transacciones.set(4, transaccion(4, 'DNI', { listaParaComprobante: false }));
+    const caso = new GenerarComprobante(uow, procesador(EstadoPendiente.CONFIRMADO));
+    await expect(caso.ejecutar(entrada(3), caja)).rejects.toBeInstanceOf(ErrorDominio);
+    await expect(caso.ejecutar(entrada(4), caja)).rejects.toBeInstanceOf(ErrorDominio);
+    expect(bd.comprobantes).toHaveLength(0);
   });
 });

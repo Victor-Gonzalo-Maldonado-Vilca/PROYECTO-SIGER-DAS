@@ -49,6 +49,7 @@ import { UnidadDeTrabajoTypeORM } from './acceso_datos/UnidadDeTrabajoTypeORM';
 import { ConsultarComprobantes } from './aplicacion/comprobantes/ConsultarComprobantes';
 import { EmitirBoleta } from './aplicacion/comprobantes/EmitirBoleta';
 import { EmitirFactura } from './aplicacion/comprobantes/EmitirFactura';
+import { GenerarComprobante } from './aplicacion/comprobantes/GenerarComprobante';
 import { ProcesarPendientesSunat } from './aplicacion/comprobantes/ProcesarPendientesSunat';
 import { ReintentarEnvio } from './aplicacion/comprobantes/ReintentarEnvio';
 import { ConsultarConformidades } from './aplicacion/ordenes/ConsultarConformidades';
@@ -151,6 +152,7 @@ async function iniciar() {
       consultarConformidades: new ConsultarConformidades(new ConsultaConformidadesTypeORM(ds)),
       emitirBoleta: new EmitirBoleta(uow, procesadorSunat),
       emitirFactura: new EmitirFactura(uow, procesadorSunat),
+      generarComprobante: new GenerarComprobante(uow, procesadorSunat),
       consultarComprobantes: new ConsultarComprobantes(new ConsultaComprobantesTypeORM(ds), uow),
       reintentarEnvio: new ReintentarEnvio(procesadorSunat),
       registrarProveedor: new RegistrarProveedor(uow),

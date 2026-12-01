@@ -48,6 +48,13 @@ export function motivoNoEmitibleComoFactura(t: TransaccionFacturable): string | 
   return null;
 }
 
+/** ILA-0020: el tipo lo da la personería del cliente (DNI → boleta, RUC → factura). */
+export function tipoSegunPersoneria(t: TransaccionFacturable): 'BOLETA' | 'FACTURA' | null {
+  if (t.cliente?.tipoDocumento === 'RUC') return 'FACTURA';
+  if (t.cliente?.tipoDocumento === 'DNI') return 'BOLETA';
+  return null;
+}
+
 /**
  * Reglas para emitir BOLETA (ILA-0018: «clientes personas naturales»).
  * Devuelve el motivo si no se puede, o null.

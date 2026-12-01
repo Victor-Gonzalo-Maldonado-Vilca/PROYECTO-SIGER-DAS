@@ -9,16 +9,18 @@ import {
   leerTipoTransaccion,
   PERFIL_BOLETA,
   PERFIL_FACTURA,
+  PERFIL_GENERAL,
   rechazarSiNoEmitible,
   type PerfilEmision,
 } from './EmisionInmediata';
 
 /** Pantalla de MOD-08 / MOD-04 que pide el listado o la vista previa. */
-export type FlujoComprobante = 'BOLETA' | 'FACTURA';
+export type FlujoComprobante = 'BOLETA' | 'FACTURA' | 'GENERAL';
 
 const PERFILES: Record<FlujoComprobante, PerfilEmision> = {
   BOLETA: PERFIL_BOLETA,
   FACTURA: PERFIL_FACTURA,
+  GENERAL: PERFIL_GENERAL,
 };
 
 export function leerFlujo(valor: unknown): FlujoComprobante {
@@ -26,7 +28,7 @@ export function leerFlujo(valor: unknown): FlujoComprobante {
   throw new ErrorDominio('VAL-FLUJO', 'Seleccione un tipo de comprobante válido.', 'flujo');
 }
 
-/** Consultas de INT-018 e INT-019 (TBL-19 y TBL-20, vistas previas, listado y documento). */
+/** Consultas de INT-018 a INT-020 (TBL-19 a TBL-21, vistas previas, listado y documento). */
 export class ConsultarComprobantes {
   constructor(
     private readonly consulta: ConsultaComprobantes,
@@ -34,12 +36,12 @@ export class ConsultarComprobantes {
   ) {}
 
   /**
-   * TBL-19 (boletas, DNI) y TBL-20 (facturas, RUC). Los MSG-59/60 y
-   * 63/64 los muestra la interfaz según haya o no filtro.
+   * TBL-19 (boletas, DNI), TBL-20 (facturas, RUC) y TBL-21 (ambos, ILA-0020). Los MSG-59/60,
+   * 63/64 y 65/66 los muestra la interfaz según haya o no filtro.
    */
   pendientes(usuario: UsuarioAutenticado | undefined, flujo: FlujoComprobante, texto?: string) {
     autorizar(usuario, Modulos.COMPROBANTES);
-    const documento = flujo === 'BOLETA' ? 'DNI' : 'RUC';
+    const documento = flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : null;
     return this.consulta.transaccionesPendientes({ documento, texto: texto?.trim() || undefined });
   }
 
