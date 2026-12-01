@@ -84,6 +84,29 @@ describe('MOD-03 Inventario (integración)', () => {
     expect(movimientos[0].stockResultante).toBe(producto.stockActual);
   });
 
+  it('RN-INV-05: el kardex sigue el orden en que cambió el stock, no el de inicio de cada transacción', async () => {
+    const { productoId } = await crearProducto(10);
+    const salida = { productoId, destinoTipo: 'MECANICO', destinoId: mecanicoId, cantidad: '3' };
+    // La transacción externa empieza primero (NOW() más antiguo) pero mueve el stock después.
+    await uow.ejecutar(async (r) => {
+      await new RegistrarMovimientos(uow).salida(salida, gerente);
+      const producto = await r.inventario.bloquearProducto(productoId);
+      await r.inventario.fijarStock(productoId, producto!.stockActual - 2);
+      await r.inventario.registrarMovimiento({
+        productoId,
+        tipo: 'SALIDA',
+        cantidad: 2,
+        stockResultante: producto!.stockActual - 2,
+        destino: { tipo: 'MECANICO', id: mecanicoId, nombre: 'IT Mecánico' },
+        observacion: null,
+        usuarioId: gerente.id,
+      });
+    });
+
+    const { movimientos } = await new ConsultarInventario(new ConsultaInventarioTypeORM(ds)).kardex(gerente, productoId);
+    expect(movimientos.map((m) => m.stockResultante)).toEqual([5, 7, 10]);
+  });
+
   it('CU-INV-04: si el código de barras está repetido, no queda ni el producto ni su movimiento (rollback)', async () => {
     const { categoriaId } = await crearProducto(5, '2');
     await expect(
