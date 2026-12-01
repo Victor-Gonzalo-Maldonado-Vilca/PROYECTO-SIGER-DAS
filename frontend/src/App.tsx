@@ -16,6 +16,7 @@ import Proformas from './paginas/Proformas';
 import Proveedores from './paginas/Proveedores';
 import Gastos from './paginas/Gastos';
 import Ingresos from './paginas/Ingresos';
+import EstadisticasVentas from './paginas/EstadisticasVentas';
 import ReportesFinancieros from './paginas/ReportesFinancieros';
 import TiposTransaccion from './paginas/TiposTransaccion';
 import VentasMoto from './paginas/VentasMoto';
@@ -52,6 +53,7 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'gastos', titulo: 'Gastos operativos', modulo: 'MOD-09', componente: Gastos },
   { clave: 'ingresos', titulo: 'Ingresos', modulo: 'MOD-09', componente: Ingresos },
   { clave: 'reportes', titulo: 'Reportes financieros', modulo: 'MOD-09', componente: ReportesFinancieros },
+  { clave: 'estadisticas-ventas', titulo: 'Estadísticas de ventas', modulo: 'MOD-09', componente: EstadisticasVentas },
 ];
 
 export default function App() {

@@ -22,6 +22,7 @@ import type { ConsultarReportes } from '../../aplicacion/finanzas/ConsultarRepor
 import type { ImprimirReporte } from '../../aplicacion/finanzas/ImprimirReporte';
 import type { EliminarReporte } from '../../aplicacion/finanzas/EliminarReporte';
 import type { GenerarReporteFinanciero } from '../../aplicacion/finanzas/GenerarReporteFinanciero';
+import type { ConsultarModelosMasVendidos } from '../../aplicacion/finanzas/ConsultarModelosMasVendidos';
 import type { CalcularUtilidad } from '../../aplicacion/finanzas/CalcularUtilidad';
 import { leerCuerpoIngreso, leerIdIngreso } from './esquemas/ingresos';
 import type { RegistrarIngreso } from '../../aplicacion/finanzas/RegistrarIngreso';
@@ -119,6 +120,7 @@ export interface CasosDeUso {
   consultarReportes: ConsultarReportes;
   imprimirReporte: ImprimirReporte;
   eliminarReporte: EliminarReporte;
+  consultarModelosMasVendidos: ConsultarModelosMasVendidos;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -606,6 +608,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/utilidad',
     ...finanzas,
     async(async (req, res) => res.json(await casos.calcularUtilidad.ejecutar(req.usuario, req.query))),
+  );
+
+  // ILA-0065: BTN-81 Generar Estadística (?desde=&hasta=)
+  r.get(
+    '/estadisticas/modelos-motos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarModelosMasVendidos.ejecutar(req.usuario, req.query))),
   );
 
   // ILA-0061: SEL-31 (?q=&desde=&hasta=) y LBL-36

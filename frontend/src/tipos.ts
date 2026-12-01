@@ -211,3 +211,8 @@ export interface FilaReporte {
 }
 
 export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle'>;
+
+export interface ModelosVendidos {
+  mensaje?: string;
+  modelos: { marca: string; modelo: string; unidades: number; monto: number }[];
+}

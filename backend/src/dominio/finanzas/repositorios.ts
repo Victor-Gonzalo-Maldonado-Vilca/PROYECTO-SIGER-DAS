@@ -107,3 +107,15 @@ export interface ConsultaIngresos {
 export interface ConsultaUtilidad {
   totales(desde: string, hasta: string): Promise<{ ingresos: number | null; gastos: number | null }>;
 }
+
+/** Fila de TBL-43 (ILA-0065). */
+export interface ModeloVendido {
+  marca: string;
+  modelo: string;
+  unidades: number;
+  monto: number;
+}
+
+export interface ConsultaModelosVendidos {
+  ranking(desde: string, hasta: string): Promise<ModeloVendido[]>;
+}
