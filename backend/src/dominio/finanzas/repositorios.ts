@@ -1,3 +1,4 @@
+import type { TipoVehiculo } from '../ventas/Moto';
 import type { DatosGasto, GastoOperativo } from './GastoOperativo';
 import type { AreaNegocio, DatosIngreso, Ingreso } from './Ingreso';
 import type { DatosTipoTransaccion, EstadoTipoTransaccion, TipoTransaccionNegocio } from './TipoTransaccionNegocio';
@@ -112,10 +113,12 @@ export interface ConsultaUtilidad {
 export interface ModeloVendido {
   marca: string;
   modelo: string;
+  tipoVehiculo: TipoVehiculo;
   unidades: number;
   monto: number;
 }
 
 export interface ConsultaModelosVendidos {
-  ranking(desde: string, hasta: string): Promise<ModeloVendido[]>;
+  /** Sin tipo, incluye todos los vehículos (SEL-36 «Todos»). */
+  ranking(desde: string, hasta: string, tipo?: TipoVehiculo): Promise<ModeloVendido[]>;
 }

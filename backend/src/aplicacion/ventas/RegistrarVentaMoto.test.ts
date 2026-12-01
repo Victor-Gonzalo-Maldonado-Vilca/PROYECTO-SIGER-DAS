@@ -12,7 +12,7 @@ import { RegistrarVentaMoto } from './RegistrarVentaMoto';
  * copia de los datos y solo la confirma si el trabajo termina sin error.
  */
 class BaseFalsa {
-  motos: Array<{ id: number; numeroMotor: string; numeroChasis: string }> = [];
+  motos: Array<{ id: number; numeroMotor: string; numeroChasis: string; tipoVehiculo?: string }> = [];
   ventas: Array<{ id: number; motoId: number }> = [];
   auditoria: EntradaAuditoria[] = [];
   fallarAlGuardarVenta = false;
@@ -31,7 +31,8 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
         existeNumeroChasis: async (n) => tx.motos.some((m) => m.numeroChasis === n),
         guardar: async (moto: Moto) => {
           const id = tx.motos.length + 1;
-          tx.motos.push({ id, numeroMotor: moto.datos.numeroMotor, numeroChasis: moto.datos.numeroChasis });
+          const { numeroMotor, numeroChasis, tipoVehiculo } = moto.datos;
+          tx.motos.push({ id, numeroMotor, numeroChasis, tipoVehiculo });
           return id;
         },
       },
@@ -143,5 +144,31 @@ describe('ILA-0012 Registrar venta de moto', () => {
     await expect(casoDeUso.ejecutar({ ...datosValidos, anio: 'abc' }, vendedor)).rejects.toBeInstanceOf(
       ErrorDominio,
     );
+  });
+});
+
+describe('ILA-0065 tipo de vehículo en la venta (S21)', () => {
+  const registrar = (bd: BaseFalsa, extra: object) =>
+    new RegistrarVentaMoto(new UnidadDeTrabajoFalsa(bd)).ejecutar({ ...datosValidos, ...extra }, vendedor);
+
+  it('guarda el tipo elegido', async () => {
+    const bd = new BaseFalsa();
+    await registrar(bd, { tipoVehiculo: 'MOTOCARGUERO' });
+    expect(bd.motos[0].tipoVehiculo).toBe('MOTOCARGUERO');
+  });
+
+  it('sin tipo deja que la base aplique «Moto»', async () => {
+    const bd = new BaseFalsa();
+    await registrar(bd, {});
+    expect(bd.motos[0].tipoVehiculo).toBeUndefined();
+  });
+
+  it('rechaza un tipo desconocido sin dejar cambios', async () => {
+    const bd = new BaseFalsa();
+    await expect(registrar(bd, { tipoVehiculo: 'AUTO' })).rejects.toMatchObject({
+      codigo: 'VAL-TIPO-VEHICULO',
+      campo: 'tipoVehiculo',
+    });
+    expect([bd.motos, bd.ventas, bd.auditoria]).toEqual([[], [], []]);
   });
 });

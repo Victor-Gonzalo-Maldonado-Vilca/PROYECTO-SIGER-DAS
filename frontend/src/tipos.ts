@@ -10,6 +10,8 @@ export interface Usuario {
 
 export type EstadoVenta = 'SIN_CLIENTE' | 'CON_CLIENTE' | 'COMPROBANTE_EMITIDO';
 
+export type TipoVehiculo = 'MOTO' | 'MOTOCARGUERO';
+
 export interface FilaVentaMoto {
   id: number;
   nroVenta: string;
@@ -21,6 +23,7 @@ export interface FilaVentaMoto {
   color: string;
   numeroMotor: string;
   numeroChasis: string;
+  tipoVehiculo: TipoVehiculo;
   cliente: string | null;
   /** Bloqueo optimista */
   version: number;
@@ -214,5 +217,5 @@ export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle'>;
 
 export interface ModelosVendidos {
   mensaje?: string;
-  modelos: { marca: string; modelo: string; unidades: number; monto: number }[];
+  modelos: { marca: string; modelo: string; tipoVehiculo: TipoVehiculo; unidades: number; monto: number }[];
 }

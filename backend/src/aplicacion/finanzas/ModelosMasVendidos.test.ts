@@ -13,7 +13,7 @@ const usuario = (rol: Rol, modulos: UsuarioAutenticado['modulos']): UsuarioAuten
 });
 const gerente = usuario(Rol.GERENTE, [Modulos.FINANCIERO]);
 const periodo = { desde: '2026-11-01', hasta: '2026-11-30' };
-const modelo: ModeloVendido = { marca: 'Honda', modelo: 'CG 150', unidades: 3, monto: 15000 };
+const modelo: ModeloVendido = { marca: 'Honda', modelo: 'CG 150', tipoVehiculo: 'MOTO', unidades: 3, monto: 15000 };
 
 const consultar = (filas: ModeloVendido[], filtro: object = periodo, u = gerente) => {
   const consulta: ConsultaModelosVendidos = { ranking: async () => filas };
@@ -42,6 +42,29 @@ describe('ILA-0065 Modelos de motos con mayor salida', () => {
       });
     },
   );
+
+  it.each([
+    ['MOTO', 'MOTO'],
+    ['MOTOCARGUERO', 'MOTOCARGUERO'],
+    ['TODOS', undefined],
+    [undefined, undefined],
+  ])('SEL-36 «%s» filtra por tipo de vehículo', async (tipo, esperado) => {
+    let recibido: unknown = 'sin llamar';
+    const consulta: ConsultaModelosVendidos = {
+      ranking: async (_desde, _hasta, t) => {
+        recibido = t;
+        return [modelo];
+      },
+    };
+    await new ConsultarModelosMasVendidos(consulta).ejecutar(gerente, { ...periodo, tipo });
+    expect(recibido).toBe(esperado);
+  });
+
+  it('rechaza un tipo de vehículo desconocido', async () => {
+    await expect(consultar([modelo], { ...periodo, tipo: 'AUTO' })).rejects.toMatchObject({
+      codigo: 'VAL-TIPO-VEHICULO',
+    });
+  });
 
   it('exige el módulo financiero', async () => {
     await expect(consultar([modelo], periodo, usuario(Rol.VENDEDOR, [Modulos.VENTAS]))).rejects.toBeInstanceOf(

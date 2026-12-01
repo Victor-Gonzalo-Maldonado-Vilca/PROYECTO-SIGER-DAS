@@ -5,6 +5,11 @@ import { ErrorDominio } from '../compartido/errores';
  * Invariante: { numeroMotor y numeroChasis únicos } — la unicidad se verifica
  * contra la base de datos en el caso de uso y se refuerza con índices únicos.
  */
+export const TIPOS_VEHICULO = ['MOTO', 'MOTOCARGUERO'] as const;
+export type TipoVehiculo = (typeof TIPOS_VEHICULO)[number];
+
+export const esTipoVehiculo = (v: unknown): v is TipoVehiculo => TIPOS_VEHICULO.includes(v as TipoVehiculo);
+
 export interface DatosMoto {
   marca: string;
   modelo: string;
@@ -13,6 +18,8 @@ export interface DatosMoto {
   numeroMotor: string;
   numeroChasis: string;
   placa?: string | null;
+  /** ILA-0065: sin valor, la base aplica 'MOTO' al registrar y conserva el actual al editar. */
+  tipoVehiculo?: TipoVehiculo;
 }
 
 /** Campos del formulario INT-012 (ILA-0012) en el orden en que se validan. */
@@ -52,6 +59,11 @@ export class Moto {
       );
     }
 
+    const tipoVehiculo = entrada.tipoVehiculo || undefined;
+    if (tipoVehiculo !== undefined && !esTipoVehiculo(tipoVehiculo)) {
+      throw new ErrorDominio('VAL-TIPO-VEHICULO', 'Seleccione un tipo de vehículo válido.', 'tipoVehiculo');
+    }
+
     const texto = (v: unknown) => String(v).trim();
     const placa = entrada.placa ? texto(entrada.placa).toUpperCase() : null;
 
@@ -64,6 +76,7 @@ export class Moto {
       numeroMotor: texto(entrada.numeroMotor).toUpperCase(),
       numeroChasis: texto(entrada.numeroChasis).toUpperCase(),
       placa,
+      tipoVehiculo,
     });
   }
 }

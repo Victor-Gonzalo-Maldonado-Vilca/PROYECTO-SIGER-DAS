@@ -18,6 +18,7 @@ export interface MotoFila {
   numeroChasis: string;
   clienteId: number | null;
   creadoEn: Date;
+  tipoVehiculo: string;
 }
 
 export const MotoEsquema = new EntitySchema<MotoFila>({
@@ -33,6 +34,7 @@ export const MotoEsquema = new EntitySchema<MotoFila>({
     numeroMotor: { type: String, name: 'numero_motor' },
     numeroChasis: { type: String, name: 'numero_chasis' },
     clienteId: { type: 'int', name: 'cliente_id', nullable: true },
+    tipoVehiculo: { type: String, name: 'tipo_vehiculo', default: 'MOTO' },
     creadoEn: { type: 'timestamptz', name: 'creado_en', insert: false, update: false },
   },
 });

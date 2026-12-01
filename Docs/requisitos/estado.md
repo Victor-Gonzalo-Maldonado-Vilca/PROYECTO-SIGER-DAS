@@ -16,8 +16,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
-| MOD-09 Financiero y Reportes | 12 | 5 | 2 | 1/6/0 |
-| **Total (86 ILA)** | **58** | **12** | **16** | |
+| MOD-09 Financiero y Reportes | 13 | 4 | 2 | 1/5/0 |
+| **Total (86 ILA)** | **59** | **11** | **16** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -144,7 +144,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0015 | ILA-0062 | ESP-0062 | Exportación e Impresión de Reporte Financiero | — | ◐ | M | Duplicado de ILA-0061 en el Drive; implementado una sola vez. |
 | EDU-0015 | ILA-0063 | ESP-0063 | Eliminación de Reporte Financiero Generado por Error | — | ✅ | — | Motivo auditado en la misma transacción. |
 | EDU-0016 | ILA-0064 | ESP-0064 | Visualización de Productos Más Vendidos por Período y Categoría | — | ⬜ | M |  |
-| EDU-0016 | ILA-0065 | ESP-0065 | Visualización de Modelos de Motos con Mayor Salida por Período | — | ◐ | M | Sin el filtro Motos/Motocargueros: `tab_moto` no guarda el tipo de vehículo. |
+| EDU-0016 | ILA-0065 | ESP-0065 | Visualización de Modelos de Motos con Mayor Salida por Período | — | ✅ | — | Tipo de vehículo en `tab_moto` (script 066). |
 
 ## MOD-08 — Datos fiscales (EDU-0018)
 
@@ -176,5 +176,5 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 > - ILA-0061/0062: BTN-71 usa la impresión del navegador; el PDF del servidor (BTN-70) requiere acordar una dependencia. La fecha de impresión se registra al presionar el botón (script `065`), aunque después se cancele el diálogo.
 > - ILA-0061: en el historial, un inicio posterior al fin responde MSG-140 (la ilación no define mensaje para el buscador); con una sola fecha se filtra igual.
 > - ILA-0063: el texto de LBL-39 sale de la ESP. Motivo vacío o de más de 200 caracteres responde MSG-146.
-> - ILA-0065: el filtro por tipo de vehículo queda pendiente de acordar con MOD-04. El ranking agrupa por marca y modelo (TBL-43 muestra el puesto en lugar de un código de modelo, que no existe) y cuenta toda venta registrada, con la fecha de Lima.
+> - ILA-0065: el tipo de vehículo se guarda en `tab_moto` (script `066`) y se elige al registrar la venta (ILA-0012), «Moto» por defecto; las motos anteriores y las recibidas en el taller quedan como «Moto». El ranking agrupa por marca, modelo y tipo (TBL-43 muestra el puesto en lugar de un código de modelo, que no existe) y cuenta toda venta registrada, con la fecha de Lima.
 > - ILA-0043: la utilidad es global (ingresos menos gastos operativos), sin separar por área; está en la pantalla «Gastos operativos». Una fecha vacía también responde MSG-113.
