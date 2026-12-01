@@ -1,38 +1,59 @@
 import { ErrorDominio } from '../../dominio/compartido/errores';
-import { calcularTotales, formatearNumero, SERIE_BOLETA, TipoComprobante } from '../../dominio/comprobantes/Comprobante';
+import { calcularTotales, formatearNumero, serieDe } from '../../dominio/comprobantes/Comprobante';
 import type { ConsultaComprobantes } from '../../dominio/comprobantes/repositorios';
-import { motivoNoEmitibleComoBoleta } from '../../dominio/comprobantes/TransaccionFacturable';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
-import { leerTipoTransaccion } from './EmitirBoleta';
+import {
+  leerIdTransaccion,
+  leerTipoTransaccion,
+  PERFIL_BOLETA,
+  rechazarSiNoEmitible,
+  type PerfilEmision,
+} from './EmisionInmediata';
 
-/** Consultas de INT-018 (TBL-19, vista previa, listado y documento). */
+/** Pantalla de MOD-08 / MOD-04 que pide el listado o la vista previa. */
+export type FlujoComprobante = 'BOLETA';
+
+const PERFILES: Record<FlujoComprobante, PerfilEmision> = {
+  BOLETA: PERFIL_BOLETA,
+};
+
+export function leerFlujo(valor: unknown): FlujoComprobante {
+  if (typeof valor === 'string' && valor in PERFILES) return valor as FlujoComprobante;
+  throw new ErrorDominio('VAL-FLUJO', 'Seleccione un tipo de comprobante válido.', 'flujo');
+}
+
+/** Consultas de INT-018 (TBL-19, vistas previas, listado y documento). */
 export class ConsultarComprobantes {
   constructor(
     private readonly consulta: ConsultaComprobantes,
     private readonly uow: UnidadDeTrabajo,
   ) {}
 
-  /** Pasos 2-4: TBL-19 con transacciones pendientes de boleta (MSG-59 / MSG-60 en la interfaz). */
-  transaccionesPendientes(usuario: UsuarioAutenticado | undefined, texto?: string) {
+  /**
+   * TBL-19 (boletas, DNI). Los MSG-59 y MSG-60 los muestra la interfaz según haya o no filtro.
+   */
+  pendientes(usuario: UsuarioAutenticado | undefined, flujo: FlujoComprobante, texto?: string) {
     autorizar(usuario, Modulos.COMPROBANTES);
-    return this.consulta.transaccionesPendientesBoleta(texto?.trim() || undefined);
+    const documento = flujo === 'BOLETA' ? 'DNI' : 'RUC';
+    return this.consulta.transaccionesPendientes({ documento, texto: texto?.trim() || undefined });
   }
 
-  /** Paso 6: vista previa (N.° referencial, fecha, LBL-10 cliente, LBL-11 detalle, LBL-12 total). */
-  async vistaPrevia(usuario: UsuarioAutenticado | undefined, tipoTransaccion: unknown, id: unknown) {
+  /** Vista previa: N.° referencial, fecha, LBL-13 tipo, LBL-10 cliente, LBL-11 detalle y LBL-12 total. */
+  async vistaPrevia(usuario: UsuarioAutenticado | undefined, flujo: FlujoComprobante, tipoTransaccion: unknown, id: unknown) {
     autorizar(usuario, Modulos.COMPROBANTES);
-    const tipo = leerTipoTransaccion(tipoTransaccion);
+    const tipoT = leerTipoTransaccion(tipoTransaccion);
+    const transaccionId = leerIdTransaccion(id);
     // Lectura dentro de una transacción corta: misma regla que usará la emisión.
-    const t = await this.uow.ejecutar((r) => r.transacciones.bloquear(tipo, Number(id)));
+    const t = await this.uow.ejecutar((r) => r.transacciones.bloquear(tipoT, transaccionId));
     if (!t) throw new ErrorDominio('VAL-TRANSACCION', 'La transacción no existe.', 'transaccion');
-    const motivo = motivoNoEmitibleComoBoleta(t);
-    if (motivo) throw new ErrorDominio('VAL-BOLETA', `No se puede emitir la boleta: ${motivo}.`, 'transaccion');
+    const tipo = rechazarSiNoEmitible(t, PERFILES[flujo]);
 
-    const proximo = await this.consulta.proximoNumero(TipoComprobante.BOLETA, SERIE_BOLETA);
+    const proximo = await this.consulta.proximoNumero(tipo, serieDe(tipo));
     return {
-      numeroReferencial: formatearNumero(SERIE_BOLETA, proximo),
+      tipo,
+      numeroReferencial: formatearNumero(serieDe(tipo), proximo),
       fecha: new Date(),
       transaccion: { tipo: t.tipo, id: t.id, referencia: t.referencia },
       cliente: t.cliente,

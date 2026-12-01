@@ -38,6 +38,10 @@ export enum EstadoPendiente {
 }
 
 export const SERIE_BOLETA = 'B001';
+export const SERIE_FACTURA = 'F001';
+
+export const serieDe = (tipo: TipoComprobante): string => (tipo === TipoComprobante.BOLETA ? SERIE_BOLETA : SERIE_FACTURA);
+
 export const TASA_IGV = 0.18;
 
 const redondear = (n: number) => Math.round(n * 100) / 100;

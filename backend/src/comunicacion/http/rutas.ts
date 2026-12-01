@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { ConsultarComprobantes } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
+import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
 import { MODOS_SUNAT, type ServicioTributarioSimulado } from '../../integraciones/sunat/ServicioTributarioSimulado';
 import type { ConsultarConformidades } from '../../aplicacion/ordenes/ConsultarConformidades';
@@ -1072,7 +1073,7 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ...caja,
     async(async (req, res) => {
       const q = typeof req.query.q === 'string' ? req.query.q : undefined;
-      res.json(await casos.consultarComprobantes.transaccionesPendientes(req.usuario, q));
+      res.json(await casos.consultarComprobantes.pendientes(req.usuario, leerFlujo(req.query.flujo ?? 'BOLETA'), q));
     }),
   );
 
@@ -1081,7 +1082,9 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/comprobantes/vista-previa',
     ...caja,
     async(async (req, res) =>
-      res.json(await casos.consultarComprobantes.vistaPrevia(req.usuario, req.query.tipo, req.query.id)),
+      res.json(
+        await casos.consultarComprobantes.vistaPrevia(req.usuario, leerFlujo(req.query.flujo ?? 'BOLETA'), req.query.tipo, req.query.id),
+      ),
     ),
   );
 

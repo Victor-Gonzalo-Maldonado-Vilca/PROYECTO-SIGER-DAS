@@ -84,12 +84,13 @@ export interface RepositorioPendientes {
 
 // ------------------------- Consultas (solo lectura) -------------------------
 
-/** Fila de TBL-19: transacción pendiente de boleta. */
+/** Fila de TBL-19, TBL-20 y TBL-21: transacción pendiente de comprobante. */
 export interface FilaTransaccionPendiente {
   tipo: TipoTransaccion;
   id: number;
   referencia: string;
   cliente: string;
+  tipoDocumento: 'DNI' | 'RUC';
   documento: string;
   total: number;
   fecha: Date;
@@ -127,7 +128,8 @@ export interface DocumentoComprobante {
 }
 
 export interface ConsultaComprobantes {
-  transaccionesPendientesBoleta(texto?: string): Promise<FilaTransaccionPendiente[]>;
+  /** documento: DNI para boletas, RUC para facturas, null para ambos (ILA-0020). */
+  transaccionesPendientes(filtro: { documento: 'DNI' | 'RUC' | null; texto?: string }): Promise<FilaTransaccionPendiente[]>;
   /** Próximo número de la serie (solo referencial para la vista previa). */
   proximoNumero(tipo: TipoComprobante, serie: string): Promise<number>;
   listar(): Promise<FilaComprobante[]>;

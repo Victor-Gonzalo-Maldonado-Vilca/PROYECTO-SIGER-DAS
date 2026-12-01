@@ -366,28 +366,28 @@ export class RepositorioPendientesTypeORM implements RepositorioPendientes {
 export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
   constructor(private readonly ds: DataSource) {}
 
-  async transaccionesPendientesBoleta(texto?: string): Promise<FilaTransaccionPendiente[]> {
-    // Solo clientes persona natural (DNI) y transacciones listas y sin comprobante vigente.
+  async transaccionesPendientes(filtro: { documento: 'DNI' | 'RUC' | null; texto?: string }): Promise<FilaTransaccionPendiente[]> {
+    // Transacciones listas, sin comprobante vigente y del tipo de documento pedido (DNI boleta, RUC factura).
     const filas: Fila[] = await this.ds.query(
       `SELECT * FROM (
           SELECT 'VENTA_MOTO' AS tipo, v.id, v.nro_venta AS referencia, c.nombre_razon_social AS cliente,
-                 c.numero_documento AS documento, v.precio AS total, v.fecha
+                 c.tipo_documento, c.numero_documento AS documento, v.precio AS total, v.fecha
             FROM tab_venta_moto v
             JOIN tab_cliente c ON c.id = v.cliente_id
-           WHERE v.estado = 'CON_CLIENTE' AND v.precio IS NOT NULL AND c.tipo_documento = 'DNI'
+           WHERE v.estado = 'CON_CLIENTE' AND v.precio IS NOT NULL AND c.tipo_documento IS NOT NULL AND ($2::text IS NULL OR c.tipo_documento = $2)
              AND NOT ${EXISTE_COMPROBANTE('VENTA_MOTO', 'v.id')}
           UNION ALL
-          SELECT 'VENTA_REPUESTO', vr.id, vr.nro_venta, c.nombre_razon_social, c.numero_documento, vr.total, vr.fecha
+          SELECT 'VENTA_REPUESTO', vr.id, vr.nro_venta, c.nombre_razon_social, c.tipo_documento, c.numero_documento, vr.total, vr.fecha
             FROM tab_venta_repuesto vr
             JOIN tab_cliente c ON c.id = vr.cliente_id
-           WHERE vr.estado = 'CONFIRMADA' AND c.tipo_documento = 'DNI'
+           WHERE vr.estado = 'CONFIRMADA' AND c.tipo_documento IS NOT NULL AND ($2::text IS NULL OR c.tipo_documento = $2)
              AND NOT ${EXISTE_COMPROBANTE('VENTA_REPUESTO', 'vr.id')}
           UNION ALL
-          SELECT 'ORDEN_SERVICIO', os.id, os.nro_orden, c.nombre_razon_social, c.numero_documento, p.total, os.fecha_recepcion
+          SELECT 'ORDEN_SERVICIO', os.id, os.nro_orden, c.nombre_razon_social, c.tipo_documento, c.numero_documento, p.total, os.fecha_recepcion
             FROM tab_os os
             JOIN tab_cliente c ON c.id = os.cliente_id
             JOIN LATERAL (SELECT * FROM tab_p WHERE orden_id = os.id ORDER BY fecha DESC LIMIT 1) p ON TRUE
-           WHERE os.estado = 'FINALIZADO' AND p.estado = 'APROBADA' AND c.tipo_documento = 'DNI'
+           WHERE os.estado = 'FINALIZADO' AND p.estado = 'APROBADA' AND c.tipo_documento IS NOT NULL AND ($2::text IS NULL OR c.tipo_documento = $2)
              AND EXISTS (SELECT 1 FROM tab_cs cs WHERE cs.orden_id = os.id)
              AND NOT ${EXISTE_COMPROBANTE('ORDEN_SERVICIO', 'os.id')}
        ) t
@@ -396,13 +396,14 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
           OR t.cliente    ILIKE '%' || $1 || '%'
           OR t.documento  ILIKE '%' || $1 || '%'
        ORDER BY t.fecha`,
-      [texto ?? null],
+      [filtro.texto ?? null, filtro.documento],
     );
     return filas.map((f) => ({
       tipo: f.tipo as TipoTransaccion,
       id: num(f.id),
       referencia: String(f.referencia),
       cliente: String(f.cliente),
+      tipoDocumento: f.tipo_documento as 'DNI' | 'RUC',
       documento: String(f.documento),
       total: num(f.total),
       fecha: f.fecha as Date,
