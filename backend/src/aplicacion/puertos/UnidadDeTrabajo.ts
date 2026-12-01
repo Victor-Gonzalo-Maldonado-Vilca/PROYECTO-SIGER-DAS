@@ -11,6 +11,7 @@ import type {
   RepositorioOrdenesServicio,
   RepositorioRepuestosOrden,
 } from '../../dominio/ordenes/repositorios';
+import type { RepositorioGastos, RepositorioIngresos, RepositorioTiposTransaccion } from '../../dominio/finanzas/repositorios';
 import type { RepositorioProveedores } from '../../dominio/proveedores/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
 import type {
@@ -44,6 +45,9 @@ export interface RepositoriosTransaccionales {
   cuentas: RepositorioCuentas;
   perfiles: RepositorioPerfiles;
   proveedores: RepositorioProveedores;
+  tiposTransaccion: RepositorioTiposTransaccion;
+  gastos: RepositorioGastos;
+  ingresos: RepositorioIngresos;
   auditoria: RepositorioAuditoria;
 }
 

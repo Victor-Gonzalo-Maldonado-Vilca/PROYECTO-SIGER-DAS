@@ -14,6 +14,9 @@ import Usuarios from './paginas/Usuarios';
 import Perfiles from './paginas/Perfiles';
 import Proformas from './paginas/Proformas';
 import Proveedores from './paginas/Proveedores';
+import Gastos from './paginas/Gastos';
+import Ingresos from './paginas/Ingresos';
+import TiposTransaccion from './paginas/TiposTransaccion';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
@@ -44,6 +47,9 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'usuarios', titulo: 'Usuarios', modulo: 'MOD-01', componente: Usuarios },
   // ILA-0031: Gestión de Permisos (perfiles, MOD-01)
   { clave: 'perfiles', titulo: 'Perfiles', modulo: 'MOD-01', componente: Perfiles },
+  { clave: 'tipos-transaccion', titulo: 'Tipos de transacción', modulo: 'MOD-09', componente: TiposTransaccion },
+  { clave: 'gastos', titulo: 'Gastos operativos', modulo: 'MOD-09', componente: Gastos },
+  { clave: 'ingresos', titulo: 'Ingresos', modulo: 'MOD-09', componente: Ingresos },
 ];
 
 export default function App() {

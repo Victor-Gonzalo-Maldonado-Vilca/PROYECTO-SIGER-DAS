@@ -144,3 +144,51 @@ export interface Proveedor {
   precioVenta: number | null;
   version: number;
 }
+
+// MOD-09 Tipos de transacción
+export interface TipoTransaccionNegocio {
+  id: number;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  estado: 'ACTIVO' | 'INACTIVO';
+  fechaCreacion: string;
+  version: number;
+}
+
+// MOD-09 Gastos operativos
+export interface CategoriaGasto {
+  id: number;
+  nombre: string;
+}
+
+export interface Gasto {
+  id: number;
+  concepto: string;
+  monto: number;
+  fecha: string;
+  categoriaId: number;
+  categoria: string;
+  version: number;
+}
+
+// MOD-09 Ingresos
+export interface AreaNegocio {
+  id: number;
+  nombre: string;
+  habilitada: boolean;
+}
+
+export interface Ingreso {
+  id: number;
+  codigo: string;
+  fecha: string;
+  area: string;
+  monto: number;
+  concepto: string;
+}
+
+export interface TotalesIngresos {
+  areas: { areaId: number; area: string; total: number }[];
+  total: number;
+}

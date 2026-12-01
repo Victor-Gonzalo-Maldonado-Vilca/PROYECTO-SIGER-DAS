@@ -8,6 +8,8 @@ import {
   RepositorioPendientesTypeORM,
   RepositorioTransaccionesFacturablesTypeORM,
 } from './repositorios/comprobantes';
+import { RepositorioGastosTypeORM } from './repositorios/gastos';
+import { RepositorioIngresosTypeORM } from './repositorios/ingresos';
 import {
   RepositorioConformidadesTypeORM,
   RepositorioHistorialOrdenTypeORM,
@@ -20,6 +22,7 @@ import { RepositorioPersonalTypeORM } from './repositorios/personal';
 import { RepositorioPagosSueldoTypeORM, RepositorioSueldosTypeORM } from './repositorios/sueldos';
 import { RepositorioProveedoresTypeORM } from './repositorios/proveedores';
 import { RepositorioProformasTypeORM } from './repositorios/proformas';
+import { RepositorioTiposTransaccionTypeORM } from './repositorios/tiposTransaccion';
 import { RepositorioMotosTypeORM, RepositorioVentasMotoTypeORM } from './repositorios/ventas';
 
 /**
@@ -52,6 +55,9 @@ export class UnidadDeTrabajoTypeORM implements UnidadDeTrabajo {
         cuentas: new RepositorioCuentasTypeORM(em),
         perfiles: new RepositorioPerfilesTypeORM(em),
         proveedores: new RepositorioProveedoresTypeORM(em),
+        tiposTransaccion: new RepositorioTiposTransaccionTypeORM(em),
+        gastos: new RepositorioGastosTypeORM(em),
+        ingresos: new RepositorioIngresosTypeORM(em),
         auditoria: new RepositorioAuditoriaTypeORM(em),
       }),
     );

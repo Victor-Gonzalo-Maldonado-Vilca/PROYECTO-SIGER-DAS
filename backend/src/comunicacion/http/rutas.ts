@@ -16,6 +16,21 @@ import type { ActualizarProveedor } from '../../aplicacion/proveedores/Actualiza
 import type { ConsultarProveedores } from '../../aplicacion/proveedores/ConsultarProveedores';
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
+import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
+import type { CalcularUtilidad } from '../../aplicacion/finanzas/CalcularUtilidad';
+import { leerCuerpoIngreso, leerIdIngreso } from './esquemas/ingresos';
+import type { RegistrarIngreso } from '../../aplicacion/finanzas/RegistrarIngreso';
+import type { EliminarIngreso } from '../../aplicacion/finanzas/EliminarIngreso';
+import type { ConsultarIngresos } from '../../aplicacion/finanzas/ConsultarIngresos';
+import type { RegistrarGasto } from '../../aplicacion/finanzas/RegistrarGasto';
+import type { ConsultarGastos } from '../../aplicacion/finanzas/ConsultarGastos';
+import type { ActualizarGasto } from '../../aplicacion/finanzas/ActualizarGasto';
+import type { EliminarGasto } from '../../aplicacion/finanzas/EliminarGasto';
+import { leerCuerpoTipoTransaccion, leerIdTipoTransaccion } from './esquemas/tiposTransaccion';
+import type { RegistrarTipoTransaccion } from '../../aplicacion/finanzas/RegistrarTipoTransaccion';
+import type { ConsultarTiposTransaccion } from '../../aplicacion/finanzas/ConsultarTiposTransaccion';
+import type { ActualizarTipoTransaccion } from '../../aplicacion/finanzas/ActualizarTipoTransaccion';
+import type { EliminarTipoTransaccion } from '../../aplicacion/finanzas/EliminarTipoTransaccion';
 import type { ActualizarCliente } from '../../aplicacion/clientes/ActualizarCliente';
 import type { ConsultarClientes } from '../../aplicacion/clientes/ConsultarClientes';
 import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCliente';
@@ -83,6 +98,18 @@ export interface CasosDeUso {
   consultarProveedores: ConsultarProveedores;
   actualizarProveedor: ActualizarProveedor;
   eliminarProveedor: EliminarProveedor;
+  registrarTipoTransaccion: RegistrarTipoTransaccion;
+  consultarTiposTransaccion: ConsultarTiposTransaccion;
+  actualizarTipoTransaccion: ActualizarTipoTransaccion;
+  eliminarTipoTransaccion: EliminarTipoTransaccion;
+  registrarGasto: RegistrarGasto;
+  consultarGastos: ConsultarGastos;
+  actualizarGasto: ActualizarGasto;
+  eliminarGasto: EliminarGasto;
+  registrarIngreso: RegistrarIngreso;
+  eliminarIngreso: EliminarIngreso;
+  consultarIngresos: ConsultarIngresos;
+  calcularUtilidad: CalcularUtilidad;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -401,6 +428,175 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) =>
       res.json(await casos.eliminarProveedor.ejecutar(leerIdProveedor(req.params.id), req.usuario)),
     ),
+  );
+
+  // ---------------- MOD-09 Tipos de transacción (EDU-0003, ILA-0008 a ILA-0011) ----------------
+  const finanzas = [conSesion, requiereModulo(Modulos.FINANCIERO)];
+
+  // ILA-0009: TBL-09 con INP-12 (?nombre=) y SEL-07 (?estado=)
+  r.get(
+    '/tipos-transaccion',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarTiposTransaccion.listar(req.usuario, req.query))),
+  );
+
+  // ILA-0009: BTN-14 Ver Detalle
+  r.get(
+    '/tipos-transaccion/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(await casos.consultarTiposTransaccion.detalle(req.usuario, leerIdTipoTransaccion(req.params.id))),
+    ),
+  );
+
+  // ILA-0008: BTN-01 Guardar
+  r.post(
+    '/tipos-transaccion',
+    ...finanzas,
+    async(async (req, res) =>
+      res
+        .status(201)
+        .json(await casos.registrarTipoTransaccion.ejecutar(leerCuerpoTipoTransaccion(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0010: BTN-01 Guardar
+  r.put(
+    '/tipos-transaccion/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.actualizarTipoTransaccion.ejecutar(
+          leerIdTipoTransaccion(req.params.id),
+          leerCuerpoTipoTransaccion(req.body),
+          req.usuario,
+        ),
+      ),
+    ),
+  );
+
+  // ILA-0011: BTN-17 Seleccionar (verifica dependencias antes de MOD-04)
+  r.get(
+    '/tipos-transaccion/:id/eliminacion',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(await casos.eliminarTipoTransaccion.verificar(leerIdTipoTransaccion(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ILA-0011: BTN-18 Confirmar Eliminación (motivo y observaciones en el cuerpo)
+  r.delete(
+    '/tipos-transaccion/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.eliminarTipoTransaccion.ejecutar(
+          leerIdTipoTransaccion(req.params.id),
+          leerCuerpoTipoTransaccion(req.body),
+          req.usuario,
+        ),
+      ),
+    ),
+  );
+
+  // ---------------- MOD-09 Gastos operativos (EDU-0010, ILA-0039 a ILA-0042) ----------------
+
+  // ILA-0040: TBL-32 con SEL-13 (?categoriaId=) y SEL-14 (?desde=&hasta=)
+  r.get(
+    '/gastos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarGastos.listar(req.usuario, req.query))),
+  );
+
+  // SEL-12: catálogo de categorías (antes de /:id)
+  r.get(
+    '/gastos/categorias',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarGastos.categorias(req.usuario))),
+  );
+
+  // ILA-0041: BTN-03 Editar
+  r.get(
+    '/gastos/:id',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarGastos.detalle(req.usuario, leerIdGasto(req.params.id)))),
+  );
+
+  // ILA-0039: BTN-01 Guardar
+  r.post(
+    '/gastos',
+    ...finanzas,
+    async(async (req, res) =>
+      res.status(201).json(await casos.registrarGasto.ejecutar(leerCuerpoGasto(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0041: BTN-01 Guardar (MOD-18 modal)
+  r.put(
+    '/gastos/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.actualizarGasto.ejecutar(leerIdGasto(req.params.id), leerCuerpoGasto(req.body), req.usuario),
+      ),
+    ),
+  );
+
+  // ILA-0042: BTN-20 Confirmar (MOD-19 modal)
+  r.delete(
+    '/gastos/:id',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.eliminarGasto.ejecutar(leerIdGasto(req.params.id), req.usuario))),
+  );
+
+  // ---------------- MOD-09 Ingresos (EDU-0014, ILA-0056, ILA-0057, ILA-0059) ----------------
+
+  // TBL-28 y TBL-31 con INP-69 (?q=)
+  r.get(
+    '/ingresos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.listar(req.usuario, req.query.q))),
+  );
+
+  // SEL-20 y SEL-23
+  r.get(
+    '/ingresos/areas',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.areas(req.usuario))),
+  );
+
+  // ILA-0059: BTN-62 Consultar (?desde=&hasta=&areaId=)
+  r.get(
+    '/ingresos/totales',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarIngresos.totales(req.usuario, req.query))),
+  );
+
+  // ILA-0056: BTN-61 Registrar Ingreso
+  r.post(
+    '/ingresos',
+    ...finanzas,
+    async(async (req, res) =>
+      res.status(201).json(await casos.registrarIngreso.ejecutar(leerCuerpoIngreso(req.body), req.usuario)),
+    ),
+  );
+
+  // ILA-0057: BTN-67 Confirmar Eliminación (motivo en el cuerpo)
+  r.delete(
+    '/ingresos/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.eliminarIngreso.ejecutar(leerIdIngreso(req.params.id), leerCuerpoIngreso(req.body), req.usuario),
+      ),
+    ),
+  );
+
+  // ILA-0043: BTN-08 Calcular Utilidad (?desde=&hasta=)
+  r.get(
+    '/utilidad',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.calcularUtilidad.ejecutar(req.usuario, req.query))),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------

@@ -80,6 +80,9 @@ docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-ent
 | `024_perfil_nombre_unico.sql` | Integrante 2 | MOD-01 Nombre de perfil único sin distinguir mayúsculas |
 | `025_perfil_version.sql` | Integrante 2 | MOD-01 Bloqueo optimista al editar perfiles |
 | `060_proveedores.sql` | Integrante 1 | MOD-06 Proveedores |
+| `061_tipos_transaccion.sql` | Integrante 1 | MOD-09 Tipos de transacción |
+| `062_gastos_operativos.sql` | Integrante 1 | MOD-09 Gastos operativos |
+| `063_ingresos.sql` | Integrante 1 | MOD-09 Ingresos por área |
 
 Quien agrega un script a `db/init/` suma su fila en esta tabla en el mismo Pull Request. Una base creada desde cero ya los incluye.
 

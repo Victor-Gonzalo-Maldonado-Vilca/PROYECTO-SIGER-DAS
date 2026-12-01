@@ -1,0 +1,64 @@
+import type { DataSource } from 'typeorm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CalcularUtilidad } from '../aplicacion/finanzas/CalcularUtilidad';
+import { ConsultarIngresos } from '../aplicacion/finanzas/ConsultarIngresos';
+import { EliminarIngreso } from '../aplicacion/finanzas/EliminarIngreso';
+import { RegistrarIngreso } from '../aplicacion/finanzas/RegistrarIngreso';
+import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
+import { crearFuenteDatos } from './fuenteDatos';
+import { ConsultaIngresosTypeORM } from './repositorios/ingresos';
+import { ConsultaUtilidadTypeORM } from './repositorios/utilidad';
+import { UnidadDeTrabajoTypeORM } from './UnidadDeTrabajoTypeORM';
+
+// MOD-09 contra PostgreSQL real; solo se borran las filas cuyos ids crea esta corrida.
+let ds: DataSource;
+let gerente: UsuarioAutenticado;
+let uow: UnidadDeTrabajoTypeORM;
+const creados: number[] = [];
+
+beforeAll(async () => {
+  ds = crearFuenteDatos();
+  await ds.initialize();
+  const [g] = await ds.query(`SELECT id FROM tab_usuario WHERE usuario = 'gerente'`);
+  gerente = {
+    id: Number(g.id),
+    usuario: 'gerente',
+    nombreCompleto: 'Gerente',
+    rol: Rol.GERENTE,
+    modulos: [Modulos.FINANCIERO],
+  };
+  uow = new UnidadDeTrabajoTypeORM(ds);
+});
+
+afterAll(async () => {
+  await ds.query(`DELETE FROM tab_auditoria WHERE entidad = 'Tab_ING' AND entidad_id = ANY($1)`, [creados]);
+  await ds.query(`DELETE FROM tab_ingreso WHERE id = ANY($1)`, [creados]);
+  await ds.destroy();
+});
+
+describe('MOD-09 Ingresos (integración)', () => {
+  it('ILA-0056, 0057 y 0059: registra, totaliza por área y elimina', async () => {
+    const consultar = new ConsultarIngresos(new ConsultaIngresosTypeORM(ds));
+    const area = (await consultar.areas(gerente)).find((a) => a.habilitada)!;
+    // Una fecha antigua aísla los totales de los ingresos reales.
+    const datos = { areaId: area.id, concepto: 'Prueba de integración', fecha: '2001-03-15' };
+    for (const monto of ['0.10', '0.20']) {
+      const r = await new RegistrarIngreso(uow).ejecutar({ ...datos, monto }, gerente);
+      creados.push(r.ingresoId);
+    }
+
+    const periodo = { desde: '2001-03-01', hasta: '2001-03-31' };
+    expect(await consultar.totales(gerente, periodo)).toEqual({
+      areas: [{ areaId: area.id, area: area.nombre, total: 0.3 }],
+      total: 0.3,
+    });
+    expect(await consultar.listar(gerente, '15/03/2001')).toHaveLength(2);
+    // ILA-0043 sobre el mismo período, sin gastos registrados en 2001-03.
+    const utilidad = new CalcularUtilidad(new ConsultaUtilidadTypeORM(ds));
+    expect(await utilidad.ejecutar(gerente, periodo)).toMatchObject({ ingresos: 0.3, gastos: 0, utilidad: 0.3 });
+
+    const r = await new EliminarIngreso(uow).ejecutar(creados[0], { motivo: 'Prueba' }, gerente);
+    expect(r).toMatchObject({ codigo: 'MSG-134' });
+    expect(await consultar.totales(gerente, periodo)).toMatchObject({ total: 0.2 });
+  });
+});
