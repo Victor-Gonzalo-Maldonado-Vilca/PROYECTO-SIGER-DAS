@@ -42,6 +42,7 @@ afterAll(async () => {
   await borrarAuditoria('Tab_gasto_operativo', gastos);
   await borrarAuditoria('Tab_ING', ingresos);
   await ds.query(`DELETE FROM tab_reporte_detalle WHERE reporte_id = ANY($1)`, [reportes]);
+  await ds.query(`DELETE FROM tab_reporte_rendimiento WHERE reporte_id = ANY($1)`, [reportes]);
   await ds.query(`DELETE FROM tab_reporte_financiero WHERE id = ANY($1)`, [reportes]);
   await ds.query(`DELETE FROM tab_gasto_operativo WHERE id = ANY($1)`, [gastos]);
   await ds.query(`DELETE FROM tab_ingreso WHERE id = ANY($1)`, [ingresos]);
@@ -134,7 +135,26 @@ describe('MOD-09 Reporte financiero (integración)', () => {
     expect(todas.detalle.slice(-2).map((d) => d.area)).toEqual(['Gastos generales', 'Planilla']);
     expect(todas.detalle.at(-1)).toEqual({ areaId: null, area: 'Planilla', ingresos: 0, egresos: 1200.5, utilidad: -1200.5 });
     const consultar = new ConsultarReportes(new ConsultaReportesTypeORM(ds));
-    expect(await consultar.detalle(gerente, todas.reporteId)).toMatchObject({ detalle: todas.detalle, rendimiento: tbl38 });
+    // Un ingreso posterior no altera el reporte ya generado.
+    const posterior = await new RegistrarIngreso(uow).ejecutar(
+      { areaId: taller.id, empleadoId: e.id, monto: '10', concepto: 'Posterior al reporte', fecha: '2001-06-15' },
+      gerente,
+    );
+    ingresos.push(posterior.ingresoId);
+    expect(await consultar.detalle(gerente, todas.reporteId)).toMatchObject({
+      detalle: todas.detalle,
+      rendimiento: tbl38,
+      rendimientoActual: false,
+    });
+    // Un reporte anterior al script 070 no tiene copia: se calcula y se avisa.
+    await ds.query(`UPDATE tab_reporte_financiero SET rendimiento_guardado = FALSE WHERE id = $1`, [todas.reporteId]);
+    expect(await consultar.detalle(gerente, todas.reporteId)).toMatchObject({
+      rendimiento: [{ ...tbl38[0], servicios: 2, total: 100 }],
+      rendimientoActual: true,
+    });
+    await new EliminarReporte(uow).ejecutar(todas.reporteId, { motivo: 'Prueba' }, gerente);
+    const quedan = await ds.query(`SELECT 1 FROM tab_reporte_rendimiento WHERE reporte_id = $1`, [todas.reporteId]);
+    expect(quedan).toHaveLength(0);
 
     const [area] = await ds.query(`SELECT id FROM tab_area_negocio WHERE nombre = 'Venta de Motos'`);
     const unArea = await generar.ejecutar({ ...rango, areaId: area.id }, gerente);
@@ -142,7 +162,7 @@ describe('MOD-09 Reporte financiero (integración)', () => {
     expect(unArea.detalle.map((d) => d.area)).not.toContain('Planilla');
 
     expect(await new ConsultaUtilidadTypeORM(ds).totales(fecha, fecha)).toEqual({
-      ingresos: 90,
+      ingresos: 100,
       gastos: 20,
       sueldos: 1200.5,
     });

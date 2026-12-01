@@ -32,8 +32,8 @@ const uow: UnidadDeTrabajo = {
           return montos;
         },
         rendimiento: async () => rendimiento,
-        registrar: async (datos: object, usuarioId: number, detalle: object[]) => {
-          tx.reportes.push({ ...datos, usuarioId, detalle });
+        registrar: async (datos: object, usuarioId: number, detalle: object[], guardado: object[]) => {
+          tx.reportes.push({ ...datos, usuarioId, detalle, rendimiento: guardado });
           return { id: 1, codigo: 'REP-0001' };
         },
       },
@@ -86,8 +86,13 @@ describe('ILA-0060 Generar reporte financiero', () => {
       rendimiento,
     });
     expect(pedido).toEqual(['2026-11-01', '2026-11-30', null]);
-    expect(reportes[0]).toMatchObject({ tipoPeriodo: 'MENSUAL', areaId: null, usuarioId: 7, detalle });
+    expect(reportes[0]).toMatchObject({ tipoPeriodo: 'MENSUAL', areaId: null, usuarioId: 7, detalle, rendimiento });
     expect(auditoria[0]).toMatchObject({ accion: 'GENERAR_REPORTE', entidad: 'Tab_REP', entidadId: 1 });
+  });
+
+  it('no guarda rendimiento cuando el área no lo muestra', async () => {
+    await generar({ ...datos, areaId: '2' });
+    expect(reportes[0]).toMatchObject({ rendimiento: [] });
   });
 
   it('filtra por el área elegida', async () => {

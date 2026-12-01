@@ -5,7 +5,7 @@ import { TablaMecanicos } from './TablaMecanicos';
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 
-export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'detalle' | 'rendimiento'> }) {
+export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'detalle' | 'rendimiento' | 'rendimientoActual'> }) {
   // Se suma en céntimos para no arrastrar error de coma flotante.
   const total = (campo: 'ingresos' | 'egresos' | 'utilidad') =>
     reporte.detalle.reduce((suma, f) => suma + Math.round(f[campo] * 100), 0) / 100;
@@ -61,6 +61,9 @@ export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'de
       {reporte.rendimiento && (
         <>
           <h3>Rendimiento por mecánico</h3>
+          {reporte.rendimientoActual && (
+            <p className="sutil">Este reporte no guardó el rendimiento: se muestra con los datos actuales.</p>
+          )}
           <TablaMecanicos filas={reporte.rendimiento} />
         </>
       )}

@@ -33,13 +33,18 @@ export const muestraRendimiento = (area: string | null) => area === null || area
 /** Repositorio transaccional de Tab_REP y Tab_DRA. */
 export interface RepositorioReportes {
   desglosar(desde: string, hasta: string, areaId: number | null): Promise<DetalleReporte[]>;
-  /** TBL-38: se calcula al consultar, no se guarda. */
+  /** TBL-38 del período; se copia con el reporte. */
   rendimiento(desde: string, hasta: string): Promise<IngresoMecanico[]>;
-  registrar(datos: DatosReporte, usuarioId: number, detalle: FilaReporte[]): Promise<{ id: number; codigo: string }>;
+  registrar(
+    datos: DatosReporte,
+    usuarioId: number,
+    detalle: FilaReporte[],
+    rendimiento: IngresoMecanico[],
+  ): Promise<{ id: number; codigo: string }>;
   /** Lee el reporte bloqueándolo (FOR UPDATE) hasta el COMMIT. */
   bloquear(reporteId: number): Promise<ReporteBloqueado | null>;
   marcarExportacion(reporteId: number): Promise<void>;
-  /** Borra Tab_DRA y luego Tab_REP. */
+  /** Borra Tab_DRA, la copia de TBL-38 y luego Tab_REP. */
   eliminar(reporteId: number): Promise<void>;
 }
 
@@ -100,6 +105,11 @@ export interface ReporteCompleto extends FilaReporteGenerado {
   detalle: FilaReporte[];
 }
 
+export interface ReporteGuardado extends ReporteCompleto {
+  /** null en reportes anteriores al script 070. */
+  rendimientoGuardado: IngresoMecanico[] | null;
+}
+
 /** SEL-31 y SEL-32: código o área, y rango de fechas. */
 export interface FiltroReportes {
   texto?: string;
@@ -110,7 +120,7 @@ export interface FiltroReportes {
 /** Consultas de solo lectura (ILA-0061). */
 export interface ConsultaReportes {
   listar(filtro: FiltroReportes): Promise<FilaReporteGenerado[]>;
-  detalle(reporteId: number): Promise<ReporteCompleto | null>;
+  detalle(reporteId: number): Promise<ReporteGuardado | null>;
   rendimiento(desde: string, hasta: string): Promise<IngresoMecanico[]>;
 }
 

@@ -18,7 +18,7 @@ export class GenerarReporteFinanciero {
       const rendimiento = muestraRendimiento(area?.nombre ?? null)
         ? await r.reportes.rendimiento(datos.desde, datos.hasta)
         : null;
-      const { id, codigo } = await r.reportes.registrar(datos, usuario.id, detalle);
+      const { id, codigo } = await r.reportes.registrar(datos, usuario.id, detalle, rendimiento ?? []);
       await r.auditoria.registrar({
         usuarioId: usuario.id,
         accion: 'GENERAR_REPORTE',

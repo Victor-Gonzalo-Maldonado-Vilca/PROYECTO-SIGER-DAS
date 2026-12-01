@@ -216,6 +216,8 @@ export interface ReporteGenerado {
   detalle: { areaId: number | null; area: string; ingresos: number; egresos: number; utilidad: number }[];
   /** TBL-38; null cuando el área del reporte no es el taller. */
   rendimiento: IngresoMecanico[] | null;
+  /** true en reportes anteriores sin copia guardada. */
+  rendimientoActual?: boolean;
 }
 
 export interface FilaReporte {
@@ -228,7 +230,7 @@ export interface FilaReporte {
   fechaGeneracion: string;
 }
 
-export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle' | 'rendimiento'>;
+export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle' | 'rendimiento' | 'rendimientoActual'>;
 
 export interface ModelosVendidos {
   mensaje?: string;

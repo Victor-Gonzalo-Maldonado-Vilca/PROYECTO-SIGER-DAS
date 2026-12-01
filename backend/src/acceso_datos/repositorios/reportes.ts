@@ -8,9 +8,10 @@ import type {
   FiltroReportes,
   RepositorioReportes,
   ReporteBloqueado,
-  ReporteCompleto,
+  ReporteGuardado,
   TipoPeriodo,
 } from '../../dominio/finanzas/ReporteFinanciero';
+import type { IngresoMecanico } from '../../dominio/finanzas/repositorios';
 import { ingresosPorMecanico } from './ingresos';
 
 type Fila = Record<string, unknown>;
@@ -50,10 +51,15 @@ export class RepositorioReportesTypeORM implements RepositorioReportes {
     return ingresosPorMecanico(this.em, { desde, hasta });
   }
 
-  async registrar(d: DatosReporte, usuarioId: number, detalle: FilaReporte[]): Promise<{ id: number; codigo: string }> {
+  async registrar(
+    d: DatosReporte,
+    usuarioId: number,
+    detalle: FilaReporte[],
+    rendimiento: IngresoMecanico[],
+  ): Promise<{ id: number; codigo: string }> {
     const [f]: Fila[] = await this.em.query(
-      `INSERT INTO tab_reporte_financiero (tipo_periodo, desde, hasta, area_id, usuario_id)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id, codigo`,
+      `INSERT INTO tab_reporte_financiero (tipo_periodo, desde, hasta, area_id, usuario_id, rendimiento_guardado)
+       VALUES ($1, $2, $3, $4, $5, TRUE) RETURNING id, codigo`,
       [d.tipoPeriodo, d.desde, d.hasta, d.areaId, usuarioId],
     );
     for (const fila of detalle) {
@@ -61,6 +67,13 @@ export class RepositorioReportesTypeORM implements RepositorioReportes {
         `INSERT INTO tab_reporte_detalle (reporte_id, area_id, area, ingresos, egresos, utilidad)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [f.id, fila.areaId, fila.area, fila.ingresos, fila.egresos, fila.utilidad],
+      );
+    }
+    for (const m of rendimiento) {
+      await this.em.query(
+        `INSERT INTO tab_reporte_rendimiento (reporte_id, empleado_id, mecanico, servicios, total)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [f.id, m.empleadoId, m.mecanico, m.servicios, m.total],
       );
     }
     return { id: Number(f.id), codigo: String(f.codigo) };
@@ -81,13 +94,14 @@ export class RepositorioReportesTypeORM implements RepositorioReportes {
 
   async eliminar(reporteId: number): Promise<void> {
     await this.em.query(`DELETE FROM tab_reporte_detalle WHERE reporte_id = $1`, [reporteId]);
+    await this.em.query(`DELETE FROM tab_reporte_rendimiento WHERE reporte_id = $1`, [reporteId]);
     await this.em.query(`DELETE FROM tab_reporte_financiero WHERE id = $1`, [reporteId]);
   }
 }
 
 const SELECCION = `SELECT r.id, r.codigo, r.tipo_periodo, TO_CHAR(r.desde, 'YYYY-MM-DD') AS desde,
                           TO_CHAR(r.hasta, 'YYYY-MM-DD') AS hasta, COALESCE(a.nombre, 'Todas las áreas') AS area,
-                          r.fecha_generacion
+                          r.fecha_generacion, r.rendimiento_guardado
                      FROM tab_reporte_financiero r LEFT JOIN tab_area_negocio a ON a.id = r.area_id`;
 
 const aReporte = (f: Fila): FilaReporteGenerado => ({
@@ -122,7 +136,7 @@ export class ConsultaReportesTypeORM implements ConsultaReportes {
     return ingresosPorMecanico(this.ds, { desde, hasta });
   }
 
-  async detalle(reporteId: number): Promise<ReporteCompleto | null> {
+  async detalle(reporteId: number): Promise<ReporteGuardado | null> {
     const [f]: Fila[] = await this.ds.query(`${SELECCION} WHERE r.id = $1`, [reporteId]);
     if (!f) return null;
     const filas: Fila[] = await this.ds.query(
@@ -130,8 +144,20 @@ export class ConsultaReportesTypeORM implements ConsultaReportes {
          FROM tab_reporte_detalle WHERE reporte_id = $1 ORDER BY area_id NULLS LAST, id`,
       [reporteId],
     );
+    const copia: Fila[] = await this.ds.query(
+      `SELECT empleado_id, mecanico, servicios, total FROM tab_reporte_rendimiento WHERE reporte_id = $1 ORDER BY id`,
+      [reporteId],
+    );
     return {
       ...aReporte(f),
+      rendimientoGuardado: f.rendimiento_guardado
+        ? copia.map((m) => ({
+            empleadoId: Number(m.empleado_id),
+            mecanico: String(m.mecanico),
+            servicios: Number(m.servicios),
+            total: Number(m.total),
+          }))
+        : null,
       detalle: filas.map((d) => ({
         areaId: d.area_id == null ? null : Number(d.area_id),
         area: String(d.area),

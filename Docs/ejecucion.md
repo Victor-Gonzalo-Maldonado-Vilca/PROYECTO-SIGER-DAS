@@ -89,6 +89,7 @@ docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-ent
 | `067_ingreso_mecanico.sql` | Integrante 1 | MOD-09 Mecánico en el ingreso de taller; sin él no se registran ingresos ni se dan de baja empleados |
 | `068_datos_demo_personal.sql` | Integrante 1 | Datos demo: 2 mecánicos con sueldo vigente y su pago de noviembre de 2026 (opcional, solo para probar) |
 | `069_datos_demo_ingresos_taller.sql` | Integrante 1 | Datos demo: 3 ingresos de taller de los mecánicos demo (opcional; requiere `067` y `068`) |
+| `070_reporte_rendimiento.sql` | Integrante 1 | MOD-09 Rendimiento por mecánico guardado con el reporte; sin él no se generan ni se consultan reportes |
 
 Quien agrega un script a `db/init/` suma su fila en esta tabla en el mismo Pull Request. Una base creada desde cero ya los incluye.
 

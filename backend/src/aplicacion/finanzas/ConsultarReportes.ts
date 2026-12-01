@@ -27,11 +27,15 @@ export class ConsultarReportes {
   /** LBL-36 y TBL-38. */
   async detalle(usuarioSesion: UsuarioAutenticado | undefined, reporteId: number) {
     autorizar(usuarioSesion, Modulos.FINANCIERO);
-    const reporte = await this.consulta.detalle(reporteId);
-    if (!reporte) throw errorReporteNoDisponible();
+    const guardado = await this.consulta.detalle(reporteId);
+    if (!guardado) throw errorReporteNoDisponible();
+    const { rendimientoGuardado, ...reporte } = guardado;
     // «Todas las áreas» es el texto de la consulta para un reporte sin área.
-    const area = reporte.area === 'Todas las áreas' ? null : reporte.area;
-    const rendimiento = muestraRendimiento(area) ? await this.consulta.rendimiento(reporte.desde, reporte.hasta) : null;
-    return { ...reporte, rendimiento };
+    const muestra = muestraRendimiento(reporte.area === 'Todas las áreas' ? null : reporte.area);
+    const rendimientoActual = muestra && rendimientoGuardado === null;
+    const rendimiento = !muestra
+      ? null
+      : (rendimientoGuardado ?? (await this.consulta.rendimiento(reporte.desde, reporte.hasta)));
+    return { ...reporte, rendimiento, rendimientoActual };
   }
 }

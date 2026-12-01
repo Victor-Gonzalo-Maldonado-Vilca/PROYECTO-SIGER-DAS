@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EntradaAuditoria } from '../../dominio/auditoria/RepositorioAuditoria';
 import { ErrorAutorizacion } from '../../dominio/compartido/errores';
-import type { ConsultaReportes, ReporteCompleto } from '../../dominio/finanzas/ReporteFinanciero';
+import type { ConsultaReportes, ReporteGuardado } from '../../dominio/finanzas/ReporteFinanciero';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { ConsultarReportes } from './ConsultarReportes';
@@ -101,22 +101,30 @@ describe('ILA-0061 Consultar e imprimir reportes', () => {
     await expect(new ConsultarReportes(consulta).detalle(gerente, 9)).rejects.toMatchObject(noDisponible);
   });
 
+  const guardado = [{ empleadoId: 5, mecanico: 'Guardado', servicios: 1, total: 10 }];
+  const actual = [{ empleadoId: 5, mecanico: 'Actual', servicios: 2, total: 30 }];
+
   it.each([
-    ['Todas las áreas', [{ empleadoId: 5, mecanico: 'A', servicios: 1, total: 10 }]],
-    ['Servicio de Taller', [{ empleadoId: 5, mecanico: 'A', servicios: 1, total: 10 }]],
-    ['Venta de Motos', null],
-  ])('el detalle de «%s» calcula TBL-38 solo si corresponde', async (area, esperado) => {
+    ['Todas las áreas', guardado, guardado, false, 0],
+    ['Servicio de Taller', [], [], false, 0],
+    ['Todas las áreas', null, actual, true, 1],
+    ['Venta de Motos', [], null, false, 0],
+  ])('TBL-38 de «%s» sale de la copia guardada (%#)', async (area, rendimientoGuardado, esperado, calculado, consultas) => {
     const pedidos: string[][] = [];
     const caso = new ConsultarReportes({
       ...consulta,
-      detalle: async () => ({ area, desde: '2026-11-01', hasta: '2026-11-30' }) as ReporteCompleto,
+      detalle: async () =>
+        ({ area, desde: '2026-11-01', hasta: '2026-11-30', rendimientoGuardado }) as unknown as ReporteGuardado,
       rendimiento: async (desde, hasta) => {
         pedidos.push([desde, hasta]);
-        return [{ empleadoId: 5, mecanico: 'A', servicios: 1, total: 10 }];
+        return actual;
       },
     });
-    expect((await caso.detalle(gerente, 1)).rendimiento).toEqual(esperado);
-    expect(pedidos).toEqual(esperado ? [['2026-11-01', '2026-11-30']] : []);
+    const r = await caso.detalle(gerente, 1);
+    expect(r.rendimiento).toEqual(esperado);
+    expect(r.rendimientoActual).toBe(calculado);
+    expect(r).not.toHaveProperty('rendimientoGuardado');
+    expect(pedidos).toHaveLength(consultas);
   });
 
   it('marca la fecha de impresión y la audita (MSG-143)', async () => {
