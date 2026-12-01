@@ -6,12 +6,7 @@ Lo hecho. Lo que falta está en [I1-pendiente-I3.md](I1-pendiente-I3.md). Actual
 
 De las 23 ILA asignadas: **22 completas y 1 pendiente** (ILA-0064, depende del Integrante 3).
 
-| Entrega | Dónde está |
-|---|---|
-| MOD-06 y MOD-09 hasta el script `065` | En `main` |
-| Sueldos en la utilidad y el reporte (0043, 0060), taller con mecánico y su desglose (0056, 0058), rendimiento por mecánico (0060), PDF (0061, 0062) y tipo de vehículo (0065); scripts `066` a `070` | Pull Request de la fase 3 (`integrante-1` → `main`) |
-
-Lo de la segunda fila está en `main` cuando ese Pull Request se fusione. Después, aplica los scripts `066` a `070`.
+Todo lo completado está en `main`. Al actualizar, aplica los scripts `066` a `070`.
 
 ## Completado
 
