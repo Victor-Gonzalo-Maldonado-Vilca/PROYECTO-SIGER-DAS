@@ -1,8 +1,10 @@
 import type { DataSource, EntityManager } from 'typeorm';
-import type { AreaNegocio, DatosIngreso, Ingreso } from '../../dominio/finanzas/Ingreso';
+import { AREA_TALLER, type AreaNegocio, type DatosIngreso, type Ingreso } from '../../dominio/finanzas/Ingreso';
 import type {
   ConsultaIngresos,
   FilaIngreso,
+  FiltroPorMecanico,
+  IngresoMecanico,
   FiltroTotales,
   Mecanico,
   RepositorioIngresos,
@@ -16,6 +18,29 @@ const aArea = (f: Fila): AreaNegocio => ({
   nombre: String(f.nombre),
   habilitada: Boolean(f.habilitada),
 });
+
+// Compartida por TBL-30 (ILA-0058) y TBL-38 (ILA-0060), dentro o fuera de una transacción.
+export async function ingresosPorMecanico(
+  bd: Pick<EntityManager, 'query'>,
+  { desde, hasta, empleadoId }: FiltroPorMecanico,
+): Promise<IngresoMecanico[]> {
+  const filas: Fila[] = await bd.query(
+    `SELECT e.id, e.nombre_completo, COUNT(*) AS servicios, SUM(i.monto) AS total
+       FROM tab_ingreso i
+       JOIN tab_empleado e ON e.id = i.empleado_id
+       JOIN tab_area_negocio a ON a.id = i.area_id AND a.nombre = $4
+      WHERE i.fecha BETWEEN $1 AND $2 AND ($3::int IS NULL OR e.id = $3)
+   GROUP BY e.id, e.nombre_completo
+   ORDER BY total DESC, e.nombre_completo`,
+    [desde, hasta, empleadoId ?? null, AREA_TALLER],
+  );
+  return filas.map((f) => ({
+    empleadoId: Number(f.id),
+    mecanico: String(f.nombre_completo),
+    servicios: Number(f.servicios),
+    total: Number(f.total),
+  }));
+}
 
 export class RepositorioIngresosTypeORM implements RepositorioIngresos {
   constructor(private readonly em: EntityManager) {}
@@ -106,6 +131,10 @@ export class ConsultaIngresosTypeORM implements ConsultaIngresos {
       `SELECT id, nombre_completo FROM tab_empleado WHERE rol = 'MECANICO' ORDER BY nombre_completo`,
     );
     return filas.map((f) => ({ id: Number(f.id), nombre: String(f.nombre_completo) }));
+  }
+
+  async porMecanico(filtro: FiltroPorMecanico): Promise<IngresoMecanico[]> {
+    return ingresosPorMecanico(this.ds, filtro);
   }
 
   async totales({ desde, hasta, areaId }: FiltroTotales): Promise<TotalArea[]> {

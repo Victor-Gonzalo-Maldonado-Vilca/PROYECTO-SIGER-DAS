@@ -172,6 +172,13 @@ describe('ILA-0059 Consultar totales por área y período', () => {
     listar: async () => [],
     areas: async () => [],
     mecanicos: async () => [{ id: 5, nombre: 'Mecánico' }],
+    porMecanico: async (f) => {
+      llamadas.push(f);
+      return [
+        { empleadoId: 5, mecanico: 'A', servicios: 2, total: 0.1 },
+        { empleadoId: 6, mecanico: 'B', servicios: 1, total: 0.2 },
+      ];
+    },
     totales: async (f) => {
       llamadas.push(f);
       return [
@@ -204,5 +211,50 @@ describe('ILA-0059 Consultar totales por área y período', () => {
   it('niega la consulta sin permiso', async () => {
     await expect(caso.totales(vendedor, {})).rejects.toBeInstanceOf(ErrorAutorizacion);
     await expect(caso.listar(vendedor)).rejects.toBeInstanceOf(ErrorAutorizacion);
+  });
+});
+
+describe('ILA-0058 Desglose de ingresos por mecánico', () => {
+  const filtros: unknown[] = [];
+  const caso = new ConsultarIngresos({
+    listar: async () => [],
+    areas: async () => [],
+    mecanicos: async () => [],
+    totales: async () => [],
+    porMecanico: async (f) => {
+      filtros.push(f);
+      return [
+        { empleadoId: 5, mecanico: 'A', servicios: 2, total: 0.1 },
+        { empleadoId: 6, mecanico: 'B', servicios: 1, total: 0.2 },
+      ];
+    },
+  });
+  const rango = { desde: '2026-11-01', hasta: '2026-11-30' };
+
+  it('devuelve cada mecánico y el total del área (LBL-25) sin error de redondeo', async () => {
+    const r = await caso.porMecanico(gerente, { ...rango, empleadoId: '' });
+    expect(r.mecanicos).toHaveLength(2);
+    expect(r.total).toBe(0.3);
+    expect(filtros.at(-1)).toEqual({ ...rango, empleadoId: undefined });
+  });
+
+  it('filtra por un mecánico (SEL-25) e ignora un id fuera de rango', async () => {
+    await caso.porMecanico(gerente, { ...rango, empleadoId: '5' });
+    expect(filtros.at(-1)).toEqual({ ...rango, empleadoId: 5 });
+    await caso.porMecanico(gerente, { ...rango, empleadoId: '99999999999' });
+    expect(filtros.at(-1)).toEqual({ ...rango, empleadoId: undefined });
+  });
+
+  it.each([
+    [{ desde: '', hasta: '2026-11-30' }, 'Debe completar la fecha de inicio y la fecha de fin.'],
+    [{ desde: '2026-11-02', hasta: '2026-11-01' }, 'La fecha de inicio debe ser anterior o igual a la fecha de fin.'],
+  ])('valida el rango sin consultar (LBL-24) %#', async (filtro, message) => {
+    const antes = filtros.length;
+    await expect(caso.porMecanico(gerente, filtro)).rejects.toMatchObject({ codigo: 'LBL-24', message });
+    expect(filtros).toHaveLength(antes);
+  });
+
+  it('niega la consulta sin permiso', async () => {
+    await expect(caso.porMecanico(vendedor, rango)).rejects.toBeInstanceOf(ErrorAutorizacion);
   });
 });

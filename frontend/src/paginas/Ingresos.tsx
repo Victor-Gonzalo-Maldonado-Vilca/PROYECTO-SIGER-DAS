@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import { DesgloseMecanicos } from '../componentes/DesgloseMecanicos';
 import { TotalesIngresos } from '../componentes/TotalesIngresos';
 import type { AreaNegocio, Ingreso, Mecanico } from '../tipos';
 
@@ -218,6 +219,8 @@ export default function Ingresos() {
       </div>
 
       <TotalesIngresos areas={areas.data ?? []} />
+
+      <DesgloseMecanicos />
 
       {aEliminar && (
         <div className="fondo-modal">

@@ -82,7 +82,18 @@ describe('MOD-09 Ingresos (integración)', () => {
     creados.push(r.ingresoId);
     const [fila] = await ds.query(`SELECT empleado_id FROM tab_ingreso WHERE id = $1`, [r.ingresoId]);
     expect(Number(fila.empleado_id)).toBe(Number(e.id));
+    const segundo = await new RegistrarIngreso(uow).ejecutar(
+      { areaId: taller.id, empleadoId: e.id, monto: '25.50', concepto: 'Prueba de taller 2', fecha: '2001-04-11' },
+      gerente,
+    );
+    creados.push(segundo.ingresoId);
+    const abril = { desde: '2001-04-01', hasta: '2001-04-30' };
+    const fila58 = { empleadoId: Number(e.id), mecanico: 'Mecánico de prueba', servicios: 2, total: 75.5 };
+    expect(await consultar.porMecanico(gerente, abril)).toEqual({ mecanicos: [fila58], total: 75.5 });
+    expect(await consultar.porMecanico(gerente, { ...abril, empleadoId: String(e.id) })).toMatchObject({ total: 75.5 });
+    expect(await consultar.porMecanico(gerente, { desde: '2001-04-12', hasta: '2001-04-30' })).toEqual({ mecanicos: [], total: 0 });
+
     const referencias = await uow.ejecutar((repos) => repos.personal.referencias(Number(e.id)));
-    expect(referencias).toEqual(['1 ingreso(s) de taller']);
+    expect(referencias).toEqual(['2 ingreso(s) de taller']);
   });
 });

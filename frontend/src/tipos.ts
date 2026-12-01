@@ -188,6 +188,14 @@ export interface Mecanico {
   nombre: string;
 }
 
+// Fila de TBL-30 y TBL-38.
+export interface IngresoMecanico {
+  empleadoId: number;
+  mecanico: string;
+  servicios: number;
+  total: number;
+}
+
 export interface Ingreso {
   id: number;
   codigo: string;

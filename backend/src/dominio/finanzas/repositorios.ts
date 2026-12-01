@@ -105,11 +105,26 @@ export interface Mecanico {
   nombre: string;
 }
 
-/** Consultas de solo lectura (ILA-0059 e INP-69). */
+/** Fila de TBL-30 y TBL-38. */
+export interface IngresoMecanico {
+  empleadoId: number;
+  mecanico: string;
+  servicios: number;
+  total: number;
+}
+
+export interface FiltroPorMecanico {
+  desde: string;
+  hasta: string;
+  empleadoId?: number;
+}
+
+/** Consultas de solo lectura (ILA-0058, ILA-0059 e INP-69). */
 export interface ConsultaIngresos {
   listar(texto?: string): Promise<FilaIngreso[]>;
   areas(): Promise<AreaNegocio[]>;
   mecanicos(): Promise<Mecanico[]>;
+  porMecanico(filtro: FiltroPorMecanico): Promise<IngresoMecanico[]>;
   totales(filtro: FiltroTotales): Promise<TotalArea[]>;
 }
 
