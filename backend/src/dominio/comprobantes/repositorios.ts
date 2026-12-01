@@ -56,6 +56,7 @@ export interface RepositorioComprobantes {
   bloquearPorId(id: number): Promise<ComprobanteBloqueado | null>;
   /** LISTO -> GENERADO: fija serie, número y el emisor activo (solo si sigue LISTO). */
   asignarNumero(id: number, serie: string, numero: number, emisorId: number): Promise<boolean>;
+  eliminar(id: number): Promise<void>;
   emisor(): Promise<DatosEmisor>;
   /** Toma el siguiente número de la serie sin huecos (UPDATE ... RETURNING). */
   siguienteNumero(tipo: TipoComprobante, serie: string): Promise<number>;

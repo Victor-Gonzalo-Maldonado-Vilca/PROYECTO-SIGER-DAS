@@ -4,6 +4,7 @@ import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
 import type { EmitirFactura } from '../../aplicacion/comprobantes/EmitirFactura';
 import type { GenerarComprobante } from '../../aplicacion/comprobantes/GenerarComprobante';
 import type { EnviarComprobanteSunat } from '../../aplicacion/comprobantes/EnviarComprobanteSunat';
+import type { EliminarComprobantePendiente } from '../../aplicacion/comprobantes/EliminarComprobantePendiente';
 import type { GenerarComprobanteVentaMoto } from '../../aplicacion/ventas/GenerarComprobanteVentaMoto';
 import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
@@ -112,6 +113,7 @@ export interface CasosDeUso {
   emitirFactura: EmitirFactura;
   generarComprobante: GenerarComprobante;
   enviarComprobanteSunat: EnviarComprobanteSunat;
+  eliminarComprobantePendiente: EliminarComprobantePendiente;
   generarComprobanteVentaMoto: GenerarComprobanteVentaMoto;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
@@ -1186,6 +1188,16 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       const resultado = await casos.enviarComprobanteSunat.ejecutar(Number(req.params.id), req.usuario);
       res.status(resultado.emitido ? 201 : 202).json(resultado);
     }),
+  );
+  r.get(
+    '/comprobantes/:id/eliminacion',
+    ...caja,
+    async(async (req, res) => res.json(await casos.eliminarComprobantePendiente.verificar(Number(req.params.id), req.usuario))),
+  );
+  r.delete(
+    '/comprobantes/:id',
+    ...caja,
+    async(async (req, res) => res.json(await casos.eliminarComprobantePendiente.ejecutar(Number(req.params.id), req.usuario))),
   );
 
   r.get(

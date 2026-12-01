@@ -268,6 +268,10 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
     return cantidad === 1;
   }
 
+  async eliminar(id: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_comprobante_oficial WHERE id = $1`, [id]);
+  }
+
   async registrarRespuesta(id: number, estado: EstadoComprobante, codigo: string, descripcion: string): Promise<void> {
     // { estado EMITIDO inmutable }: solo se actualiza un comprobante GENERADO.
     await this.em.query(

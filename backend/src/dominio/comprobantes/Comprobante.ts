@@ -44,6 +44,10 @@ export const SERIE_FACTURA = 'F001';
 
 export const serieDe = (tipo: TipoComprobante): string => (tipo === TipoComprobante.BOLETA ? SERIE_BOLETA : SERIE_FACTURA);
 
+/** Solo un comprobante sin serie ni número oficial puede eliminarse (ILA-0021). */
+export const esEliminable = (c: { estado: EstadoComprobante; serie: string | null; numero: number | null }): boolean =>
+  (c.estado === EstadoComprobante.BORRADOR || c.estado === EstadoComprobante.LISTO) && c.serie === null && c.numero === null;
+
 /** N.° interno de un comprobante aún sin numeración oficial (LBL-15). */
 export const numeroInterno = (id: number): string => `COMP-${String(id).padStart(8, '0')}`;
 

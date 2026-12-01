@@ -7,6 +7,7 @@ import { TipoTransaccion, type TransaccionFacturable } from '../../dominio/compr
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import { GenerarComprobanteVentaMoto } from '../ventas/GenerarComprobanteVentaMoto';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
+import { EliminarComprobantePendiente } from './EliminarComprobantePendiente';
 import { EmitirBoleta } from './EmitirBoleta';
 import { EmitirFactura } from './EmitirFactura';
 import { EnviarComprobanteSunat } from './EnviarComprobanteSunat';
@@ -78,6 +79,7 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
           Object.assign(c, { serie, numero, estado: EstadoComprobante.GENERADO });
           return true;
         },
+        eliminar: async (id: number) => void (tx.comprobantes = tx.comprobantes.filter((c) => c.id !== id)),
       },
       pendientes: { crear: async (_id: number, clave: string) => tx.pendientes.push(clave) },
       auditoria: { registrar: async (e: EntradaAuditoria) => void tx.auditoria.push(e) },
@@ -287,5 +289,39 @@ describe('ILA-0022 Enviar comprobante a SUNAT', () => {
 
   it('comprobante inexistente', async () => {
     await expect(new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.CONFIRMADO)).ejecutar(99, caja)).rejects.toBeInstanceOf(ErrorDominio);
+  });
+});
+
+describe('ILA-0021 Eliminar comprobante pendiente', () => {
+  beforeEach(async () => {
+    await new GenerarComprobanteVentaMoto(uow).ejecutar({ ventaId: 1 }, caja);
+  });
+
+  it('elimina un LISTO, audita y deja libre la transacción', async () => {
+    const r = await new EliminarComprobantePendiente(uow).ejecutar(1, caja);
+    expect(r.codigo).toBe('MSG-70');
+    expect(bd.comprobantes).toHaveLength(0);
+    expect(bd.auditoria.map((a) => a.accion)).toContain('ELIMINAR_COMPROBANTE_PENDIENTE');
+    // La venta vuelve a poder generar su comprobante.
+    await expect(new GenerarComprobanteVentaMoto(uow).ejecutar({ ventaId: 1 }, caja)).resolves.toMatchObject({ codigo: 'MSG-55' });
+  });
+
+  it('eliminar un LISTO no deja huecos en la serie', async () => {
+    await new EliminarComprobantePendiente(uow).ejecutar(1, caja);
+    expect(bd.contadores.B001).toBe(0);
+  });
+
+  it('MSG-69 si ya tiene número oficial y nada se borra', async () => {
+    await new EnviarComprobanteSunat(uow, procesador(EstadoPendiente.PENDIENTE)).ejecutar(1, caja);
+    await expect(new EliminarComprobantePendiente(uow).ejecutar(1, caja)).rejects.toMatchObject({ codigo: 'MSG-69' });
+    expect(bd.comprobantes).toHaveLength(1);
+  });
+
+  it('verificar devuelve los datos de LBL-14', async () => {
+    expect(await new EliminarComprobantePendiente(uow).verificar(1, caja)).toMatchObject({ numeroInterno: 'COMP-00000001', tipo: 'BOLETA' });
+  });
+
+  it('comprobante inexistente', async () => {
+    await expect(new EliminarComprobantePendiente(uow).ejecutar(50, caja)).rejects.toBeInstanceOf(ErrorDominio);
   });
 });
