@@ -2,6 +2,7 @@ import { QueryFailedError } from 'typeorm';
 import { ErrorConflicto } from '../dominio/compartido/errores';
 import { errorNombreRegistrado } from '../dominio/finanzas/TipoTransaccionNegocio';
 import { errorRucDuplicado } from '../dominio/proveedores/Proveedor';
+import { errorPerfilConCuentasActivasAlConfirmar, errorPerfilDuplicado } from '../dominio/seguridad/Perfil';
 
 /** Restricción única de PostgreSQL -> mensaje del catálogo. */
 const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
@@ -48,6 +49,33 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
     'La orden de servicio ya tiene una proforma pendiente o aprobada.',
     'ordenId',
   ),
+  // ILA-0027 (RN-PER-01): dos registros simultáneos del mismo DNI.
+  uq_empleado_dni: new ErrorConflicto(
+    'MSG-88',
+    'Ya existe un empleado registrado con el DNI ingresado. Por favor, verifique el dato para evitar la duplicidad en el registro de personal.',
+    'dni',
+  ),
+  // ILA-0044 (RN-PER-08): un único sueldo vigente por empleado.
+  uq_sueldo_vigente_por_empleado: new ErrorConflicto(
+    'MSG-124',
+    'El empleado seleccionado ya cuenta con un sueldo base vigente. Utilice la opción Actualizar para modificarlo.',
+    'empleadoId',
+  ),
+  // ILA-0067: dos registros simultáneos del mismo nombre de usuario.
+  tab_usuario_usuario_key: new ErrorConflicto(
+    'MSG-154',
+    'El nombre de usuario ingresado ya se encuentra registrado. Por favor, elija un nombre de usuario distinto.',
+    'usuario',
+  ),
+  // ILA-0067 / RN-SEG-05: un empleado admite una sola cuenta.
+  uq_empleado_usuario: new ErrorConflicto(
+    'EMPLEADO-CON-CUENTA',
+    'El empleado seleccionado ya cuenta con una cuenta de usuario. Cada empleado admite una sola cuenta de acceso.',
+    'empleadoId',
+  ),
+  // ILA-0031: dos registros simultáneos del mismo nombre de perfil (script 024 y la restricción original).
+  uq_perfil_nombre: errorPerfilDuplicado(),
+  tab_perfil_permiso_nombre_perfil_key: errorPerfilDuplicado(),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',
@@ -66,6 +94,10 @@ export function traducirErrorBD(error: unknown): unknown {
     // RN-INV-04: se registró un producto en la categoría mientras se eliminaba.
     if (driver.code === '23503' && driver.constraint === 'fk_producto_categoria') {
       return new ErrorConflicto('CATEGORIA-CON-PRODUCTOS', 'No se puede eliminar la categoría porque tiene productos asociados');
+    }
+    // ILA-0034: se asignó el perfil a una cuenta mientras se eliminaba.
+    if (driver.code === '23503' && driver.constraint === 'tab_usuario_perfil_id_fkey') {
+      return errorPerfilConCuentasActivasAlConfirmar();
     }
     if (driver.code === '23505' && driver.constraint && RESTRICCIONES_UNICAS[driver.constraint]) {
       const base = RESTRICCIONES_UNICAS[driver.constraint];

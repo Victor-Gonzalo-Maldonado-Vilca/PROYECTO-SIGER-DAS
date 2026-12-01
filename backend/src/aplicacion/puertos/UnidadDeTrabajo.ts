@@ -14,6 +14,12 @@ import type {
 import type { RepositorioGastos, RepositorioIngresos, RepositorioTiposTransaccion } from '../../dominio/finanzas/repositorios';
 import type { RepositorioProveedores } from '../../dominio/proveedores/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
+import type {
+  RepositorioPagosSueldo,
+  RepositorioPersonal,
+  RepositorioSueldos,
+} from '../../dominio/personal/repositorios';
+import type { RepositorioCuentas, RepositorioPerfiles } from '../../dominio/seguridad/repositorios';
 import type { RepositorioMotos, RepositorioProformas, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
 
 /**
@@ -33,6 +39,11 @@ export interface RepositoriosTransaccionales {
   comprobantes: RepositorioComprobantes;
   pendientes: RepositorioPendientes;
   inventario: RepositorioInventario;
+  personal: RepositorioPersonal;
+  sueldos: RepositorioSueldos;
+  pagosSueldo: RepositorioPagosSueldo;
+  cuentas: RepositorioCuentas;
+  perfiles: RepositorioPerfiles;
   proveedores: RepositorioProveedores;
   tiposTransaccion: RepositorioTiposTransaccion;
   gastos: RepositorioGastos;

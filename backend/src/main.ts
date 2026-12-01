@@ -25,6 +25,18 @@ import { VincularComprobanteOrden } from './aplicacion/ordenes/VincularComproban
 import { ConsultarProformas } from './aplicacion/ventas/ConsultarProformas';
 import { GestionarProformas } from './aplicacion/ventas/GestionarProformas';
 import { ConsultaProformasTypeORM } from './acceso_datos/repositorios/proformas';
+import { ConsultaPersonalTypeORM } from './acceso_datos/repositorios/personal';
+import { ActualizarEmpleado } from './aplicacion/personal/ActualizarEmpleado';
+import { ConsultarEmpleados } from './aplicacion/personal/ConsultarEmpleados';
+import { EliminarEmpleado } from './aplicacion/personal/EliminarEmpleado';
+import { ConsultarSueldos } from './aplicacion/personal/ConsultarSueldos';
+import { RegistrarSueldo } from './aplicacion/personal/RegistrarSueldo';
+import { ActualizarSueldo } from './aplicacion/personal/ActualizarSueldo';
+import { EliminarSueldo } from './aplicacion/personal/EliminarSueldo';
+import { ConsultaPagosSueldoTypeORM, ConsultaSueldosTypeORM } from './acceso_datos/repositorios/sueldos';
+import { ConsultarPagosSueldo } from './aplicacion/personal/ConsultarPagosSueldo';
+import { RegistrarPagoSueldo } from './aplicacion/personal/RegistrarPagoSueldo';
+import { RegistrarEmpleado } from './aplicacion/personal/RegistrarEmpleado';
 import { ConsultaVentasMotoTypeORM } from './acceso_datos/repositorios/ventas';
 import { RepositorioUsuariosTypeORM } from './acceso_datos/repositorios/usuarios';
 import { UnidadDeTrabajoTypeORM } from './acceso_datos/UnidadDeTrabajoTypeORM';
@@ -35,6 +47,17 @@ import { ReintentarEnvio } from './aplicacion/comprobantes/ReintentarEnvio';
 import { ConsultarConformidades } from './aplicacion/ordenes/ConsultarConformidades';
 import { RegistrarConformidadServicio } from './aplicacion/ordenes/RegistrarConformidadServicio';
 import { IniciarSesion } from './aplicacion/seguridad/IniciarSesion';
+import { RegistrarCuenta } from './aplicacion/seguridad/RegistrarCuenta';
+import { ConsultarCuentas } from './aplicacion/seguridad/ConsultarCuentas';
+import { ActualizarCuenta } from './aplicacion/seguridad/ActualizarCuenta';
+import { DesactivarCuenta } from './aplicacion/seguridad/DesactivarCuenta';
+import { ConsultarPerfiles } from './aplicacion/seguridad/ConsultarPerfiles';
+import { RegistrarPerfil } from './aplicacion/seguridad/RegistrarPerfil';
+import { ActualizarPerfil } from './aplicacion/seguridad/ActualizarPerfil';
+import { EliminarPerfil } from './aplicacion/seguridad/EliminarPerfil';
+import { ConsultaPerfilesTypeORM } from './acceso_datos/repositorios/perfiles';
+import { VerificarSesion } from './aplicacion/seguridad/VerificarSesion';
+import { ConsultaCuentasTypeORM } from './acceso_datos/repositorios/cuentas';
 import { ListarVentasMoto } from './aplicacion/ventas/ListarVentasMoto';
 import { AsociarClienteVentaMoto } from './aplicacion/ventas/AsociarClienteVentaMoto';
 import { EditarVentaMoto } from './aplicacion/ventas/EditarVentaMoto';
@@ -87,6 +110,15 @@ async function iniciar() {
   const app = crearApp(
     {
       iniciarSesion: new IniciarSesion(new RepositorioUsuariosTypeORM(ds), new ServicioHashBcrypt(), tokens),
+      registrarCuenta: new RegistrarCuenta(uow, new ServicioHashBcrypt()),
+      consultarCuentas: new ConsultarCuentas(new ConsultaCuentasTypeORM(ds)),
+      actualizarCuenta: new ActualizarCuenta(uow, new ServicioHashBcrypt()),
+      desactivarCuenta: new DesactivarCuenta(uow),
+      registrarPerfil: new RegistrarPerfil(uow),
+      consultarPerfiles: new ConsultarPerfiles(new ConsultaPerfilesTypeORM(ds)),
+      actualizarPerfil: new ActualizarPerfil(uow),
+      eliminarPerfil: new EliminarPerfil(uow),
+      verificarSesion: new VerificarSesion(new RepositorioUsuariosTypeORM(ds)),
       registrarVentaMoto: new RegistrarVentaMoto(uow),
       listarVentasMoto: new ListarVentasMoto(new ConsultaVentasMotoTypeORM(ds)),
       asociarCliente: new AsociarClienteVentaMoto(uow),
@@ -127,6 +159,16 @@ async function iniciar() {
       gestionarCategorias: new GestionarCategorias(uow),
       registrarMovimientos: new RegistrarMovimientos(uow),
       consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
+      registrarEmpleado: new RegistrarEmpleado(uow),
+      consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),
+      actualizarEmpleado: new ActualizarEmpleado(uow),
+      eliminarEmpleado: new EliminarEmpleado(uow),
+      registrarSueldo: new RegistrarSueldo(uow),
+      actualizarSueldo: new ActualizarSueldo(uow),
+      eliminarSueldo: new EliminarSueldo(uow),
+      consultarSueldos: new ConsultarSueldos(new ConsultaSueldosTypeORM(ds)),
+      registrarPagoSueldo: new RegistrarPagoSueldo(uow),
+      consultarPagosSueldo: new ConsultarPagosSueldo(new ConsultaPagosSueldoTypeORM(ds)),
       sunatSimulado: config.esProduccion ? undefined : sunat,
     },
     tokens,

@@ -8,6 +8,10 @@ import Conformidades from './paginas/Conformidades';
 import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
+import Personal from './paginas/Personal';
+import Sueldos from './paginas/Sueldos';
+import Usuarios from './paginas/Usuarios';
+import Perfiles from './paginas/Perfiles';
 import Proformas from './paginas/Proformas';
 import Proveedores from './paginas/Proveedores';
 import Gastos from './paginas/Gastos';
@@ -35,6 +39,14 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
   { clave: 'proveedores', titulo: 'Proveedores', modulo: 'MOD-06', componente: Proveedores },
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
+  // ILA-0027: MOD-07 es financiero, solo lo habilita el perfil Gerente
+  { clave: 'personal', titulo: 'Personal', modulo: 'MOD-07', componente: Personal },
+  // EDU-0011: sueldos confidenciales, exclusivos del perfil Gerente
+  { clave: 'sueldos', titulo: 'Sueldos', modulo: 'MOD-07', rol: 'GERENTE', componente: Sueldos },
+  // ILA-0067: Gestión de Usuarios (permiso GestionUsuarios = MOD-01)
+  { clave: 'usuarios', titulo: 'Usuarios', modulo: 'MOD-01', componente: Usuarios },
+  // ILA-0031: Gestión de Permisos (perfiles, MOD-01)
+  { clave: 'perfiles', titulo: 'Perfiles', modulo: 'MOD-01', componente: Perfiles },
   { clave: 'tipos-transaccion', titulo: 'Tipos de transacción', modulo: 'MOD-09', componente: TiposTransaccion },
   { clave: 'gastos', titulo: 'Gastos operativos', modulo: 'MOD-09', componente: Gastos },
   { clave: 'ingresos', titulo: 'Ingresos', modulo: 'MOD-09', componente: Ingresos },
@@ -66,6 +78,20 @@ export default function App() {
     consultas.clear();
     setPantalla(null);
   };
+
+  // CU-SEG-06: si el backend revoca la sesión (cuenta desactivada o token vencido), se vuelve al login.
+  useEffect(() => {
+    const id = api.interceptors.response.use(undefined, (error: unknown) => {
+      const respuesta = (error as { response?: { status?: number }; config?: { url?: string } }) ?? {};
+      if (respuesta.response?.status === 401 && respuesta.config?.url !== '/auth/login') {
+        cerrar();
+        consultas.clear();
+        setPantalla(null);
+      }
+      return Promise.reject(error);
+    });
+    return () => api.interceptors.response.eject(id);
+  }, [cerrar, consultas]);
 
   if (cargando) return <p className="centrado">Cargando…</p>;
   if (!usuario) return <Login alIngresar={iniciar} />;

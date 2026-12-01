@@ -16,6 +16,10 @@ import {
   RepositorioOrdenesServicioTypeORM,
   RepositorioRepuestosOrdenTypeORM,
 } from './repositorios/ordenes';
+import { RepositorioCuentasTypeORM } from './repositorios/cuentas';
+import { RepositorioPerfilesTypeORM } from './repositorios/perfiles';
+import { RepositorioPersonalTypeORM } from './repositorios/personal';
+import { RepositorioPagosSueldoTypeORM, RepositorioSueldosTypeORM } from './repositorios/sueldos';
 import { RepositorioProveedoresTypeORM } from './repositorios/proveedores';
 import { RepositorioProformasTypeORM } from './repositorios/proformas';
 import { RepositorioTiposTransaccionTypeORM } from './repositorios/tiposTransaccion';
@@ -45,6 +49,11 @@ export class UnidadDeTrabajoTypeORM implements UnidadDeTrabajo {
         comprobantes: new RepositorioComprobantesTypeORM(em),
         pendientes: new RepositorioPendientesTypeORM(em),
         inventario: new RepositorioInventarioTypeORM(em),
+        personal: new RepositorioPersonalTypeORM(em),
+        sueldos: new RepositorioSueldosTypeORM(em),
+        pagosSueldo: new RepositorioPagosSueldoTypeORM(em),
+        cuentas: new RepositorioCuentasTypeORM(em),
+        perfiles: new RepositorioPerfilesTypeORM(em),
         proveedores: new RepositorioProveedoresTypeORM(em),
         tiposTransaccion: new RepositorioTiposTransaccionTypeORM(em),
         gastos: new RepositorioGastosTypeORM(em),

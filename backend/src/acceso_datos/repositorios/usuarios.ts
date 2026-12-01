@@ -1,9 +1,10 @@
 import type { DataSource } from 'typeorm';
 import type { CuentaUsuario, RepositorioUsuarios } from '../../aplicacion/seguridad/IniciarSesion';
+import type { ConsultaEstadoCuenta } from '../../aplicacion/seguridad/VerificarSesion';
 import type { CodigoModulo, Rol } from '../../dominio/seguridad/permisos';
 
 /** Lectura de Tab_usuario + perfil + módulos habilitados (MOD-01). */
-export class RepositorioUsuariosTypeORM implements RepositorioUsuarios {
+export class RepositorioUsuariosTypeORM implements RepositorioUsuarios, ConsultaEstadoCuenta {
   constructor(private readonly ds: DataSource) {}
 
   async buscarPorUsuario(usuario: string): Promise<CuentaUsuario | null> {
@@ -34,5 +35,19 @@ export class RepositorioUsuariosTypeORM implements RepositorioUsuarios {
 
   async registrarIngreso(id: number): Promise<void> {
     await this.ds.query('UPDATE tab_usuario SET ultimo_ingreso = NOW() WHERE id = $1', [id]);
+  }
+
+  // CU-SEG-06 / CU-SEG-09: se consulta en cada petición autenticada (búsqueda por clave primaria).
+  async permisosVigentes(id: number): Promise<{ rol: Rol; modulos: CodigoModulo[] } | null> {
+    const [f]: Array<Record<string, unknown>> = await this.ds.query(
+      `SELECT p.rol_asociado,
+              COALESCE(ARRAY(SELECT pm.modulo_codigo FROM tab_perfil_modulo pm
+                              WHERE pm.perfil_id = p.id ORDER BY pm.modulo_codigo), '{}') AS modulos
+         FROM tab_usuario u
+         JOIN tab_perfil_permiso p ON p.id = u.perfil_id
+        WHERE u.id = $1 AND u.estado = 'ACTIVA'`,
+      [id],
+    );
+    return f ? { rol: f.rol_asociado as Rol, modulos: f.modulos as CodigoModulo[] } : null;
   }
 }
