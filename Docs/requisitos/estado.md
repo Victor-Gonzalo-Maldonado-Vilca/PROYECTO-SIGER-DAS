@@ -16,8 +16,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
-| MOD-09 Financiero y Reportes | 15 | 3 | 1 | 0/4/0 |
-| **Total (86 ILA)** | **61** | **10** | **15** | |
+| MOD-09 Financiero y Reportes | 16 | 2 | 1 | 0/3/0 |
+| **Total (86 ILA)** | **62** | **9** | **15** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -139,7 +139,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0014 | ILA-0057 | ESP-0057 | Eliminar Ingreso Registrado (con Auditoría) | — | ✅ | — |  |
 | EDU-0014 | ILA-0058 | ESP-0058 | Desglose de Ingresos del Área de Servicio por Mecánico | — | ✅ | — | En la pantalla «Ingresos». |
 | EDU-0014 | ILA-0059 | ESP-0059 | Consulta de Total de Ingresos por Área y Período | — | ✅ | — |  |
-| EDU-0015 | ILA-0060 | ESP-0060 | Generación y Visualización de Reporte Financiero por Período | — | ◐ | M | Falta TBL-38 (rendimiento por mecánico). |
+| EDU-0015 | ILA-0060 | ESP-0060 | Generación y Visualización de Reporte Financiero por Período | — | ✅ | — |  |
 | EDU-0015 | ILA-0061 | ESP-0061 | Exportación e Impresión de Reporte Financiero | — | ◐ | M | Solo impresión del navegador (permite guardar como PDF); falta BTN-70. |
 | EDU-0015 | ILA-0062 | ESP-0062 | Exportación e Impresión de Reporte Financiero | — | ◐ | M | Duplicado de ILA-0061 en el Drive; implementado una sola vez. |
 | EDU-0015 | ILA-0063 | ESP-0063 | Eliminación de Reporte Financiero Generado por Error | — | ✅ | — | Motivo auditado en la misma transacción. |
@@ -173,7 +173,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 > - ILA-0056: «Servicio de Taller» exige un mecánico (SEL-21), guardado en `tab_ingreso.empleado_id` (script `067`); en otras áreas se ignora. «Mecánico activo» es todo empleado con rol `MECANICO`, porque no tienen estado; quien tenga ingresos de taller no se puede dar de baja (ILA-0030). Los textos de LBL-20, LBL-22 y LBL-27 salen de la ESP porque la ilación no los define. No se admiten fechas futuras: INP-64 solo se justifica para registros retroactivos.
 > - ILA-0058: la sección está en la pantalla «Ingresos»; los textos de LBL-24 salen de la ESP. TBL-30 ordena por monto; «servicios atendidos» es la cantidad de ingresos; un período sin ingresos muestra la tabla vacía.
 > - ILA-0057: todavía no hay reportes cerrados o conciliados, así que cualquier ingreso se puede eliminar.
-> - ILA-0060: como la ilación pide egresos por área y ILA-0039 no la registra, el gasto tiene un **área opcional** (script `064`); los gastos sin área salen en la fila «Gastos generales», solo con «Todas las áreas». TBL-38 espera a los mecánicos. Los sueldos pagados del período (`tab_pago_sueldo`) suman a los egresos en una fila «Planilla», sin área y solo con «Todas las áreas». El tipo de período o el área desconocidos responden `VAL-REPORTE`. GRF-01 se dibuja con barras nativas del navegador.
+> - ILA-0060: como la ilación pide egresos por área y ILA-0039 no la registra, el gasto tiene un **área opcional** (script `064`); los gastos sin área salen en la fila «Gastos generales», solo con «Todas las áreas». TBL-38 acompaña a «Todas las áreas» y a «Servicio de Taller»; se calcula al consultar y no se guarda, así que en un reporte antiguo refleja los ingresos de taller actuales del período y puede no coincidir con el TBL-37 guardado. Los sueldos pagados del período (`tab_pago_sueldo`) suman a los egresos en una fila «Planilla», sin área y solo con «Todas las áreas». El tipo de período o el área desconocidos responden `VAL-REPORTE`. GRF-01 se dibuja con barras nativas del navegador.
 > - ILA-0061/0062: BTN-71 usa la impresión del navegador; el PDF del servidor (BTN-70) requiere acordar una dependencia. La fecha de impresión se registra al presionar el botón (script `065`), aunque después se cancele el diálogo.
 > - ILA-0061: en el historial, un inicio posterior al fin responde MSG-140 (la ilación no define mensaje para el buscador); con una sola fecha se filtra igual.
 > - ILA-0063: el texto de LBL-39 sale de la ESP. Motivo vacío o de más de 200 caracteres responde MSG-146.

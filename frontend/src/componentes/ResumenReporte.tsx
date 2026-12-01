@@ -1,10 +1,11 @@
 import type { ReporteGenerado } from '../tipos';
+import { TablaMecanicos } from './TablaMecanicos';
 
-// ILA-0060: TBL-37 y GRF-01; TBL-38 espera a los mecánicos (S16).
+// ILA-0060: TBL-37, GRF-01 y TBL-38.
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 
-export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'detalle'> }) {
+export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'detalle' | 'rendimiento'> }) {
   // Se suma en céntimos para no arrastrar error de coma flotante.
   const total = (campo: 'ingresos' | 'egresos' | 'utilidad') =>
     reporte.detalle.reduce((suma, f) => suma + Math.round(f[campo] * 100), 0) / 100;
@@ -55,6 +56,13 @@ export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'de
             </label>
           ))}
         </div>
+      )}
+
+      {reporte.rendimiento && (
+        <>
+          <h3>Rendimiento por mecánico</h3>
+          <TablaMecanicos filas={reporte.rendimiento} />
+        </>
       )}
     </>
   );

@@ -12,6 +12,9 @@ const montos: DetalleReporte[] = [
   { areaId: null, area: 'Gastos generales', ingresos: 0, egresos: 50 },
 ];
 
+const rendimiento = [{ empleadoId: 5, mecanico: 'A', servicios: 2, total: 80 }];
+const areas: Record<number, string> = { 1: 'Servicio de Taller', 2: 'Repuestos' };
+
 let reportes: unknown[];
 let auditoria: EntradaAuditoria[];
 let pedido: unknown[];
@@ -22,12 +25,13 @@ const uow: UnidadDeTrabajo = {
   async ejecutar<T>(trabajo: (repos: RepositoriosTransaccionales) => Promise<T>): Promise<T> {
     const tx = { reportes: [...reportes], auditoria: [...auditoria] };
     const resultado = await trabajo({
-      ingresos: { area: async (id: number) => (id === 2 ? { id, nombre: 'Repuestos', habilitada: true } : null) },
+      ingresos: { area: async (id: number) => (areas[id] ? { id, nombre: areas[id], habilitada: true } : null) },
       reportes: {
         desglosar: async (...args: unknown[]) => {
           pedido = args;
           return montos;
         },
+        rendimiento: async () => rendimiento,
         registrar: async (datos: object, usuarioId: number, detalle: object[]) => {
           tx.reportes.push({ ...datos, usuarioId, detalle });
           return { id: 1, codigo: 'REP-0001' };
@@ -79,6 +83,7 @@ describe('ILA-0060 Generar reporte financiero', () => {
       reporteId: 1,
       codigoReporte: 'REP-0001',
       detalle,
+      rendimiento,
     });
     expect(pedido).toEqual(['2026-11-01', '2026-11-30', null]);
     expect(reportes[0]).toMatchObject({ tipoPeriodo: 'MENSUAL', areaId: null, usuarioId: 7, detalle });
@@ -88,6 +93,13 @@ describe('ILA-0060 Generar reporte financiero', () => {
   it('filtra por el área elegida', async () => {
     await generar({ ...datos, areaId: '2' });
     expect(pedido).toEqual(['2026-11-01', '2026-11-30', 2]);
+  });
+
+  it.each([
+    ['1', rendimiento],
+    ['2', null],
+  ])('TBL-38 solo acompaña a «Todas las áreas» y al taller (área %s)', async (areaId, esperado) => {
+    expect((await generar({ ...datos, areaId })).rendimiento).toEqual(esperado);
   });
 
   it.each([

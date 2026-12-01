@@ -118,22 +118,31 @@ describe('MOD-09 Reporte financiero (integración)', () => {
     const gasto = { concepto: 'Prueba de planilla', fecha, categoriaId: categoria.id, monto: '20' };
     gastos.push((await new RegistrarGasto(uow).ejecutar(gasto, gerente)).gastoId);
 
+    const [taller] = await ds.query(`SELECT id FROM tab_area_negocio WHERE nombre = 'Servicio de Taller'`);
+    const servicio = await new RegistrarIngreso(uow).ejecutar(
+      { areaId: taller.id, empleadoId: e.id, monto: '90', concepto: 'Prueba de rendimiento', fecha: '2001-06-15' },
+      gerente,
+    );
+    ingresos.push(servicio.ingresoId);
+
     const generar = new GenerarReporteFinanciero(uow);
     const rango = { tipoPeriodo: 'MENSUAL', desde: fecha, hasta: fecha };
     const todas = await generar.ejecutar(rango, gerente);
     reportes.push(todas.reporteId);
+    const tbl38 = [{ empleadoId: Number(e.id), mecanico: 'Prueba Planilla', servicios: 1, total: 90 }];
+    expect(todas.rendimiento).toEqual(tbl38);
     expect(todas.detalle.slice(-2).map((d) => d.area)).toEqual(['Gastos generales', 'Planilla']);
     expect(todas.detalle.at(-1)).toEqual({ areaId: null, area: 'Planilla', ingresos: 0, egresos: 1200.5, utilidad: -1200.5 });
     const consultar = new ConsultarReportes(new ConsultaReportesTypeORM(ds));
-    expect((await consultar.detalle(gerente, todas.reporteId)).detalle).toEqual(todas.detalle);
+    expect(await consultar.detalle(gerente, todas.reporteId)).toMatchObject({ detalle: todas.detalle, rendimiento: tbl38 });
 
-    const [area] = await ds.query(`SELECT id FROM tab_area_negocio WHERE habilitada ORDER BY id LIMIT 1`);
+    const [area] = await ds.query(`SELECT id FROM tab_area_negocio WHERE nombre = 'Venta de Motos'`);
     const unArea = await generar.ejecutar({ ...rango, areaId: area.id }, gerente);
     reportes.push(unArea.reporteId);
     expect(unArea.detalle.map((d) => d.area)).not.toContain('Planilla');
 
     expect(await new ConsultaUtilidadTypeORM(ds).totales(fecha, fecha)).toEqual({
-      ingresos: null,
+      ingresos: 90,
       gastos: 20,
       sueldos: 1200.5,
     });

@@ -11,6 +11,7 @@ import type {
   ReporteCompleto,
   TipoPeriodo,
 } from '../../dominio/finanzas/ReporteFinanciero';
+import { ingresosPorMecanico } from './ingresos';
 
 type Fila = Record<string, unknown>;
 
@@ -43,6 +44,10 @@ export class RepositorioReportesTypeORM implements RepositorioReportes {
       ingresos: Number(f.ingresos),
       egresos: Number(f.egresos),
     }));
+  }
+
+  async rendimiento(desde: string, hasta: string) {
+    return ingresosPorMecanico(this.em, { desde, hasta });
   }
 
   async registrar(d: DatosReporte, usuarioId: number, detalle: FilaReporte[]): Promise<{ id: number; codigo: string }> {
@@ -111,6 +116,10 @@ export class ConsultaReportesTypeORM implements ConsultaReportes {
       [texto ?? null, desde ?? null, hasta ?? null],
     );
     return filas.map(aReporte);
+  }
+
+  async rendimiento(desde: string, hasta: string) {
+    return ingresosPorMecanico(this.ds, { desde, hasta });
   }
 
   async detalle(reporteId: number): Promise<ReporteCompleto | null> {

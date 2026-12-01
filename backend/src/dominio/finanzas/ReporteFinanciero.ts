@@ -1,5 +1,7 @@
 import { ErrorDominio } from '../compartido/errores';
 import { esFechaValida } from './fechas';
+import { AREA_TALLER } from './Ingreso';
+import type { IngresoMecanico } from './repositorios';
 
 // MOD-09 Reporte financiero (EDU-0015, ILA-0060); textos literales de la ILA.
 
@@ -25,9 +27,14 @@ export interface FilaReporte extends DetalleReporte {
   utilidad: number;
 }
 
+/** TBL-38 solo acompaña a «Todas las áreas» (null) y al taller. */
+export const muestraRendimiento = (area: string | null) => area === null || area === AREA_TALLER;
+
 /** Repositorio transaccional de Tab_REP y Tab_DRA. */
 export interface RepositorioReportes {
   desglosar(desde: string, hasta: string, areaId: number | null): Promise<DetalleReporte[]>;
+  /** TBL-38: se calcula al consultar, no se guarda. */
+  rendimiento(desde: string, hasta: string): Promise<IngresoMecanico[]>;
   registrar(datos: DatosReporte, usuarioId: number, detalle: FilaReporte[]): Promise<{ id: number; codigo: string }>;
   /** Lee el reporte bloqueándolo (FOR UPDATE) hasta el COMMIT. */
   bloquear(reporteId: number): Promise<ReporteBloqueado | null>;
@@ -104,6 +111,7 @@ export interface FiltroReportes {
 export interface ConsultaReportes {
   listar(filtro: FiltroReportes): Promise<FilaReporteGenerado[]>;
   detalle(reporteId: number): Promise<ReporteCompleto | null>;
+  rendimiento(desde: string, hasta: string): Promise<IngresoMecanico[]>;
 }
 
 export const errorReporteNoDisponible = () =>

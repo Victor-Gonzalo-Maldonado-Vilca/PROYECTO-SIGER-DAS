@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { EntradaAuditoria } from '../../dominio/auditoria/RepositorioAuditoria';
 import { ErrorAutorizacion } from '../../dominio/compartido/errores';
-import type { ConsultaReportes } from '../../dominio/finanzas/ReporteFinanciero';
+import type { ConsultaReportes, ReporteCompleto } from '../../dominio/finanzas/ReporteFinanciero';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { RepositoriosTransaccionales, UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { ConsultarReportes } from './ConsultarReportes';
@@ -77,6 +77,7 @@ describe('ILA-0061 Consultar e imprimir reportes', () => {
       return [];
     },
     detalle: async () => null,
+    rendimiento: async () => [],
   };
 
   it('normaliza el criterio y las fechas de la búsqueda', async () => {
@@ -98,6 +99,24 @@ describe('ILA-0061 Consultar e imprimir reportes', () => {
 
   it('un reporte inexistente no está disponible', async () => {
     await expect(new ConsultarReportes(consulta).detalle(gerente, 9)).rejects.toMatchObject(noDisponible);
+  });
+
+  it.each([
+    ['Todas las áreas', [{ empleadoId: 5, mecanico: 'A', servicios: 1, total: 10 }]],
+    ['Servicio de Taller', [{ empleadoId: 5, mecanico: 'A', servicios: 1, total: 10 }]],
+    ['Venta de Motos', null],
+  ])('el detalle de «%s» calcula TBL-38 solo si corresponde', async (area, esperado) => {
+    const pedidos: string[][] = [];
+    const caso = new ConsultarReportes({
+      ...consulta,
+      detalle: async () => ({ area, desde: '2026-11-01', hasta: '2026-11-30' }) as ReporteCompleto,
+      rendimiento: async (desde, hasta) => {
+        pedidos.push([desde, hasta]);
+        return [{ empleadoId: 5, mecanico: 'A', servicios: 1, total: 10 }];
+      },
+    });
+    expect((await caso.detalle(gerente, 1)).rendimiento).toEqual(esperado);
+    expect(pedidos).toEqual(esperado ? [['2026-11-01', '2026-11-30']] : []);
   });
 
   it('marca la fecha de impresión y la audita (MSG-143)', async () => {
