@@ -45,6 +45,15 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 5. Otro integrante revisa y aprueba.
 6. Al integrar, avisa si hay un script nuevo en `db/init/` y anótalo en [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main).
 
+## Avisos al equipo
+
+| Aviso | Para | Qué hacer |
+|---|---|---|
+| Ya están en `main` los scripts `061` a `065` (MOD-09) | Todos | Aplicarlos en la base local: [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main). |
+| El kardex ahora se ordena por el orden real de los movimientos (PR #9, MOD-03) | Integrante 3 | Tenerlo en cuenta: no ordenar movimientos por `fecha`, que es la hora de inicio de la transacción. |
+| Próximo (ILA-0065): la venta de moto (MOD-04) sumará un selector de tipo de vehículo, «Moto» por defecto, con el script `066` | Integrante 3 | No chocar en la pantalla de ventas; las motos existentes quedan como «Moto». |
+| Pendiente (ILA-0064, productos más vendidos): falta una tabla de ventas de productos | Integrante 3 | Integrarla a `main` cuando esté. |
+
 ## Para no chocar
 
 **Scripts de base de datos.** Cada uno usa su rango; así no se repiten números:
