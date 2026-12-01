@@ -14,6 +14,7 @@ import type {
 import type { RepositorioReportes } from '../../dominio/finanzas/ReporteFinanciero';
 import type { RepositorioGastos, RepositorioIngresos, RepositorioTiposTransaccion } from '../../dominio/finanzas/repositorios';
 import type { RepositorioProveedores } from '../../dominio/proveedores/repositorios';
+import type { RepositorioDatosFiscales } from '../../dominio/fiscal/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
 import type {
   RepositorioPagosSueldo,
@@ -56,6 +57,7 @@ export interface RepositoriosTransaccionales {
   ingresos: RepositorioIngresos;
   reportes: RepositorioReportes;
   ventasRepuesto: RepositorioVentasRepuesto;
+  datosFiscales: RepositorioDatosFiscales;
   auditoria: RepositorioAuditoria;
 }
 

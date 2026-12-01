@@ -7,6 +7,11 @@ import { ConsultarInventario } from './aplicacion/inventario/ConsultarInventario
 import { GestionarCategorias } from './aplicacion/inventario/GestionarCategorias';
 import { RegistrarMovimientos } from './aplicacion/inventario/RegistrarMovimientos';
 import { RegistrarVentaRepuesto } from './aplicacion/inventario/RegistrarVentaRepuesto';
+import { ConsultaDatosFiscalesTypeORM } from './acceso_datos/repositorios/datosFiscales';
+import { ActualizarDatosFiscales } from './aplicacion/fiscal/ActualizarDatosFiscales';
+import { ConsultarDatosFiscales } from './aplicacion/fiscal/ConsultarDatosFiscales';
+import { EliminarDatosFiscales } from './aplicacion/fiscal/EliminarDatosFiscales';
+import { RegistrarDatosFiscales } from './aplicacion/fiscal/RegistrarDatosFiscales';
 import { ConsultaProveedoresTypeORM } from './acceso_datos/repositorios/proveedores';
 import { EliminarProveedor } from './aplicacion/proveedores/EliminarProveedor';
 import { ActualizarProveedor } from './aplicacion/proveedores/ActualizarProveedor';
@@ -179,6 +184,10 @@ async function iniciar() {
       gestionarCategorias: new GestionarCategorias(uow),
       registrarMovimientos: new RegistrarMovimientos(uow),
       registrarVentaRepuesto: new RegistrarVentaRepuesto(uow),
+      registrarDatosFiscales: new RegistrarDatosFiscales(uow),
+      consultarDatosFiscales: new ConsultarDatosFiscales(new ConsultaDatosFiscalesTypeORM(ds)),
+      actualizarDatosFiscales: new ActualizarDatosFiscales(uow),
+      eliminarDatosFiscales: new EliminarDatosFiscales(uow),
       consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
       registrarEmpleado: new RegistrarEmpleado(uow),
       consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),

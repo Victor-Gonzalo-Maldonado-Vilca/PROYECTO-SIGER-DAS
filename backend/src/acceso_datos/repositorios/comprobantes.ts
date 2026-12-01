@@ -22,6 +22,7 @@ import {
   type ItemFacturable,
   type TransaccionFacturable,
 } from '../../dominio/comprobantes/TransaccionFacturable';
+import { ErrorDominio } from '../../dominio/compartido/errores';
 import { traducirErrorBD } from '../erroresBD';
 
 type Fila = Record<string, unknown>;
@@ -180,8 +181,8 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
   constructor(private readonly em: EntityManager) {}
 
   async emisor(): Promise<DatosEmisor> {
-    const [f]: Fila[] = await this.em.query(`SELECT id, ruc, razon_social, direccion_fiscal FROM tab_e ORDER BY id LIMIT 1`);
-    if (!f) throw new Error('No hay datos fiscales del emisor (tab_e). Registre los datos de la empresa (ILA-0071).');
+    const [f]: Fila[] = await this.em.query(`SELECT id, ruc, razon_social, direccion_fiscal FROM tab_e WHERE activo ORDER BY id LIMIT 1`);
+    if (!f) throw new ErrorDominio('SIN-EMISOR', 'No hay datos fiscales de la empresa registrados. El gerente debe registrarlos (ILA-0071).');
     return { id: num(f.id), ruc: String(f.ruc), razonSocial: String(f.razon_social), direccionFiscal: String(f.direccion_fiscal) };
   }
 

@@ -46,6 +46,10 @@ import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarI
 import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
 import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
 import type { RegistrarVentaRepuesto } from '../../aplicacion/inventario/RegistrarVentaRepuesto';
+import type { ActualizarDatosFiscales } from '../../aplicacion/fiscal/ActualizarDatosFiscales';
+import type { ConsultarDatosFiscales } from '../../aplicacion/fiscal/ConsultarDatosFiscales';
+import type { EliminarDatosFiscales } from '../../aplicacion/fiscal/EliminarDatosFiscales';
+import type { RegistrarDatosFiscales } from '../../aplicacion/fiscal/RegistrarDatosFiscales';
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
 import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
 import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
@@ -132,6 +136,10 @@ export interface CasosDeUso {
   registrarMovimientos: RegistrarMovimientos;
   consultarInventario: ConsultarInventario;
   registrarVentaRepuesto: RegistrarVentaRepuesto;
+  registrarDatosFiscales: RegistrarDatosFiscales;
+  consultarDatosFiscales: ConsultarDatosFiscales;
+  actualizarDatosFiscales: ActualizarDatosFiscales;
+  eliminarDatosFiscales: EliminarDatosFiscales;
   registrarEmpleado: RegistrarEmpleado;
   consultarEmpleados: ConsultarEmpleados;
   actualizarEmpleado: ActualizarEmpleado;
@@ -1086,6 +1094,20 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       res.status(resultado.emitido ? 201 : 202).json(resultado);
     }),
   );
+
+  // EDU-0018 (ILA-0071 a ILA-0074): datos fiscales, solo Gerente (el caso de uso valida el rol)
+  r.get('/datos-fiscales', ...caja, async(async (req, res) => res.json(await casos.consultarDatosFiscales.ejecutar(req.usuario))));
+  r.post(
+    '/datos-fiscales',
+    ...caja,
+    async(async (req, res) => res.status(201).json(await casos.registrarDatosFiscales.ejecutar(req.body ?? {}, req.usuario))),
+  );
+  r.put(
+    '/datos-fiscales',
+    ...caja,
+    async(async (req, res) => res.json(await casos.actualizarDatosFiscales.ejecutar(req.body ?? {}, req.usuario))),
+  );
+  r.delete('/datos-fiscales', ...caja, async(async (req, res) => res.json(await casos.eliminarDatosFiscales.ejecutar(req.usuario))));
 
 
   r.get(
