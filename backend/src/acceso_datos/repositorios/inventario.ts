@@ -250,6 +250,7 @@ export class ConsultaInventarioTypeORM implements ConsultaInventario {
   async kardex(productoId: number): Promise<{ producto: FilaProducto; movimientos: FilaMovimiento[] } | null> {
     const [f]: Fila[] = await this.ds.query(`${SELECT_PRODUCTO} WHERE p.id = $1`, [productoId]);
     if (!f) return null;
+    // RN-INV-05: se ordena por id (asignado con el producto bloqueado); fecha es el inicio de la transacción.
     const movimientos: Fila[] = await this.ds.query(
       `SELECT m.id, m.fecha, m.tipo, m.cantidad, m.stock_resultante, m.destino_tipo, m.destino_nombre,
               m.observacion, u.nombre_completo AS usuario, os.nro_orden
@@ -257,7 +258,7 @@ export class ConsultaInventarioTypeORM implements ConsultaInventario {
          JOIN tab_usuario u ON u.id = m.usuario_id
     LEFT JOIN tab_os os     ON os.id = m.orden_id
         WHERE m.producto_id = $1
-     ORDER BY m.fecha DESC, m.id DESC`,
+     ORDER BY m.id DESC`,
       [productoId],
     );
     return {
