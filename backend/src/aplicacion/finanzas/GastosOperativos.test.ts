@@ -43,8 +43,11 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
     };
     const resultado = await trabajo({
       gastos,
+      ingresos: {
+        area: async (id: number) => (id === 1 ? { id, nombre: 'Servicio de Taller', habilitada: false } : null),
+      },
       auditoria: { registrar: async (e) => void tx.auditoria.push(e) },
-    } as RepositoriosTransaccionales);
+    } as unknown as RepositoriosTransaccionales);
     Object.assign(this.bd, tx);
     return resultado;
   }
@@ -209,5 +212,28 @@ describe('ILA-0042 Eliminar gasto operativo', () => {
     await expect(eliminar(1, vendedor)).rejects.toBeInstanceOf(ErrorAutorizacion);
     expect(bd.gastos).toHaveLength(1);
     expect(bd.auditoria).toHaveLength(1);
+  });
+});
+
+describe('S12 Área opcional del gasto', () => {
+  it('sin área queda en null', async () => {
+    await registrar();
+    expect(bd.gastos[0].areaId).toBeNull();
+  });
+
+  it('guarda el área elegida, aunque no admita ingresos, y la actualiza', async () => {
+    await registrar({ ...datos, areaId: '1' });
+    expect(bd.gastos[0].areaId).toBe(1);
+    await new ActualizarGasto(uow, hoy).ejecutar(1, { ...datos, areaId: '', version: 1 }, gerente);
+    expect(bd.gastos[0].areaId).toBeNull();
+  });
+
+  it.each(['99', 'abc'])('rechaza el área %s sin cambios', async (areaId) => {
+    await expect(registrar({ ...datos, areaId })).rejects.toMatchObject({
+      codigo: 'VAL-GASTO',
+      message: 'El área seleccionada no existe.',
+    });
+    expect(bd.gastos).toHaveLength(0);
+    expect(bd.auditoria).toHaveLength(0);
   });
 });

@@ -78,6 +78,7 @@ import { EliminarIngreso } from './aplicacion/finanzas/EliminarIngreso';
 import { ConsultarIngresos } from './aplicacion/finanzas/ConsultarIngresos';
 import { ConsultaUtilidadTypeORM } from './acceso_datos/repositorios/utilidad';
 import { CalcularUtilidad } from './aplicacion/finanzas/CalcularUtilidad';
+import { GenerarReporteFinanciero } from './aplicacion/finanzas/GenerarReporteFinanciero';
 import { crearApp } from './comunicacion/http/app';
 import { ServicioHashBcrypt, ServicioTokenJwt } from './comunicacion/seguridad/adaptadores';
 import { iniciarJobReintentos } from './integraciones/JobReintentos';
@@ -152,6 +153,7 @@ async function iniciar() {
       eliminarIngreso: new EliminarIngreso(uow),
       consultarIngresos: new ConsultarIngresos(new ConsultaIngresosTypeORM(ds)),
       calcularUtilidad: new CalcularUtilidad(new ConsultaUtilidadTypeORM(ds)),
+      generarReporteFinanciero: new GenerarReporteFinanciero(uow),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),

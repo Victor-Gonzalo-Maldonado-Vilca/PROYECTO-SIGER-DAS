@@ -16,6 +16,7 @@ import Proformas from './paginas/Proformas';
 import Proveedores from './paginas/Proveedores';
 import Gastos from './paginas/Gastos';
 import Ingresos from './paginas/Ingresos';
+import ReportesFinancieros from './paginas/ReportesFinancieros';
 import TiposTransaccion from './paginas/TiposTransaccion';
 import VentasMoto from './paginas/VentasMoto';
 import VincularComprobante from './paginas/VincularComprobante';
@@ -50,6 +51,7 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'tipos-transaccion', titulo: 'Tipos de transacción', modulo: 'MOD-09', componente: TiposTransaccion },
   { clave: 'gastos', titulo: 'Gastos operativos', modulo: 'MOD-09', componente: Gastos },
   { clave: 'ingresos', titulo: 'Ingresos', modulo: 'MOD-09', componente: Ingresos },
+  { clave: 'reportes', titulo: 'Reportes financieros', modulo: 'MOD-09', componente: ReportesFinancieros },
 ];
 
 export default function App() {

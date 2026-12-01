@@ -169,6 +169,7 @@ export interface Gasto {
   fecha: string;
   categoriaId: number;
   categoria: string;
+  areaId: number | null;
   version: number;
 }
 
@@ -191,4 +192,10 @@ export interface Ingreso {
 export interface TotalesIngresos {
   areas: { areaId: number; area: string; total: number }[];
   total: number;
+}
+
+export interface ReporteGenerado {
+  mensaje: string;
+  codigoReporte: string;
+  detalle: { areaId: number | null; area: string; ingresos: number; egresos: number; utilidad: number }[];
 }

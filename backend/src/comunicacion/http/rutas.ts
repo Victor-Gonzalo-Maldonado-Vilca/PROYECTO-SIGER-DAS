@@ -17,6 +17,8 @@ import type { ConsultarProveedores } from '../../aplicacion/proveedores/Consulta
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
 import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
+import { leerCuerpoReporte } from './esquemas/reportes';
+import type { GenerarReporteFinanciero } from '../../aplicacion/finanzas/GenerarReporteFinanciero';
 import type { CalcularUtilidad } from '../../aplicacion/finanzas/CalcularUtilidad';
 import { leerCuerpoIngreso, leerIdIngreso } from './esquemas/ingresos';
 import type { RegistrarIngreso } from '../../aplicacion/finanzas/RegistrarIngreso';
@@ -110,6 +112,7 @@ export interface CasosDeUso {
   eliminarIngreso: EliminarIngreso;
   consultarIngresos: ConsultarIngresos;
   calcularUtilidad: CalcularUtilidad;
+  generarReporteFinanciero: GenerarReporteFinanciero;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -597,6 +600,15 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/utilidad',
     ...finanzas,
     async(async (req, res) => res.json(await casos.calcularUtilidad.ejecutar(req.usuario, req.query))),
+  );
+
+  // ILA-0060: BTN-68 Generar Reporte
+  r.post(
+    '/reportes',
+    ...finanzas,
+    async(async (req, res) =>
+      res.status(201).json(await casos.generarReporteFinanciero.ejecutar(leerCuerpoReporte(req.body), req.usuario)),
+    ),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------
