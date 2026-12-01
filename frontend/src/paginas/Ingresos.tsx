@@ -90,7 +90,11 @@ export default function Ingresos() {
         <div className="rejilla">
           <label className={clase('areaId')}>
             Área de Negocio
-            <select {...control('areaId')}>
+            <select
+                {...control('areaId')}
+                // El mecánico elegido no se arrastra a otra área.
+                onChange={(e) => setForm({ ...form, areaId: e.target.value, empleadoId: '' })}
+              >
               <option value="">Seleccione un área…</option>
               {(areas.data ?? []).map((a) => (
                 <option key={a.id} value={a.id} disabled={!a.habilitada}>

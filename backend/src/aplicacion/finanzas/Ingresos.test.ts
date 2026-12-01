@@ -145,6 +145,12 @@ describe('ILA-0057 Eliminar ingreso', () => {
     expect(bd.auditoria.at(-1)).toMatchObject({ accion: 'ELIMINAR_INGRESO', motivo: 'Duplicado', detalle: { monto: 80 } });
   });
 
+  it('audita el mecánico del ingreso de taller eliminado', async () => {
+    await registrar({ ...datos, areaId: 1, empleadoId: '5' });
+    await eliminar(2, 'Duplicado');
+    expect(bd.auditoria.at(-1)).toMatchObject({ accion: 'ELIMINAR_INGRESO', detalle: { empleadoId: 5 } });
+  });
+
   it.each([
     [1, '  ', 'Debe ingresar el motivo de la eliminación.'],
     [9, 'x', 'El ingreso seleccionado ya no existe en el sistema.'],
