@@ -10,6 +10,16 @@ const SIN_FILTRO = { q: '', desde: '', hasta: '' };
 
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
+function descargarPdf(nombre: string, base64: string) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
+  URL.revokeObjectURL(url);
+}
+
 export function HistorialReportes() {
   const consultas = useQueryClient();
   const [criterios, setCriterios] = useState(SIN_FILTRO);
@@ -35,6 +45,14 @@ export function HistorialReportes() {
       window.print();
     },
   });
+  const exportar = useMutation({
+    mutationFn: async (id: number) =>
+      (await api.post<{ mensaje: string; nombreArchivo: string; contenido: string }>(`/reportes/${id}/pdf`)).data,
+    onSuccess: (r) => {
+      descargarPdf(r.nombreArchivo, r.contenido);
+      setExito(r.mensaje); // MSG-143
+    },
+  });
   const eliminar = useMutation({
     mutationFn: async (id: number) =>
       (await api.delete<{ mensaje: string }>(`/reportes/${id}`, { data: { motivo } })).data,
@@ -49,6 +67,7 @@ export function HistorialReportes() {
   const limpiarAvisos = () => {
     setExito(null);
     imprimir.reset();
+    exportar.reset();
     eliminar.reset();
   };
   const buscar = (e: FormEvent) => {
@@ -58,7 +77,7 @@ export function HistorialReportes() {
     void consultas.invalidateQueries({ queryKey: ['reportes', 'lista'] });
   };
 
-  const errorPagina = lista.error ?? detalle.error ?? imprimir.error;
+  const errorPagina = lista.error ?? detalle.error ?? imprimir.error ?? exportar.error;
   const reportes = lista.data ?? [];
   const reporte = seleccion === null ? undefined : detalle.data;
 
@@ -174,6 +193,15 @@ export function HistorialReportes() {
               }}
             >
               Cancelar
+            </button>
+            <button
+              disabled={exportar.isPending}
+              onClick={() => {
+                limpiarAvisos();
+                exportar.mutate(reporte.id);
+              }}
+            >
+              {exportar.isPending ? 'Generando…' : 'Exportar PDF'}
             </button>
             <button disabled={imprimir.isPending} onClick={() => imprimir.mutate(reporte.id)}>
               {imprimir.isPending ? 'Preparando…' : 'Imprimir'}

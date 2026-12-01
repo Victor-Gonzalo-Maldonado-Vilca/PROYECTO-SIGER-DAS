@@ -16,8 +16,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
 | MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
-| MOD-09 Financiero y Reportes | 16 | 2 | 1 | 0/3/0 |
-| **Total (86 ILA)** | **62** | **9** | **15** | |
+| MOD-09 Financiero y Reportes | 18 | 0 | 1 | 0/1/0 |
+| **Total (86 ILA)** | **64** | **7** | **15** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -140,8 +140,8 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0014 | ILA-0058 | ESP-0058 | Desglose de Ingresos del Área de Servicio por Mecánico | — | ✅ | — | En la pantalla «Ingresos». |
 | EDU-0014 | ILA-0059 | ESP-0059 | Consulta de Total de Ingresos por Área y Período | — | ✅ | — |  |
 | EDU-0015 | ILA-0060 | ESP-0060 | Generación y Visualización de Reporte Financiero por Período | — | ✅ | — |  |
-| EDU-0015 | ILA-0061 | ESP-0061 | Exportación e Impresión de Reporte Financiero | — | ◐ | M | Solo impresión del navegador (permite guardar como PDF); falta BTN-70. |
-| EDU-0015 | ILA-0062 | ESP-0062 | Exportación e Impresión de Reporte Financiero | — | ◐ | M | Duplicado de ILA-0061 en el Drive; implementado una sola vez. |
+| EDU-0015 | ILA-0061 | ESP-0061 | Exportación e Impresión de Reporte Financiero | — | ✅ | — | Exportar PDF (BTN-70) e imprimir (BTN-71). |
+| EDU-0015 | ILA-0062 | ESP-0062 | Exportación e Impresión de Reporte Financiero | — | ✅ | — | Duplicado de ILA-0061 en el Drive; implementado una sola vez. |
 | EDU-0015 | ILA-0063 | ESP-0063 | Eliminación de Reporte Financiero Generado por Error | — | ✅ | — | Motivo auditado en la misma transacción. |
 | EDU-0016 | ILA-0064 | ESP-0064 | Visualización de Productos Más Vendidos por Período y Categoría | — | ⬜ | M |  |
 | EDU-0016 | ILA-0065 | ESP-0065 | Visualización de Modelos de Motos con Mayor Salida por Período | — | ✅ | — | Tipo de vehículo en `tab_moto` (script 066). |
@@ -165,7 +165,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
 - **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
-- **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con la exportación solo como impresión); y el desglose de ingresos por mecánico (ILA-0058).
+- **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con exportación a PDF e impresión); y el desglose de ingresos por mecánico (ILA-0058).
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.
 > - ILA-0008 a ILA-0011: el permiso se aplica como el módulo `MOD-09` (solo el Gerente), aunque la ilación nombra al recepcionista. La ilación no define los motivos de SEL-11; se usan «Registrado por error», «Registro duplicado», «Línea de negocio descontinuada» y «Otro». El texto de MSG-42 se toma de ESP-0011. Las cuatro interfaces se unifican en una pantalla.
 > - ILA-0011: ninguna tabla referencia a los tipos de transacción; `tieneOperacionesActivas` devuelve siempre falso (MSG-44 preparado) y debe ampliarse al crear la primera relación.
@@ -174,7 +174,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 > - ILA-0058: la sección está en la pantalla «Ingresos»; los textos de LBL-24 salen de la ESP. TBL-30 ordena por monto; «servicios atendidos» es la cantidad de ingresos; un período sin ingresos muestra la tabla vacía.
 > - ILA-0057: todavía no hay reportes cerrados o conciliados, así que cualquier ingreso se puede eliminar.
 > - ILA-0060: como la ilación pide egresos por área y ILA-0039 no la registra, el gasto tiene un **área opcional** (script `064`); los gastos sin área salen en la fila «Gastos generales», solo con «Todas las áreas». TBL-38 acompaña a «Todas las áreas» y a «Servicio de Taller»; se guarda con el reporte (script `070`). Los reportes anteriores a ese script no tienen copia: se calcula al consultar y la pantalla lo indica. Los sueldos pagados del período (`tab_pago_sueldo`) suman a los egresos en una fila «Planilla», sin área y solo con «Todas las áreas». El tipo de período o el área desconocidos responden `VAL-REPORTE`. GRF-01 se dibuja con barras nativas del navegador.
-> - ILA-0061/0062: BTN-71 usa la impresión del navegador; el PDF del servidor (BTN-70) requiere acordar una dependencia. La fecha de impresión se registra al presionar el botón (script `065`), aunque después se cancele el diálogo.
+> - ILA-0061/0062: BTN-70 genera el PDF en el servidor con un generador propio (sin dependencias nuevas; fuentes estándar, caracteres fuera de Latin-1 salen como «?») y BTN-71 usa la impresión del navegador. La fecha de exportación se registra al generar el PDF o al presionar Imprimir (script `065`), aunque después se cancele el diálogo.
 > - ILA-0061: en el historial, un inicio posterior al fin responde MSG-140 (la ilación no define mensaje para el buscador); con una sola fecha se filtra igual.
 > - ILA-0063: el texto de LBL-39 sale de la ESP. Motivo vacío o de más de 200 caracteres responde MSG-146.
 > - ILA-0065: el tipo de vehículo se guarda en `tab_moto` (script `066`) y se elige al registrar la venta (ILA-0012), «Moto» por defecto; las motos anteriores y las recibidas en el taller quedan como «Moto». El ranking agrupa por marca, modelo y tipo (TBL-43 muestra el puesto en lugar de un código de modelo, que no existe) y cuenta toda venta registrada, con la fecha de Lima.

@@ -20,6 +20,7 @@ import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
 import { leerCuerpoReporte, leerIdReporte } from './esquemas/reportes';
 import type { ConsultarReportes } from '../../aplicacion/finanzas/ConsultarReportes';
 import type { ImprimirReporte } from '../../aplicacion/finanzas/ImprimirReporte';
+import type { ExportarReporte } from '../../aplicacion/finanzas/ExportarReporte';
 import type { EliminarReporte } from '../../aplicacion/finanzas/EliminarReporte';
 import type { GenerarReporteFinanciero } from '../../aplicacion/finanzas/GenerarReporteFinanciero';
 import type { ConsultarModelosMasVendidos } from '../../aplicacion/finanzas/ConsultarModelosMasVendidos';
@@ -119,6 +120,7 @@ export interface CasosDeUso {
   generarReporteFinanciero: GenerarReporteFinanciero;
   consultarReportes: ConsultarReportes;
   imprimirReporte: ImprimirReporte;
+  exportarReporte: ExportarReporte;
   eliminarReporte: EliminarReporte;
   consultarModelosMasVendidos: ConsultarModelosMasVendidos;
   registrarCliente: RegistrarCliente;
@@ -648,6 +650,13 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/reportes/:id/impresion',
     ...finanzas,
     async(async (req, res) => res.json(await casos.imprimirReporte.ejecutar(leerIdReporte(req.params.id), req.usuario))),
+  );
+
+  // ILA-0061: BTN-70 Exportar PDF
+  r.post(
+    '/reportes/:id/pdf',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.exportarReporte.ejecutar(leerIdReporte(req.params.id), req.usuario))),
   );
 
   // ILA-0063: BTN-77 Confirmar Eliminación

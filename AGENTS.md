@@ -67,7 +67,7 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 | Tipos del frontend | `frontend/src/tipos.ts` |
 | Estilos | `frontend/src/estilos.css` |
 | Requisitos y pendientes | `Docs/requisitos/`, `Docs/requisitos/estado.md` |
-| Hecho y pendiente de MOD-06 y MOD-09 (leer antes de tocarlos) | `Docs/integrante-1.md` |
+| Hecho y pendiente de MOD-06 y MOD-09 (leer antes de tocarlos) | `Docs/integrante-1.md`, `Docs/I1-pendiente-I3.md` |
 
 ## Buenas prácticas por tecnología
 
