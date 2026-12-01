@@ -9,6 +9,7 @@ const cuerpo = z.object({
   monto: numero,
   fecha: z.string().nullish(),
   categoriaId: numero,
+  areaId: numero,
   version: numero,
 });
 

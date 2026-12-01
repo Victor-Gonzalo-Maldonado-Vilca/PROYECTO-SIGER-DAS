@@ -2,19 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { AreaNegocio, TotalesIngresos as Totales } from '../tipos';
+import { periodoActual } from './periodo';
 
 // ILA-0059: SEL-22, INP-65, INP-66, SEL-23, TBL-29 y LBL-23.
-
-const iso = (d: Date) => new Intl.DateTimeFormat('en-CA').format(d);
-
-// Semana de lunes a domingo o mes calendario actual.
-function periodoActual(tipo: 'SEMANAL' | 'MENSUAL') {
-  const hoy = new Date();
-  const [anio, mes, dia] = [hoy.getFullYear(), hoy.getMonth(), hoy.getDate()];
-  if (tipo === 'MENSUAL') return { desde: iso(new Date(anio, mes, 1)), hasta: iso(new Date(anio, mes + 1, 0)) };
-  const lunes = dia - ((hoy.getDay() + 6) % 7);
-  return { desde: iso(new Date(anio, mes, lunes)), hasta: iso(new Date(anio, mes, lunes + 6)) };
-}
 
 const inicial = () => ({ tipo: 'SEMANAL' as const, areaId: '', ...periodoActual('SEMANAL') });
 

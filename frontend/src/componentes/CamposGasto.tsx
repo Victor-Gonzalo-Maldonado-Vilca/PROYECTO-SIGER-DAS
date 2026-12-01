@@ -1,22 +1,24 @@
 import type { ErrorApi } from '../api/cliente';
-import type { CategoriaGasto } from '../tipos';
+import type { AreaNegocio, CategoriaGasto } from '../tipos';
 
 export interface FormularioGasto {
   concepto: string;
   monto: string;
   fecha: string;
   categoriaId: string;
+  areaId: string;
 }
 
 interface Props {
   form: FormularioGasto;
   categorias: CategoriaGasto[];
+  areas: AreaNegocio[];
   error: ErrorApi | null;
   cambiar: (campo: keyof FormularioGasto, valor: string) => void;
 }
 
-// INP-26, INP-27, INP-28 y SEL-12, compartidos por el registro y MOD-18 (modal).
-export function CamposGasto({ form, categorias, error, cambiar }: Props) {
+// INP-26, INP-27, INP-28, SEL-12 y el área opcional, compartidos por el registro y MOD-18 (modal).
+export function CamposGasto({ form, categorias, areas, error, cambiar }: Props) {
   const clase = (campo: keyof FormularioGasto) => (error?.campo === campo ? 'invalido' : '');
   const control = (campo: keyof FormularioGasto) => ({
     value: form[campo],
@@ -45,6 +47,17 @@ export function CamposGasto({ form, categorias, error, cambiar }: Props) {
           {categorias.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={clase('areaId')}>
+        Área (opcional)
+        <select {...control('areaId')}>
+          <option value="">Gasto general</option>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nombre}
             </option>
           ))}
         </select>

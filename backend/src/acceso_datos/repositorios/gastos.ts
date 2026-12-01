@@ -11,7 +11,7 @@ import type {
 type Fila = Record<string, unknown>;
 
 const SELECCION = `SELECT g.id, g.concepto, g.monto, TO_CHAR(g.fecha, 'YYYY-MM-DD') AS fecha, g.categoria_id,
-                          c.nombre AS categoria, g.version
+                          c.nombre AS categoria, g.area_id, g.version
                      FROM tab_gasto_operativo g JOIN tab_categoria_gasto c ON c.id = g.categoria_id`;
 
 const aGasto = (f: Fila): FilaGasto => ({
@@ -21,6 +21,7 @@ const aGasto = (f: Fila): FilaGasto => ({
   fecha: String(f.fecha),
   categoriaId: Number(f.categoria_id),
   categoria: String(f.categoria),
+  areaId: f.area_id == null ? null : Number(f.area_id),
   version: Number(f.version),
 });
 
@@ -34,9 +35,9 @@ export class RepositorioGastosTypeORM implements RepositorioGastos {
 
   async registrar(d: DatosGasto, usuarioId: number): Promise<number> {
     const [f]: Fila[] = await this.em.query(
-      `INSERT INTO tab_gasto_operativo (concepto, monto, fecha, categoria_id, usuario_id)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [d.concepto, d.monto, d.fecha, d.categoriaId, usuarioId],
+      `INSERT INTO tab_gasto_operativo (concepto, monto, fecha, categoria_id, usuario_id, area_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [d.concepto, d.monto, d.fecha, d.categoriaId, usuarioId, d.areaId],
     );
     return Number(f.id);
   }
@@ -50,10 +51,10 @@ export class RepositorioGastosTypeORM implements RepositorioGastos {
     // Con UPDATE ... RETURNING, el driver de PostgreSQL devuelve [filas, cantidad].
     const [[f]]: [Fila[], number] = await this.em.query(
       `UPDATE tab_gasto_operativo
-          SET concepto = $2, monto = $3, fecha = $4, categoria_id = $5, version = version + 1
+          SET concepto = $2, monto = $3, fecha = $4, categoria_id = $5, area_id = $6, version = version + 1
         WHERE id = $1
     RETURNING version`,
-      [gastoId, d.concepto, d.monto, d.fecha, d.categoriaId],
+      [gastoId, d.concepto, d.monto, d.fecha, d.categoriaId, d.areaId],
     );
     return Number(f.version);
   }

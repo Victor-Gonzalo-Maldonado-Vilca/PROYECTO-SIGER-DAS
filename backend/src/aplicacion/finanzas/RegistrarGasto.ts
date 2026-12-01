@@ -1,5 +1,5 @@
 import { hoyEnLima } from '../../dominio/finanzas/fechas';
-import { errorCategoriaInexistente, validarGasto } from '../../dominio/finanzas/GastoOperativo';
+import { errorAreaGastoInexistente, errorCategoriaInexistente, validarGasto } from '../../dominio/finanzas/GastoOperativo';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
@@ -17,6 +17,7 @@ export class RegistrarGasto {
 
     return this.uow.ejecutar(async (r) => {
       if (!(await r.gastos.existeCategoria(datos.categoriaId))) throw errorCategoriaInexistente();
+      if (datos.areaId !== null && !(await r.ingresos.area(datos.areaId))) throw errorAreaGastoInexistente();
       const gastoId = await r.gastos.registrar(datos, usuario.id);
       await r.auditoria.registrar({
         usuarioId: usuario.id,

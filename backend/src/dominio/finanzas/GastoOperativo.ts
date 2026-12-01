@@ -8,6 +8,8 @@ export interface DatosGasto {
   monto: number;
   fecha: string;
   categoriaId: number;
+  /** Opcional: sin área el gasto es general (S12). */
+  areaId: number | null;
 }
 
 export interface GastoOperativo extends DatosGasto {
@@ -27,6 +29,9 @@ const obligatorio = (valor: unknown, campo: string, etiqueta: string): string =>
 
 export const errorCategoriaInexistente = () =>
   new ErrorDominio('VAL-GASTO', 'La categoría seleccionada no existe.', 'categoriaId');
+
+export const errorAreaGastoInexistente = () =>
+  new ErrorDominio('VAL-GASTO', 'El área seleccionada no existe.', 'areaId');
 
 export const errorGastoInexistente = () =>
   new ErrorDominio('NO-ENCONTRADO', 'El gasto operativo seleccionado no existe en el sistema.');
@@ -54,5 +59,7 @@ export function validarGasto(entrada: Record<string, unknown>, hoy: string): Dat
   if (concepto.length > 200) {
     throw new ErrorDominio('VAL-GASTO', 'El campo Concepto admite como máximo 200 caracteres.', 'concepto');
   }
-  return { concepto, monto, fecha, categoriaId };
+  const areaId = texto(entrada.areaId) ? Number(entrada.areaId) : null;
+  if (areaId !== null && (!Number.isInteger(areaId) || areaId <= 0)) throw errorAreaGastoInexistente();
+  return { concepto, monto, fecha, categoriaId, areaId };
 }

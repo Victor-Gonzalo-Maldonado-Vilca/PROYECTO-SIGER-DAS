@@ -1,6 +1,6 @@
 import { ErrorConflicto, ErrorDominio } from '../../dominio/compartido/errores';
 import { hoyEnLima } from '../../dominio/finanzas/fechas';
-import { errorCategoriaInexistente, validarGasto } from '../../dominio/finanzas/GastoOperativo';
+import { errorAreaGastoInexistente, errorCategoriaInexistente, validarGasto } from '../../dominio/finanzas/GastoOperativo';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
@@ -32,15 +32,16 @@ export class ActualizarGasto {
         throw new ErrorConflicto('GASTO-MODIFICADO', 'Otro usuario modificó este gasto. Recargue el listado.');
       }
       if (!(await r.gastos.existeCategoria(datos.categoriaId))) throw errorCategoriaInexistente();
+      if (datos.areaId !== null && !(await r.ingresos.area(datos.areaId))) throw errorAreaGastoInexistente();
 
       const version = await r.gastos.actualizar(gastoId, datos);
-      const { concepto, monto, fecha, categoriaId } = actual;
+      const { concepto, monto, fecha, categoriaId, areaId } = actual;
       await r.auditoria.registrar({
         usuarioId: usuario.id,
         accion: 'ACTUALIZAR_GASTO',
         entidad: 'Tab_gasto_operativo',
         entidadId: gastoId,
-        detalle: { casoDeUso: 'ILA-0041', anterior: { concepto, monto, fecha, categoriaId }, nuevo: datos },
+        detalle: { casoDeUso: 'ILA-0041', anterior: { concepto, monto, fecha, categoriaId, areaId }, nuevo: datos },
       });
       return { codigo: 'MSG-116', mensaje: 'El gasto operativo ha sido actualizado exitosamente.', gastoId, version };
     });

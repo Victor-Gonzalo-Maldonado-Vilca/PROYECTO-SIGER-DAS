@@ -17,6 +17,12 @@ import type { ConsultarProveedores } from '../../aplicacion/proveedores/Consulta
 import type { RegistrarProveedor } from '../../aplicacion/proveedores/RegistrarProveedor';
 import { leerCuerpoProveedor, leerIdProveedor } from './esquemas/proveedores';
 import { leerCuerpoGasto, leerIdGasto } from './esquemas/gastos';
+import { leerCuerpoReporte, leerIdReporte } from './esquemas/reportes';
+import type { ConsultarReportes } from '../../aplicacion/finanzas/ConsultarReportes';
+import type { ImprimirReporte } from '../../aplicacion/finanzas/ImprimirReporte';
+import type { EliminarReporte } from '../../aplicacion/finanzas/EliminarReporte';
+import type { GenerarReporteFinanciero } from '../../aplicacion/finanzas/GenerarReporteFinanciero';
+import type { ConsultarModelosMasVendidos } from '../../aplicacion/finanzas/ConsultarModelosMasVendidos';
 import type { CalcularUtilidad } from '../../aplicacion/finanzas/CalcularUtilidad';
 import { leerCuerpoIngreso, leerIdIngreso } from './esquemas/ingresos';
 import type { RegistrarIngreso } from '../../aplicacion/finanzas/RegistrarIngreso';
@@ -110,6 +116,11 @@ export interface CasosDeUso {
   eliminarIngreso: EliminarIngreso;
   consultarIngresos: ConsultarIngresos;
   calcularUtilidad: CalcularUtilidad;
+  generarReporteFinanciero: GenerarReporteFinanciero;
+  consultarReportes: ConsultarReportes;
+  imprimirReporte: ImprimirReporte;
+  eliminarReporte: EliminarReporte;
+  consultarModelosMasVendidos: ConsultarModelosMasVendidos;
   registrarCliente: RegistrarCliente;
   actualizarCliente: ActualizarCliente;
   inhabilitarCliente: InhabilitarCliente;
@@ -597,6 +608,52 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/utilidad',
     ...finanzas,
     async(async (req, res) => res.json(await casos.calcularUtilidad.ejecutar(req.usuario, req.query))),
+  );
+
+  // ILA-0065: BTN-81 Generar Estadística (?desde=&hasta=)
+  r.get(
+    '/estadisticas/modelos-motos',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarModelosMasVendidos.ejecutar(req.usuario, req.query))),
+  );
+
+  // ILA-0061: SEL-31 (?q=&desde=&hasta=) y LBL-36
+  r.get(
+    '/reportes',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarReportes.listar(req.usuario, req.query))),
+  );
+  r.get(
+    '/reportes/:id',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.consultarReportes.detalle(req.usuario, leerIdReporte(req.params.id)))),
+  );
+
+  // ILA-0061: BTN-71 Imprimir
+  r.post(
+    '/reportes/:id/impresion',
+    ...finanzas,
+    async(async (req, res) => res.json(await casos.imprimirReporte.ejecutar(leerIdReporte(req.params.id), req.usuario))),
+  );
+
+  // ILA-0063: BTN-77 Confirmar Eliminación
+  r.delete(
+    '/reportes/:id',
+    ...finanzas,
+    async(async (req, res) =>
+      res.json(
+        await casos.eliminarReporte.ejecutar(leerIdReporte(req.params.id), leerCuerpoReporte(req.body), req.usuario),
+      ),
+    ),
+  );
+
+  // ILA-0060: BTN-68 Generar Reporte
+  r.post(
+    '/reportes',
+    ...finanzas,
+    async(async (req, res) =>
+      res.status(201).json(await casos.generarReporteFinanciero.ejecutar(leerCuerpoReporte(req.body), req.usuario)),
+    ),
   );
 
   // ---------------- MOD-05 Clientes (EDU-0020, CU-CLI-01 a CU-CLI-05) ----------------

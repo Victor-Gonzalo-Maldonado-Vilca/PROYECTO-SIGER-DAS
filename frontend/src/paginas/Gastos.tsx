@@ -3,11 +3,11 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposGasto, type FormularioGasto } from '../componentes/CamposGasto';
 import { UtilidadPeriodo } from '../componentes/UtilidadPeriodo';
-import type { CategoriaGasto, Gasto } from '../tipos';
+import type { AreaNegocio, CategoriaGasto, Gasto } from '../tipos';
 
 // MOD-09 Gastos operativos (ILA-0039 a ILA-0042): INT-039 a INT-042 en una pantalla.
 
-const VACIO: FormularioGasto = { concepto: '', monto: '', fecha: '', categoriaId: '' };
+const VACIO: FormularioGasto = { concepto: '', monto: '', fecha: '', categoriaId: '', areaId: '' };
 const SIN_FILTRO = { categoriaId: '', desde: '', hasta: '' };
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
@@ -35,6 +35,10 @@ export default function Gastos() {
   const categorias = useQuery({
     queryKey: ['gastos', 'categorias'],
     queryFn: async () => (await api.get<CategoriaGasto[]>('/gastos/categorias')).data,
+  });
+  const areas = useQuery({
+    queryKey: ['ingresos', 'areas'],
+    queryFn: async () => (await api.get<AreaNegocio[]>('/ingresos/areas')).data,
   });
   const refrescar = () => consultas.invalidateQueries({ queryKey: ['gastos'] });
 
@@ -68,7 +72,10 @@ export default function Gastos() {
       setEdicion({
         id: g.id,
         version: g.version,
-        form: { concepto: g.concepto, monto: g.monto.toFixed(2), fecha: g.fecha, categoriaId: String(g.categoriaId) },
+        form: {
+          concepto: g.concepto, monto: g.monto.toFixed(2), fecha: g.fecha, categoriaId: String(g.categoriaId),
+          areaId: g.areaId ? String(g.areaId) : '',
+        },
       }),
   });
   const eliminar = useMutation({
@@ -105,6 +112,7 @@ export default function Gastos() {
   const errorPagina =
     lista.error ??
     categorias.error ??
+    areas.error ??
     abrirEdicion.error ??
     eliminar.error ??
     (errorEdicion?.codigo === 'MSG-115' ? actualizar.error : null);
@@ -134,6 +142,7 @@ export default function Gastos() {
           <CamposGasto
             form={registro}
             categorias={categorias.data ?? []}
+            areas={areas.data ?? []}
             error={errorRegistro}
             cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
           />
@@ -256,6 +265,7 @@ export default function Gastos() {
             <CamposGasto
               form={edicion.form}
               categorias={categorias.data ?? []}
+              areas={areas.data ?? []}
               error={errorEdicion}
               cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
             />
