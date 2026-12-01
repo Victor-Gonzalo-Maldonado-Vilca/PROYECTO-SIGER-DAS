@@ -9,9 +9,9 @@ De las 23 ILA asignadas: **22 completas y 1 pendiente** (ILA-0064, depende del I
 | Entrega | Dónde está |
 |---|---|
 | MOD-06 y MOD-09 hasta el script `065` | En `main` |
-| Sueldos en la utilidad y el reporte (0043, 0060), taller con mecánico y su desglose (0056, 0058), rendimiento por mecánico (0060), PDF (0061, 0062) y tipo de vehículo (0065); scripts `066` a `070` | Solo en la rama local `integrante-1`, sin publicar |
+| Sueldos en la utilidad y el reporte (0043, 0060), taller con mecánico y su desglose (0056, 0058), rendimiento por mecánico (0060), PDF (0061, 0062) y tipo de vehículo (0065); scripts `066` a `070` | Pull Request de la fase 3 (`integrante-1` → `main`) |
 
-Mientras no se integre a `main`, los demás integrantes no ven lo de la segunda fila.
+Lo de la segunda fila está en `main` cuando ese Pull Request se fusione. Después, aplica los scripts `066` a `070`.
 
 ## Completado
 
