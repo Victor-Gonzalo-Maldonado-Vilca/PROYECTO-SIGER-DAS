@@ -35,6 +35,11 @@ describe('ILA-0061 PDF del reporte', () => {
     }
   });
 
+  it('no recorta los avisos de una sola columna', () => {
+    const sinIngresos = reporte.detalle.map((f) => ({ ...f, ingresos: 0 }));
+    expect(texto({ ...reporte, detalle: sinIngresos })).toContain('No hay ingresos en el período del reporte.');
+  });
+
   it('declara en xref la posición real de cada objeto', () => {
     const pdf = texto(reporte);
     const inicio = Number(/startxref\n(\d+)/.exec(pdf)![1]);

@@ -43,7 +43,8 @@ class Documento {
 
   fila(celdas: string[], columnas: number[], negrita = false) {
     const y = this.avanzar(16);
-    celdas.forEach((celda, i) => this.texto(celda.slice(0, 40), columnas[i], y, 10, negrita));
+    // Solo se recorta en tablas, para no invadir la columna siguiente.
+    celdas.forEach((celda, i) => this.texto(celdas.length > 1 ? celda.slice(0, 40) : celda, columnas[i], y, 10, negrita));
   }
 
   cerrarPagina() {
