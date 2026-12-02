@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
+import AlertasStockPanel from "./AlertasStock";
 import type {
   Categoria,
   MovimientoKardex,
@@ -33,7 +34,7 @@ const SEMAFORO: Record<NivelSemaforo, string> = {
 const conSub = (t: string) => t === "REPUESTOS" || t === "ACCESORIOS";
 const fechaHora = (iso: string) => new Date(iso).toLocaleString("es-PE");
 
-type Vista = "productos" | "categorias";
+type Vista = "productos" | "categorias" | "alertas";
 type Panel = null | "entrada" | "salida";
 
 const ENTRADA_VACIA = {
@@ -203,10 +204,20 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
               alerta?: { codigo: string; mensaje: string };
             }>("/inventario/salidas", salida);
       setExito(r.data.mensaje); // MSG-165 / MSG-169
-      const alerta = (
-        r.data as { alerta?: { codigo: string; mensaje: string } }
-      ).alerta;
-      setAviso(alerta ? `${alerta.codigo}: ${alerta.mensaje}` : null); // MSG-170
+      const { alerta, notificacion } = r.data as {
+        alerta?: { codigo: string; mensaje: string };
+        notificacion?: { codigo: string; mensaje: string } | null;
+      };
+      const avisos = [alerta, notificacion].filter(Boolean) as {
+        codigo: string;
+        mensaje: string;
+      }[];
+      // MSG-170, MSG-136 y MSG-174
+      setAviso(
+        avisos.length
+          ? avisos.map((a) => `${a.codigo}: ${a.mensaje}`).join(" ")
+          : null,
+      );
       setPanel(null);
       await recargar();
     } catch (err) {
@@ -316,6 +327,17 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
             }}
           >
             Categorías
+          </button>
+          <button
+            className={vista === "alertas" ? "" : "secundario"}
+            onClick={() => {
+              setVista("alertas");
+              setExito(null);
+              setAviso(null);
+              setError(null);
+            }}
+          >
+            Alertas de stock
           </button>
         </div>
       </div>
@@ -774,6 +796,8 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
           </div>
         </>
       )}
+
+      {vista === "alertas" && <AlertasStockPanel esAdmin={esAdmin} />}
 
       {vista === "categorias" && (
         <>
