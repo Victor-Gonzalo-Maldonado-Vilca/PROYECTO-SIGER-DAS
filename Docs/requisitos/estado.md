@@ -70,10 +70,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0004 | ILA-0012 | ESP-0012 | Registrar los datos de la venta de motos | — | ✅ | — |  |
-| EDU-0004 | ILA-0013 | ESP-0013 | Consultar las ventas de motos registradas | — | ◐ | M | Existe listado de ventas (`ListarVentasMoto`); falta contrastar filtros con la ficha. |
+| EDU-0004 | ILA-0013 | ESP-0013 | Consultar las ventas de motos registradas | — | ✅ | M | Filtros INP-36/37/38/01 con BTN-16, LBL-06 con el total, MOD-02 de detalle (BTN-27), MSG-49 y MSG-50 literales (`GET /ventas-moto/consulta`). Probado con la BD (`ventasEliminar.integracion.test.ts`). |
 | EDU-0004 | ILA-0014 | ESP-0014 | Actualizar la información de las ventas de motos | CU-VEN-08 (⚠️ inferido) | ✅ | — | README: CU-VEN-08 (correspondencia inferida). |
-| EDU-0004 | ILA-0015 | ESP-0015 | Eliminar registros de ventas de motos | — | ⬜ | M |  |
-| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ◐ | M | Comprobante «Listo para emisión» (D3) por `POST /ventas-moto/:id/comprobante`; falta el botón en «Venta de motos». Probado con la BD (`mod08.integracion.test.ts`). |
+| EDU-0004 | ILA-0015 | ESP-0015 | Eliminar registros de ventas de motos | — | ✅ | M | `EliminarVentaMoto` (solo Gerente): MSG-51 si hay comprobante vigente, LBL-04 en el modal, DELETE de venta y moto en una transacción con auditoría, MSG-53. Probado con la BD (`ventasEliminar.integracion.test.ts`). |
+| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ✅ | M | Comprobante «Listo para emisión» (D3). Pestaña «Generar comprobante» en «Venta de motos» (BTN-30, vista previa, BTN-21) con MSG-54 y MSG-55. Backend probado con la BD (`mod08.integracion.test.ts`). |
 | EDU-0004 | ILA-0017 | ESP-0017 | Asociar la venta de moto con el cliente correspondiente | CU-VEN-10 | ✅ | — |  |
 | EDU-0021 | ILA-0083 | ESP-0083 | Registro de Proformas | CU-VEN-01 | ✅ | — |  |
 | EDU-0021 | ILA-0084 | ESP-0084 | Consulta de Proformas Registradas | CU-VEN-02 | ✅ | — |  |
@@ -163,7 +163,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y los perfiles de permisos (ILA-0031 a ILA-0034) están hechos: módulo completo.
 - **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
 - **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
-- **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
+- **MOD-04:** flujo de venta de motos completo (ILA-0013, ILA-0015 y ILA-0016).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
 - **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con exportación a PDF e impresión); y el desglose de ingresos por mecánico (ILA-0058).
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.
