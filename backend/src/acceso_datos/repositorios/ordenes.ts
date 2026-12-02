@@ -1,9 +1,13 @@
 import type { DataSource, EntityManager } from 'typeorm';
 import type { EstadoOrden, OrdenParaConformidad } from '../../dominio/ordenes/OrdenServicio';
+import type { OrdenParaEliminacion } from '../../dominio/ordenes/EliminacionOrden';
 import type { OrdenParaVinculacion } from '../../dominio/ordenes/VinculacionComprobante';
 import type {
   ConsultaConformidades,
   ConsultaOrdenes,
+  ConformidadBloqueada,
+  DetalleConformidad,
+  FiltroConformidades,
   DetalleOrden,
   DetalleVinculacion,
   FilaConformidad,
@@ -80,7 +84,11 @@ export class RepositorioOrdenesServicioTypeORM implements RepositorioOrdenesServ
 
   async bloquearParaEdicion(ordenId: number): Promise<OrdenParaEdicion | null> {
     const [f]: Fila[] = await this.em.query(
-      `SELECT id, nro_orden, estado, version, cliente_id, moto_id FROM tab_os WHERE id = $1 FOR UPDATE`,
+      `SELECT os.id, os.nro_orden, os.estado, os.version, os.cliente_id, os.moto_id, m.placa,
+              EXISTS (SELECT 1 FROM tab_cs cs WHERE cs.orden_id = os.id) AS tiene_conformidad
+         FROM tab_os os JOIN tab_moto m ON m.id = os.moto_id
+        WHERE os.id = $1
+          FOR UPDATE OF os`,
       [ordenId],
     );
     if (!f) return null;
@@ -91,7 +99,40 @@ export class RepositorioOrdenesServicioTypeORM implements RepositorioOrdenesServ
       version: Number(f.version),
       clienteId: Number(f.cliente_id),
       motoId: Number(f.moto_id),
+      placa: (f.placa as string | null) ?? null,
+      tieneConformidad: Boolean(f.tiene_conformidad),
     };
+  }
+
+  async bloquearParaEliminacion(ordenId: number): Promise<OrdenParaEliminacion | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT os.id, os.nro_orden, os.estado, os.comprobante_id, c.nombre_razon_social AS cliente, m.placa,
+              (SELECT COUNT(*) FROM tab_cs cs WHERE cs.orden_id = os.id) AS conformidades,
+              (SELECT COUNT(*) FROM tab_dor d WHERE d.orden_id = os.id) AS repuestos,
+              (SELECT COUNT(*) FROM tab_p p WHERE p.orden_id = os.id) AS proformas
+         FROM tab_os os
+         JOIN tab_cliente c ON c.id = os.cliente_id
+         JOIN tab_moto m    ON m.id = os.moto_id
+        WHERE os.id = $1
+          FOR UPDATE OF os`,
+      [ordenId],
+    );
+    if (!f) return null;
+    return {
+      id: Number(f.id),
+      nroOrden: String(f.nro_orden),
+      estado: f.estado as EstadoOrden,
+      cliente: String(f.cliente),
+      placa: (f.placa as string | null) ?? null,
+      conformidades: Number(f.conformidades),
+      repuestos: Number(f.repuestos),
+      proformas: Number(f.proformas),
+      comprobanteId: f.comprobante_id == null ? null : Number(f.comprobante_id),
+    };
+  }
+
+  async eliminar(ordenId: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_os WHERE id = $1`, [ordenId]);
   }
 
   async actualizarDatos(ordenId: number, d: { tipoServicio: string; descripcion: string; estado: EstadoOrden }) {
@@ -319,10 +360,12 @@ export class ConsultaOrdenesTypeORM implements ConsultaOrdenes {
   async detalle(ordenId: number): Promise<DetalleOrden | null> {
     const [f]: Fila[] = await this.ds.query(
       `SELECT os.id, os.nro_orden, os.fecha_recepcion, os.estado, os.tipo_servicio, os.descripcion, os.version,
-              c.nombre_razon_social AS cliente, c.telefono, m.placa, m.modelo, m.color
+              c.nombre_razon_social AS cliente, c.telefono, m.placa, m.modelo, m.color,
+              cs.nro_conformidad, cs.fecha_emision AS fecha_conformidad
          FROM tab_os os
          JOIN tab_cliente c ON c.id = os.cliente_id
          JOIN tab_moto m    ON m.id = os.moto_id
+    LEFT JOIN tab_cs cs     ON cs.orden_id = os.id
         WHERE os.id = $1`,
       [ordenId],
     );
@@ -346,6 +389,9 @@ export class ConsultaOrdenesTypeORM implements ConsultaOrdenes {
       placa: (f.placa as string | null) ?? null,
       modelo: (f.modelo as string | null) ?? null,
       color: (f.color as string | null) ?? null,
+      conformidad: f.nro_conformidad
+        ? { nroConformidad: String(f.nro_conformidad), fechaEmision: f.fecha_conformidad as Date }
+        : null,
       version: Number(f.version),
       historial: historial.map((h) => ({
         estadoAnterior: (h.estado_anterior as EstadoOrden | null) ?? null,
@@ -421,8 +467,53 @@ export class RepositorioRepuestosOrdenTypeORM implements RepositorioRepuestosOrd
   }
 }
 
+const aFilaConformidad = (f: Fila): FilaConformidad => ({
+  id: Number(f.id),
+  nroConformidad: String(f.nro_conformidad),
+  fechaEmision: f.fecha_emision as Date,
+  nroOrden: String(f.nro_orden),
+  placa: (f.placa as string | null) ?? null,
+  cliente: String(f.cliente),
+  kilometraje: Number(f.kilometraje),
+  precioTotal: Number(f.precio_total),
+});
+
 export class RepositorioConformidadesTypeORM implements RepositorioConformidades {
   constructor(private readonly em: EntityManager) {}
+
+  async bloquear(conformidadId: number): Promise<ConformidadBloqueada | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT cs.id, cs.nro_conformidad, cs.version, os.id AS orden_id, os.nro_orden, os.estado, os.comprobante_id
+         FROM tab_cs cs JOIN tab_os os ON os.id = cs.orden_id
+        WHERE cs.id = $1
+          FOR UPDATE OF cs, os`,
+      [conformidadId],
+    );
+    if (!f) return null;
+    return {
+      id: Number(f.id),
+      nroConformidad: String(f.nro_conformidad),
+      version: Number(f.version),
+      ordenId: Number(f.orden_id),
+      nroOrden: String(f.nro_orden),
+      estadoOrden: f.estado as EstadoOrden,
+      comprobanteId: f.comprobante_id == null ? null : Number(f.comprobante_id),
+    };
+  }
+
+  async actualizar(conformidadId: number, d: { kilometraje: number; observaciones: string | null }): Promise<number> {
+    const [[f]]: [Fila[], number] = await this.em.query(
+      `UPDATE tab_cs SET kilometraje = $2, observaciones = $3, version = version + 1
+        WHERE id = $1
+    RETURNING version`,
+      [conformidadId, d.kilometraje, d.observaciones],
+    );
+    return Number(f.version);
+  }
+
+  async eliminar(conformidadId: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_cs WHERE id = $1`, [conformidadId]);
+  }
 
   async guardar(c: NuevaConformidad) {
     try {
@@ -518,7 +609,8 @@ export class ConsultaConformidadesTypeORM implements ConsultaConformidades {
     });
   }
 
-  async listar(): Promise<FilaConformidad[]> {
+  async listar(filtro: FiltroConformidades = {}): Promise<FilaConformidad[]> {
+    // ILA-0076: el rango incluye todo el día final (fecha_emision < hasta + 1 día).
     const filas: Fila[] = await this.ds.query(
       `SELECT cs.id, cs.nro_conformidad, cs.fecha_emision, os.nro_orden, m.placa,
               c.nombre_razon_social AS cliente, cs.kilometraje, cs.precio_total
@@ -526,19 +618,43 @@ export class ConsultaConformidadesTypeORM implements ConsultaConformidades {
          JOIN tab_os os     ON os.id = cs.orden_id
          JOIN tab_moto m    ON m.id = os.moto_id
          JOIN tab_cliente c ON c.id = os.cliente_id
+        WHERE ($1::text IS NULL
+               OR os.nro_orden ILIKE '%' || $1 || '%'
+               OR m.placa ILIKE '%' || $1 || '%'
+               OR c.nombre_razon_social ILIKE '%' || $1 || '%')
+          AND ($2::date IS NULL OR cs.fecha_emision >= $2::date)
+          AND ($3::date IS NULL OR cs.fecha_emision < $3::date + 1)
      ORDER BY cs.fecha_emision DESC
         LIMIT 200`,
+      [filtro.texto ?? null, filtro.desde ?? null, filtro.hasta ?? null],
     );
-    return filas.map((f) => ({
-      id: Number(f.id),
-      nroConformidad: String(f.nro_conformidad),
-      fechaEmision: f.fecha_emision as Date,
-      nroOrden: String(f.nro_orden),
-      placa: (f.placa as string | null) ?? null,
-      cliente: String(f.cliente),
-      kilometraje: Number(f.kilometraje),
-      precioTotal: Number(f.precio_total),
-    }));
+    return filas.map(aFilaConformidad);
+  }
+
+  async detalle(conformidadId: number): Promise<DetalleConformidad | null> {
+    const [f]: Fila[] = await this.ds.query(
+      `SELECT cs.id, cs.nro_conformidad, cs.fecha_emision, os.id AS orden_id, os.nro_orden, os.comprobante_id, m.placa,
+              c.nombre_razon_social AS cliente, cs.kilometraje, cs.precio_total, cs.version,
+              cs.trabajos_realizados, cs.insumos_empleados, cs.observaciones, u.nombre_completo AS usuario
+         FROM tab_cs cs
+         JOIN tab_os os     ON os.id = cs.orden_id
+         JOIN tab_moto m    ON m.id = os.moto_id
+         JOIN tab_cliente c ON c.id = os.cliente_id
+         JOIN tab_usuario u ON u.id = cs.usuario_id
+        WHERE cs.id = $1`,
+      [conformidadId],
+    );
+    if (!f) return null;
+    return {
+      ...aFilaConformidad(f),
+      version: Number(f.version),
+      ordenId: Number(f.orden_id),
+      trabajosRealizados: String(f.trabajos_realizados),
+      insumosEmpleados: String(f.insumos_empleados),
+      observaciones: (f.observaciones as string | null) ?? null,
+      usuario: String(f.usuario),
+      eliminable: f.comprobante_id == null,
+    };
   }
 
   async firma(conformidadId: number): Promise<Buffer | null> {

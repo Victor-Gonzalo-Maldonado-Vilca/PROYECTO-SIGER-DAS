@@ -58,3 +58,56 @@ export function validarEntradaConformidad(entrada: {
 
   return { ordenId, kilometraje, firmaPng };
 }
+
+export const MSG_06 = 'No se encontraron conformidades con los criterios ingresados.';
+
+/** MSG-07 «Error en la actualización de conformidad» (indica el motivo). */
+export function errorActualizacionConformidad(motivo: string, campo?: string): ErrorDominio {
+  return new ErrorDominio('MSG-07', `Error en la actualización de conformidad: ${motivo}`, campo);
+}
+
+/** MSG-08 «Error en la eliminación de la conformidad» (indica el motivo). */
+export function errorEliminacionConformidad(motivo: string): ErrorDominio {
+  return new ErrorDominio('MSG-08', `Error en la eliminación de la conformidad: ${motivo}`);
+}
+
+export interface EdicionConformidad {
+  version: number;
+  kilometraje: number;
+  observaciones: string | null;
+}
+
+/** ILA-0077 paso 5: solo kilometraje y observaciones; los montos y la firma no se reciben. */
+export function validarEdicionConformidad(e: { version?: unknown; kilometraje?: unknown; observaciones?: unknown }): EdicionConformidad {
+  const version = Number(e.version);
+  if (!Number.isInteger(version)) throw errorActualizacionConformidad('falta la versión de la conformidad, recargue el documento');
+  if (e.kilometraje === undefined || e.kilometraje === null || e.kilometraje === '') {
+    throw errorActualizacionConformidad('ingrese el kilometraje', 'kilometraje');
+  }
+  const kilometraje = Number(e.kilometraje);
+  if (!Number.isInteger(kilometraje) || kilometraje < 0) {
+    throw errorActualizacionConformidad('el kilometraje debe ser un número entero mayor o igual a 0', 'kilometraje');
+  }
+  const observaciones = typeof e.observaciones === 'string' ? e.observaciones.trim() : '';
+  if (observaciones.length > 500) {
+    throw errorActualizacionConformidad('las observaciones no pueden superar 500 caracteres', 'observaciones');
+  }
+  return { version, kilometraje, observaciones: observaciones || null };
+}
+
+/** Rango INP-19 / INP-20 de ILA-0076 (fechas AAAA-MM-DD). */
+export function validarRangoFechas(desde: unknown, hasta: unknown): { desde: string | null; hasta: string | null } {
+  const leer = (v: unknown, campo: string) => {
+    if (v === undefined || v === null || v === '') return null;
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) {
+      throw new ErrorDominio('RANGO-FECHAS', 'Ingrese una fecha válida.', campo);
+    }
+    return v;
+  };
+  const d = leer(desde, 'desde');
+  const h = leer(hasta, 'hasta');
+  if (d && h && d > h) {
+    throw new ErrorDominio('RANGO-FECHAS', 'La fecha de inicio no puede ser posterior a la fecha de fin.', 'desde');
+  }
+  return { desde: d, hasta: h };
+}

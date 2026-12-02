@@ -78,6 +78,14 @@ export class RepositorioMotosTypeORM implements RepositorioMotos {
     await this.em.query(`UPDATE tab_moto SET color = $2, modelo = $3 WHERE id = $1`, [motoId, color, modelo]);
   }
 
+  async actualizarPlaca(motoId: number, placa: string): Promise<void> {
+    try {
+      await this.em.query(`UPDATE tab_moto SET placa = $2 WHERE id = $1`, [motoId, placa]);
+    } catch (error) {
+      throw traducirErrorBD(error);
+    }
+  }
+
   async registrarRecibida(datos: { placa: string; color: string | null; modelo: string | null; clienteId: number }) {
     try {
       const [f]: Array<Record<string, unknown>> = await this.em.query(

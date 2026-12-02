@@ -21,6 +21,8 @@ export interface RepositorioMotos {
   registrarRecibida(datos: { placa: string; color: string | null; modelo: string | null; clienteId: number }): Promise<number>;
   /** CU-TAL-03: actualiza color (INP-04) y modelo (INP-05). */
   actualizarDescripcion(motoId: number, color: string | null, modelo: string | null): Promise<void>;
+  /** ILA-0003: corrige la placa de la moto de la orden. */
+  actualizarPlaca(motoId: number, placa: string): Promise<void>;
 }
 
 export interface VentaMotoRegistrada {

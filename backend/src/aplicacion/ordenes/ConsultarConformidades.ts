@@ -1,4 +1,5 @@
 import { ErrorDominio } from '../../dominio/compartido/errores';
+import { validarRangoFechas } from '../../dominio/ordenes/ConformidadServicio';
 import type { ConsultaConformidades } from '../../dominio/ordenes/repositorios';
 import { Modulos, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import { autorizar } from '../seguridad/autorizar';
@@ -21,9 +22,21 @@ export class ConsultarConformidades {
     return resumen;
   }
 
-  listar(usuario: UsuarioAutenticado | undefined) {
+  /** ILA-0076 pasos 3 a 8: INP-18, INP-19 e INP-20; el total de LBL-06 es la cantidad de filas. */
+  async listar(usuario: UsuarioAutenticado | undefined, filtro: { texto?: unknown; desde?: unknown; hasta?: unknown } = {}) {
     autorizar(usuario, Modulos.ORDENES_SERVICIO);
-    return this.consulta.listar();
+    const rango = validarRangoFechas(filtro.desde, filtro.hasta);
+    const texto = typeof filtro.texto === 'string' ? filtro.texto.trim() : '';
+    const filas = await this.consulta.listar({ texto: texto || undefined, ...rango });
+    return { total: filas.length, filas };
+  }
+
+  /** Paso 9: documento completo en solo lectura. */
+  async detalle(usuario: UsuarioAutenticado | undefined, conformidadId: number) {
+    autorizar(usuario, Modulos.ORDENES_SERVICIO);
+    const d = await this.consulta.detalle(conformidadId);
+    if (!d) throw new ErrorDominio('NO-ENCONTRADO', 'Conformidad no encontrada.');
+    return d;
   }
 
   async firma(usuario: UsuarioAutenticado | undefined, conformidadId: number) {

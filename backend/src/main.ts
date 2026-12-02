@@ -56,6 +56,8 @@ import { EliminarComprobantePendiente } from './aplicacion/comprobantes/Eliminar
 import { GenerarComprobanteVentaMoto } from './aplicacion/ventas/GenerarComprobanteVentaMoto';
 import { ProcesarPendientesSunat } from './aplicacion/comprobantes/ProcesarPendientesSunat';
 import { ReintentarEnvio } from './aplicacion/comprobantes/ReintentarEnvio';
+import { EliminarOrdenServicio } from './aplicacion/ordenes/EliminarOrdenServicio';
+import { GestionarConformidad } from './aplicacion/ordenes/GestionarConformidad';
 import { ConsultarConformidades } from './aplicacion/ordenes/ConsultarConformidades';
 import { RegistrarConformidadServicio } from './aplicacion/ordenes/RegistrarConformidadServicio';
 import { IniciarSesion } from './aplicacion/seguridad/IniciarSesion';
@@ -150,6 +152,8 @@ async function iniciar() {
       consultarProformas: new ConsultarProformas(new ConsultaProformasTypeORM(ds), new ConsultaOrdenesTypeORM(ds)),
       registrarOrden: new RegistrarOrdenServicio(uow),
       actualizarOrden: new ActualizarOrdenServicio(uow),
+      eliminarOrden: new EliminarOrdenServicio(uow),
+      gestionarConformidad: new GestionarConformidad(uow),
       imputarRepuestos: new ImputarRepuestosOrden(uow),
       modificarRepuestos: new ModificarRepuestosOrden(uow),
       vincularComprobante: new VincularComprobanteOrden(uow, new ConsultaOrdenesTypeORM(ds), new ConsultaComprobantesTypeORM(ds)),

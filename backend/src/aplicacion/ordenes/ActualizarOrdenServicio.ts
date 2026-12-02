@@ -31,8 +31,8 @@ export interface ResultadoActualizacionOrden {
  *  8.  UPDATE de la orden, del contacto del cliente y de la descripción de la moto.
  *      Todo en UNA transacción ACID (criterio de aceptación de la ficha).
  *  9.  LBL-01 confirmación y LBL-03 estado.
- * La placa (INP-03) no se edita en esta versión: identifica a la moto y es la base de
- * RN-TAL-02 (ver observaciones del README).
+ * ILA-0003: la placa (INP-03) se corrige solo si la orden no tiene firma de conformidad;
+ * una placa ya usada por otra moto se rechaza con MSG-30 (índice único de la BD).
  */
 export class ActualizarOrdenServicio {
   constructor(private readonly uow: UnidadDeTrabajo) {}
@@ -71,6 +71,16 @@ export class ActualizarOrdenServicio {
         throw new ErrorDominio('TRANSICION-NO-PERMITIDA', 'Transición de estado no permitida.', 'estado');
       }
 
+      // ILA-0003 precondición: con firma de conformidad la placa es un dato crítico
+      const cambiaPlaca = datos.placa !== null && datos.placa !== orden.placa;
+      if (cambiaPlaca && orden.tieneConformidad) {
+        throw new ErrorDominio(
+          'ORDEN-CON-FIRMAS',
+          'No se puede cambiar la placa: la orden tiene firmas de autorización registradas.',
+          'placa',
+        );
+      }
+
       const version = await r.ordenes.actualizarDatos(orden.id, {
         tipoServicio: datos.tipoServicio,
         descripcion: datos.descripcion,
@@ -78,6 +88,7 @@ export class ActualizarOrdenServicio {
       });
       await r.clientes.actualizarContacto(orden.clienteId, datos.nombresCliente, datos.telefono);
       await r.motos.actualizarDescripcion(orden.motoId, datos.color, datos.modelo);
+      if (cambiaPlaca) await r.motos.actualizarPlaca(orden.motoId, datos.placa!);
 
       if (nuevoEstado !== orden.estado) {
         await r.historialOrden.registrar({
@@ -92,7 +103,7 @@ export class ActualizarOrdenServicio {
         accion: 'ACTUALIZAR_ORDEN_SERVICIO',
         entidad: 'Tab_orden_servicio',
         entidadId: orden.id,
-        detalle: { casoDeUso: 'CU-TAL-03', estadoAnterior: orden.estado, estadoNuevo: nuevoEstado, datos },
+        detalle: { casoDeUso: 'CU-TAL-03', ilacion: 'ILA-0003', estadoAnterior: orden.estado, estadoNuevo: nuevoEstado, datos },
       });
 
       return {

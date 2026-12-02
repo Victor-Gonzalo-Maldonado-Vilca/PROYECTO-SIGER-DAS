@@ -12,6 +12,8 @@ import { MODOS_SUNAT, type ServicioTributarioSimulado } from '../../integracione
 import type { ConsultarConformidades } from '../../aplicacion/ordenes/ConsultarConformidades';
 import type { ConsultarOrdenes } from '../../aplicacion/ordenes/ConsultarOrdenes';
 import type { RegistrarOrdenServicio } from '../../aplicacion/ordenes/RegistrarOrdenServicio';
+import type { EliminarOrdenServicio } from '../../aplicacion/ordenes/EliminarOrdenServicio';
+import type { GestionarConformidad } from '../../aplicacion/ordenes/GestionarConformidad';
 import type { ActualizarOrdenServicio } from '../../aplicacion/ordenes/ActualizarOrdenServicio';
 import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepuestosOrden';
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
@@ -106,6 +108,8 @@ export interface CasosDeUso {
   consultarProformas: ConsultarProformas;
   registrarOrden: RegistrarOrdenServicio;
   actualizarOrden: ActualizarOrdenServicio;
+  eliminarOrden: EliminarOrdenServicio;
+  gestionarConformidad: GestionarConformidad;
   imputarRepuestos: ImputarRepuestosOrden;
   modificarRepuestos: ModificarRepuestosOrden;
   vincularComprobante: VincularComprobanteOrden;
@@ -1108,6 +1112,22 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ),
   );
 
+  // ILA-0004: LBL-03 / LBL-04 y bloqueos MSG-33 / MSG-34 antes de pedir el motivo
+  r.get(
+    '/ordenes/:id/eliminacion',
+    ...taller,
+    async(async (req, res) => res.json(await casos.eliminarOrden.verificar(leerIdOrden(req.params.id), req.usuario))),
+  );
+
+  // ILA-0004: BTN-04 Eliminar (motivo SEL-03 obligatorio)
+  r.delete(
+    '/ordenes/:id',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.eliminarOrden.ejecutar(leerIdOrden(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
   // ILA-0001: BTN-01 Guardar
   r.post(
     '/ordenes',
@@ -1138,7 +1158,47 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   r.get(
     '/conformidades',
     ...taller,
-    async(async (req, res) => res.json(await casos.consultarConformidades.listar(req.usuario))),
+    async(async (req, res) =>
+      res.json(
+        await casos.consultarConformidades.listar(req.usuario, {
+          texto: req.query.q,
+          desde: req.query.desde,
+          hasta: req.query.hasta,
+        }),
+      ),
+    ),
+  );
+
+  // ILA-0076 paso 9: documento completo en solo lectura
+  r.get(
+    '/conformidades/:id',
+    ...taller,
+    async(async (req, res) => res.json(await casos.consultarConformidades.detalle(req.usuario, leerIdOrden(req.params.id)))),
+  );
+
+  // ILA-0077: BTN-01 Guardar (solo kilometraje y observaciones)
+  r.put(
+    '/conformidades/:id',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.gestionarConformidad.actualizar(leerIdOrden(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0078: LBL-04 y bloqueo por comprobante vinculado
+  r.get(
+    '/conformidades/:id/eliminacion',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.gestionarConformidad.verificarEliminacion(leerIdOrden(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ILA-0078: BTN-04 Eliminar
+  r.delete(
+    '/conformidades/:id',
+    ...taller,
+    async(async (req, res) => res.json(await casos.gestionarConformidad.eliminar(leerIdOrden(req.params.id), req.usuario))),
   );
 
   r.get(
