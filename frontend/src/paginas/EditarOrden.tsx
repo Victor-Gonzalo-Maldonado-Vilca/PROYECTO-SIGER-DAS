@@ -23,6 +23,7 @@ interface Detalle {
   version: number;
   editable: boolean;
   estadosPermitidos: string[];
+  conformidad: { nroConformidad: string; fechaEmision: string } | null;
   historial: Array<{ estadoAnterior: string | null; estadoNuevo: string; usuario: string; fechaHora: string }>;
 }
 
@@ -35,7 +36,16 @@ export const ESTADO_ORDEN: Record<string, string> = {
   CANCELADO: 'Cancelado',
 };
 
-export default function EditarOrden({ ordenId, alCerrar }: { ordenId: number; alCerrar: (mensaje?: string) => void }) {
+export default function EditarOrden({
+  ordenId,
+  alCerrar,
+  soloLectura = false,
+}: {
+  ordenId: number;
+  alCerrar: (mensaje?: string) => void;
+  /** BTN-05 Ver detalle (ILA-0002): muestra la orden sin habilitar la edición. */
+  soloLectura?: boolean;
+}) {
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [error, setError] = useState<ErrorApi | null>(null);
@@ -48,6 +58,7 @@ export default function EditarOrden({ ordenId, alCerrar }: { ordenId: number; al
       setDetalle(d);
       setForm({
         nombresCliente: d.cliente,
+        placa: d.placa ?? '',
         telefono: d.telefono ?? '',
         color: d.color ?? '',
         modelo: d.modelo ?? '',
@@ -93,7 +104,7 @@ export default function EditarOrden({ ordenId, alCerrar }: { ordenId: number; al
     );
   }
 
-  const bloqueado = !detalle.editable;
+  const bloqueado = !detalle.editable || soloLectura;
   const campo = (nombre: string, etiqueta: string, codigo: string) => (
     <label className={error?.campo === nombre ? 'invalido' : ''}>
       {etiqueta} <span className="sutil">({codigo})</span>
@@ -104,11 +115,11 @@ export default function EditarOrden({ ordenId, alCerrar }: { ordenId: number; al
   return (
     <form className="tarjeta" onSubmit={guardar} noValidate>
       <div className="encabezado">
-        <h3>Editar orden {detalle.nroOrden}</h3>
+        <h3>{soloLectura ? 'Detalle de la orden' : 'Editar orden'} {detalle.nroOrden}</h3>
         <span className={`estado ${detalle.estado}`}>{ESTADO_ORDEN[detalle.estado]}</span>
       </div>
 
-      {bloqueado && (
+      {!detalle.editable && (
         <p className="mensaje error">
           Órdenes en estado {ESTADO_ORDEN[detalle.estado]} no pueden editarse.
         </p>
@@ -122,9 +133,14 @@ export default function EditarOrden({ ordenId, alCerrar }: { ordenId: number; al
 
       <h4 className="subtitulo">Motocicleta</h4>
       <div className="rejilla">
-        <label>
-          Placa <span className="sutil">(INP-03, solo lectura)</span>
-          <input value={detalle.placa ?? '—'} disabled />
+        <label className={error?.campo === 'placa' ? 'invalido' : ''}>
+          Placa <span className="sutil">(INP-03{detalle.conformidad ? ', bloqueada por la firma' : ''})</span>
+          <input
+            value={form.placa ?? ''}
+            disabled={bloqueado || detalle.conformidad !== null}
+            style={{ textTransform: 'uppercase' }}
+            onChange={(e) => setForm({ ...form, placa: e.target.value })}
+          />
         </label>
         {campo('color', 'Color (opcional)', 'INP-04')}
         {campo('modelo', 'Modelo (opcional)', 'INP-05')}
@@ -187,6 +203,12 @@ export default function EditarOrden({ ordenId, alCerrar }: { ordenId: number; al
           </button>
         )}
       </div>
+
+      {detalle.conformidad && (
+        <p className="sutil">
+          Firma de conformidad: {detalle.conformidad.nroConformidad} · {new Date(detalle.conformidad.fechaEmision).toLocaleString('es-PE')}
+        </p>
+      )}
 
       <h4 className="subtitulo">Historial de estados</h4>
       <ol className="linea-tiempo">

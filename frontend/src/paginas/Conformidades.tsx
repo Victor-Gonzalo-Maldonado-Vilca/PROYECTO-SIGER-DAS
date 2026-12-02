@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import HistorialConformidades from './HistorialConformidades';
 import { PanelFirma, type PanelFirmaRef } from '../componentes/PanelFirma';
 
 /**
@@ -25,17 +26,6 @@ interface Resumen {
   precioTotal: number;
 }
 
-interface FilaConformidad {
-  id: number;
-  nroConformidad: string;
-  fechaEmision: string;
-  nroOrden: string;
-  placa: string | null;
-  cliente: string;
-  kilometraje: number;
-  precioTotal: number;
-}
-
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const ESTADO: Record<string, string> = { EN_PROCESO: 'En proceso', POR_ENTREGAR: 'Por entregar' };
 
@@ -51,10 +41,6 @@ export default function Conformidades() {
     queryKey: ['conformidades', 'ordenes-aptas'],
     queryFn: async () => (await api.get<OrdenApta[]>('/conformidades/ordenes-aptas')).data,
   });
-  const listaRegistradas = useQuery({
-    queryKey: ['conformidades', 'registradas'],
-    queryFn: async () => (await api.get<FilaConformidad[]>('/conformidades')).data,
-  });
   // Pasos 4 y 5: al seleccionar la orden se cargan TBL-05/06/07 en solo lectura.
   const detalle = useQuery({
     queryKey: ['conformidades', 'resumen', ordenId],
@@ -64,7 +50,6 @@ export default function Conformidades() {
   });
 
   const aptas = listaAptas.data ?? [];
-  const registradas = listaRegistradas.data ?? [];
   const resumen = detalle.data ?? null;
 
   const limpiarFormulario = () => {
@@ -86,7 +71,7 @@ export default function Conformidades() {
   const guardando = registro.isPending;
 
   // LBL-02 con MSG-05 y errores de lectura.
-  const fallo = registro.error ?? detalle.error ?? listaAptas.error ?? listaRegistradas.error;
+  const fallo = registro.error ?? detalle.error ?? listaAptas.error;
   const error: ErrorApi | null = fallo ? leerErrorApi(fallo) : null;
 
   const seleccionar = (id: string) => {
@@ -230,45 +215,7 @@ export default function Conformidades() {
         </div>
       </form>
 
-      <div className="tarjeta">
-        <h3>Conformidades registradas</h3>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° conformidad</th>
-                <th>Fecha</th>
-                <th>Orden</th>
-                <th>Placa</th>
-                <th>Cliente</th>
-                <th>Km</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {registradas.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    {listaRegistradas.isPending ? 'Cargando…' : 'Aún no hay conformidades.'}
-                  </td>
-                </tr>
-              ) : (
-                registradas.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.nroConformidad}</td>
-                    <td>{new Date(c.fechaEmision).toLocaleString('es-PE')}</td>
-                    <td>{c.nroOrden}</td>
-                    <td>{c.placa ?? '—'}</td>
-                    <td>{c.cliente}</td>
-                    <td>{c.kilometraje.toLocaleString('es-PE')}</td>
-                    <td>{soles(c.precioTotal)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <HistorialConformidades />
     </section>
   );
 }
