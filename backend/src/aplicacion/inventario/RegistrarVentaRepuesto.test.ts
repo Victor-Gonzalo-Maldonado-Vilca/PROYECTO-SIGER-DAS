@@ -36,6 +36,9 @@ class UnidadDeTrabajoFalsa implements UnidadDeTrabajo {
         return p ? { ...p } : null;
       },
       fijarStock: async (id, stock) => void (tx.productos.find((x) => x.id === id)!.stockActual = stock),
+      hayAlertaActiva: async () => false,
+      generarAlerta: async () => undefined,
+      resolverAlerta: async () => undefined,
       registrarMovimiento: async (m) => {
         tx.movimientos.push({ productoId: m.productoId, tipo: m.tipo, cantidad: m.cantidad });
         return tx.movimientos.length;

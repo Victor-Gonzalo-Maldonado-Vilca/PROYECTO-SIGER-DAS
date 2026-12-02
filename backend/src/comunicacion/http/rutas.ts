@@ -50,6 +50,7 @@ import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCl
 import type { RegistrarCliente } from '../../aplicacion/clientes/RegistrarCliente';
 import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarInventario';
 import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
+import type { GestionarAlertasStock } from '../../aplicacion/inventario/GestionarAlertasStock';
 import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
 import type { RegistrarVentaRepuesto } from '../../aplicacion/inventario/RegistrarVentaRepuesto';
 import type { ActualizarDatosFiscales } from '../../aplicacion/fiscal/ActualizarDatosFiscales';
@@ -149,6 +150,7 @@ export interface CasosDeUso {
   registrarMovimientos: RegistrarMovimientos;
   consultarInventario: ConsultarInventario;
   registrarVentaRepuesto: RegistrarVentaRepuesto;
+  gestionarAlertasStock: GestionarAlertasStock;
   registrarDatosFiscales: RegistrarDatosFiscales;
   consultarDatosFiscales: ConsultarDatosFiscales;
   actualizarDatosFiscales: ActualizarDatosFiscales;
@@ -985,6 +987,25 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/inventario/ventas-repuesto',
     ...almacen,
     async(async (req, res) => res.status(201).json(await casos.registrarVentaRepuesto.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0049, ILA-0051: TBL-35 con SEL-28 (?color=) y configuración del umbral
+  r.get(
+    '/inventario/umbrales',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarAlertasStock.estado(req.usuario, req.query.color))),
+  );
+  r.put(
+    '/inventario/umbrales',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarAlertasStock.configurar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0050, ILA-0052: TBL-36 historial de alertas
+  r.get(
+    '/inventario/alertas',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarAlertasStock.alertas(req.usuario))),
   );
 
   const taller = [conSesion, requiereModulo(Modulos.ORDENES_SERVICIO)];

@@ -4,6 +4,7 @@ import { ConsultaClientesTypeORM } from './acceso_datos/repositorios/clientes';
 import { ConsultaComprobantesTypeORM } from './acceso_datos/repositorios/comprobantes';
 import { ConsultaInventarioTypeORM } from './acceso_datos/repositorios/inventario';
 import { ConsultarInventario } from './aplicacion/inventario/ConsultarInventario';
+import { GestionarAlertasStock } from './aplicacion/inventario/GestionarAlertasStock';
 import { GestionarCategorias } from './aplicacion/inventario/GestionarCategorias';
 import { RegistrarMovimientos } from './aplicacion/inventario/RegistrarMovimientos';
 import { RegistrarVentaRepuesto } from './aplicacion/inventario/RegistrarVentaRepuesto';
@@ -201,6 +202,7 @@ async function iniciar() {
       actualizarDatosFiscales: new ActualizarDatosFiscales(uow),
       eliminarDatosFiscales: new EliminarDatosFiscales(uow),
       consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
+      gestionarAlertasStock: new GestionarAlertasStock(uow, new ConsultaInventarioTypeORM(ds)),
       registrarEmpleado: new RegistrarEmpleado(uow),
       consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),
       actualizarEmpleado: new ActualizarEmpleado(uow),

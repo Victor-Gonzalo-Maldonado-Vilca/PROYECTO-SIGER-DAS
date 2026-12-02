@@ -1,6 +1,7 @@
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ConsultarInventario } from '../aplicacion/inventario/ConsultarInventario';
+import { GestionarAlertasStock } from '../aplicacion/inventario/GestionarAlertasStock';
 import { GestionarCategorias } from '../aplicacion/inventario/GestionarCategorias';
 import { RegistrarMovimientos } from '../aplicacion/inventario/RegistrarMovimientos';
 import { Modulos, Rol, type UsuarioAutenticado } from '../dominio/seguridad/permisos';
@@ -23,6 +24,7 @@ async function limpiar() {
     `DELETE FROM tab_auditoria WHERE entidad = 'Tab_movimiento_producto'
        AND entidad_id IN (SELECT id FROM tab_movimiento_producto WHERE producto_id IN (${productos}))`,
   );
+  await ds.query(`DELETE FROM tab_alerta_stock WHERE producto_id IN (${productos})`);
   await ds.query(`DELETE FROM tab_movimiento_producto WHERE producto_id IN (${productos})`);
   await ds.query(`DELETE FROM tab_umbral_stock WHERE producto_id IN (${productos})`);
   await ds.query(`DELETE FROM tab_producto WHERE id IN (${productos})`);
@@ -105,6 +107,33 @@ describe('MOD-03 Inventario (integración)', () => {
 
     const { movimientos } = await new ConsultarInventario(new ConsultaInventarioTypeORM(ds)).kardex(gerente, productoId);
     expect(movimientos.map((m) => m.stockResultante)).toEqual([5, 7, 10]);
+  });
+
+  it('ILA-0050 / ILA-0052: salidas simultáneas dejan una sola alerta activa y la entrada la resuelve', async () => {
+    const { productoId } = await crearProducto(10, '5');
+    const salidas = new RegistrarMovimientos(uow);
+    await Promise.all(
+      Array.from({ length: 3 }, () =>
+        salidas.salida({ productoId, destinoTipo: 'MECANICO', destinoId: mecanicoId, cantidad: '2' }, gerente),
+      ),
+    );
+    const activas = await ds.query(`SELECT 1 FROM tab_alerta_stock WHERE producto_id = $1 AND estado = 'ACTIVA'`, [productoId]);
+    expect(activas).toHaveLength(1);
+
+    const r = await salidas.entrada({ productoId, cantidad: '10' }, gerente);
+    expect(r.notificacion?.codigo).toBe('MSG-174');
+    const [a] = await ds.query(`SELECT estado, fecha_resolucion FROM tab_alerta_stock WHERE producto_id = $1`, [productoId]);
+    expect(a.estado).toBe('RESUELTA');
+    expect(a.fecha_resolucion).not.toBeNull();
+  });
+
+  it('ILA-0049: configurar el umbral hace INSERT y luego UPDATE', async () => {
+    const { productoId } = await crearProducto(20);
+    const caso = new GestionarAlertasStock(uow, new ConsultaInventarioTypeORM(ds));
+    await caso.configurar({ productoId, umbral: 4 }, gerente);
+    await caso.configurar({ productoId, umbral: 6 }, gerente);
+    const filas = await ds.query(`SELECT umbral FROM tab_umbral_stock WHERE producto_id = $1`, [productoId]);
+    expect(filas.map((f: { umbral: number }) => Number(f.umbral))).toEqual([6]);
   });
 
   it('CU-INV-04: si el código de barras está repetido, no queda ni el producto ni su movimiento (rollback)', async () => {

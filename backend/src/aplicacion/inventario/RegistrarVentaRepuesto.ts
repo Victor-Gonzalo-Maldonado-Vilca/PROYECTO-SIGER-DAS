@@ -1,4 +1,5 @@
 import { ErrorAutorizacion, ErrorConflicto, ErrorDominio } from '../../dominio/compartido/errores';
+import type { NotificacionStock } from '../../dominio/inventario/AlertasStock';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import {
   subtotalLinea,
@@ -8,12 +9,15 @@ import {
 } from '../../dominio/ventas/VentaRepuesto';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
+import { evaluarAlertaStock } from './EvaluarAlertaStock';
 
 export interface ResultadoVentaRepuesto {
   ventaId: number;
   nroVenta: string;
   total: number;
   mensaje: string;
+  /** MSG-136 por cada producto que llegó a su stock mínimo. */
+  notificaciones: NotificacionStock[];
 }
 
 /**
@@ -37,6 +41,7 @@ export class RegistrarVentaRepuesto {
       if (!cliente) throw new ErrorDominio('VAL-VENTA-REPUESTO', 'El cliente no existe o está inactivo.', 'clienteId');
 
       const detalle: DetalleVentaRepuesto[] = [];
+      const notificaciones: NotificacionStock[] = [];
       // Orden por id: dos ventas simultáneas con los mismos productos bloquean en el mismo orden.
       for (const linea of [...lineas].sort((a, b) => a.productoId - b.productoId)) {
         const producto = await r.inventario.bloquearProducto(linea.productoId);
@@ -62,6 +67,8 @@ export class RegistrarVentaRepuesto {
           observacion: 'Venta de repuestos',
           usuarioId: usuario.id,
         });
+        const aviso = await evaluarAlertaStock(r.inventario, producto, stock);
+        if (aviso) notificaciones.push(aviso);
         detalle.push({
           productoId: producto.id,
           descripcion: producto.nombre,
@@ -85,6 +92,7 @@ export class RegistrarVentaRepuesto {
         nroVenta: venta.nroVenta,
         total,
         mensaje: `Venta ${venta.nroVenta} registrada correctamente por S/ ${total.toFixed(2)}.`,
+        notificaciones,
       };
     });
   }

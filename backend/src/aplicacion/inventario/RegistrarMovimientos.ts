@@ -8,9 +8,11 @@ import {
   type NivelSemaforo,
   type TipoDestino,
 } from '../../dominio/inventario/Inventario';
+import type { NotificacionStock } from '../../dominio/inventario/AlertasStock';
 import { Modulos, Rol, type UsuarioAutenticado } from '../../dominio/seguridad/permisos';
 import type { UnidadDeTrabajo } from '../puertos/UnidadDeTrabajo';
 import { autorizar } from '../seguridad/autorizar';
+import { evaluarAlertaStock } from './EvaluarAlertaStock';
 
 export interface ResultadoMovimiento {
   codigo: 'MSG-165' | 'MSG-169';
@@ -21,6 +23,8 @@ export interface ResultadoMovimiento {
   semaforo: NivelSemaforo;
   /** MSG-170: la salida dejó el stock en el mínimo o por debajo (CU-INV-05, flujo 9.a). */
   alerta?: { codigo: 'MSG-170'; mensaje: string };
+  /** MSG-136 al generarse una alerta o MSG-174 al resolverse (ILA-0050 y ILA-0052). */
+  notificacion?: NotificacionStock | null;
 }
 
 /**
@@ -97,6 +101,7 @@ export class RegistrarMovimientos {
         detalle: { casoDeUso: 'CU-INV-04', producto: producto.codigo, cantidad, stockResultante: stock },
       });
 
+      const notificacion = await evaluarAlertaStock(r.inventario, producto, stock);
       return {
         codigo: 'MSG-165',
         mensaje: `Entrada registrada correctamente: ${producto.nombre} queda con ${stock} unidades.`,
@@ -104,6 +109,7 @@ export class RegistrarMovimientos {
         codigoProducto: producto.codigo,
         stockActual: stock,
         semaforo: calcularSemaforo(stock, producto.umbral),
+        notificacion,
       };
     });
   }
@@ -170,6 +176,7 @@ export class RegistrarMovimientos {
       });
 
       const semaforo = calcularSemaforo(stock, producto.umbral);
+      const notificacion = await evaluarAlertaStock(r.inventario, producto, stock);
       return {
         codigo: 'MSG-169',
         mensaje: `Salida registrada correctamente: ${cantidad} u. de ${producto.nombre} para ${destinatario}.`,
@@ -177,6 +184,7 @@ export class RegistrarMovimientos {
         codigoProducto: producto.codigo,
         stockActual: stock,
         semaforo,
+        notificacion,
         alerta:
           semaforo === 'ROJO'
             ? {
