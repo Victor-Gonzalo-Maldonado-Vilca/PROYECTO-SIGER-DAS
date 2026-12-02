@@ -8,7 +8,9 @@ MOD-08 Comprobantes (con EDU-0018) · MOD-02 Órdenes · MOD-04 Ventas · MOD-03
 - **Fase 1 hecha en código:** script `042`, ILA-0016 (backend), ILA-0019, ILA-0020, ILA-0021, ILA-0022 y la pantalla «Comprobantes» con pestañas. MSG-59 a MSG-73 y MSG-55 salen literales de la ilación.
 - **Verificado:** `040` a `042` aplicados y pruebas de integración en verde (`mod08.integracion.test.ts` y las 18 anteriores).
 - **Fase 2 hecha en código (2026-12-01):** ILA-0013 (`GET /ventas-moto/consulta`, filtros, LBL-06, MSG-49/50, modal de detalle), ILA-0015 (`EliminarVentaMoto`, solo Gerente, MSG-51/53, LBL-04) y el botón de ILA-0016 como pestaña «Generar comprobante» en «Venta de motos». Probado con unitarias y con la BD (`ventasEliminar.integracion.test.ts`).
-- **Pendiente de las fases 0 a 2:** la pantalla de venta de repuestos.
+- **Fase 3 hecha en código (2026-12-01):** script `043` (`tab_alerta_stock`, una activa por producto), regla única `decidirAlerta` en `dominio/inventario/AlertasStock.ts` y `evaluarAlertaStock`, que llaman la salida, la entrada, los repuestos de orden y la venta de repuestos. ILA-0049 a ILA-0052 con la pestaña «Alertas de stock». Probado con unitarias y con la BD (alerta única bajo concurrencia y resolución).
+- **Decisión de la fase 3:** al guardar un umbral se evalúa la alerta de inmediato (la ilación solo recalcula el semáforo), para que TBL-36 no contradiga al semáforo.
+- **Pendiente de las fases 0 a 3:** la pantalla de venta de repuestos.
 - Decisión tomada: si SUNAT no responde al enviar un comprobante «Listo», queda numerado y el job lo reintenta (la ilación dice que sigue «Listo»; no se puede devolver el número sin crear huecos).
 
 ## Punto de partida

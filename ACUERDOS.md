@@ -57,6 +57,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 | El reporte financiero guarda el rendimiento por mecánico (script `070`) y se exporta a PDF | Todos | Aplicar `070` antes de probar: sin él no se generan ni se consultan reportes. |
 | Ya existe la venta de repuestos (`tab_venta_repuesto` y `tab_detalle_venta_repuesto`, script `040`; se registra con `POST /inventario/ventas-repuesto`), lo que desbloquea ILA-0064 | Integrante 1 | Aplicar `040`; el detalle trae `producto_id`, cantidad, precio y subtotal. Aún no hay pantalla. |
 | Datos fiscales con baja lógica (script `041`) y comprobante en `BORRADOR`/`LISTO` con serie y número opcionales (script `042`) | Todos | Aplicar `041` y `042` antes de probar MOD-08. Sin datos fiscales activos no se emite ningún comprobante. |
+| Alertas de stock mínimo (script `043`): toda salida y entrada de stock evalúa el umbral en su transacción | Todos; Integrante 1 por ILA-0064 | Aplicar `043`. Si borra productos en pruebas, borre antes sus filas de `tab_alerta_stock`. Quien descuente stock fuera de `descontarStock` debe llamar a `evaluarAlertaStock`. |
 
 ## Para no chocar
 

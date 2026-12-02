@@ -10,7 +10,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 |---|---|---|---|---|
 | MOD-01 Seguridad y Permisos | 9 | 0 | 0 | 0/0/0 |
 | MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
-| MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
+| MOD-03 Inventario y Repuestos | 11 | 0 | 0 | 0/0/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
@@ -57,10 +57,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0009 | ILA-0036 | ESP-0036 | Consultar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
 | EDU-0009 | ILA-0037 | ESP-0037 | Actualizar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
 | EDU-0009 | ILA-0038 | ESP-0038 | Eliminar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
-| EDU-0012 | ILA-0049 | ESP-0049 | Configurar umbral mínimo de stock por producto | CU-INV-07..10 (⚠️) | ◐ | M | El stock mínimo se registra al dar de alta el producto (MSG-165); falta configurarlo para un producto existente. |
-| EDU-0012 | ILA-0050 | ESP-0050 | Generar notificación automática de stock mínimo | CU-INV-07..10 (⚠️) | ⬜ | S |  |
-| EDU-0012 | ILA-0051 | ESP-0051 | Visualizar estado de stock mediante semáforo | CU-INV-08 (⚠️) | ◐ | S | Semáforo implementado (holgura 1.5, sin valor en la ficha). |
-| EDU-0012 | ILA-0052 | ESP-0052 | Resolver automáticamente alerta de stock mínimo al reabastecer | CU-INV-07..10 (⚠️) | ⬜ | S |  |
+| EDU-0012 | ILA-0049 | ESP-0049 | Configurar umbral mínimo de stock por producto | CU-INV-07..10 (⚠️) | ✅ | — | Pestaña «Alertas de stock» (INT-049): solo el Gerente; INSERT o UPDATE del umbral, MSG-133 a MSG-135. Al guardar se evalúa la alerta con el umbral nuevo. |
+| EDU-0012 | ILA-0050 | ESP-0050 | Generar notificación automática de stock mínimo | CU-INV-07..10 (⚠️) | ✅ | — | Script `043`; toda salida (almacén, repuestos de orden, venta de repuestos) evalúa el umbral en su transacción; una alerta activa por producto (MSG-136). |
+| EDU-0012 | ILA-0051 | ESP-0051 | Visualizar estado de stock mediante semáforo | CU-INV-08 (⚠️) | ✅ | — | Semáforo (holgura 1.5, sin valor en la ficha), «Sin configurar», filtro SEL-28 y MSG-137. |
+| EDU-0012 | ILA-0052 | ESP-0052 | Resolver automáticamente alerta de stock mínimo al reabastecer | CU-INV-07..10 (⚠️) | ✅ | — | La entrada que supera el umbral pasa la alerta a RESUELTA con fecha, sin borrarla (MSG-174). |
 | EDU-0013 | ILA-0053 | ESP-0053 | Registrar entrada de producto | CU-INV-04 | ✅ | — |  |
 | EDU-0013 | ILA-0054 | ESP-0054 | Registrar salida de producto | CU-INV-05 | ✅ | — |  |
 | EDU-0013 | ILA-0055 | ESP-0055 | Consultar información de inventario | CU-INV-06 | ✅ | — |  |
@@ -162,7 +162,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
 - **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y los perfiles de permisos (ILA-0031 a ILA-0034) están hechos: módulo completo.
 - **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
-- **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
+- **MOD-03:** completo con las alertas persistentes de stock mínimo (ILA-0049 a ILA-0052).
 - **MOD-04:** flujo de venta de motos completo (ILA-0013, ILA-0015 y ILA-0016).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
 - **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con exportación a PDF e impresión); y el desglose de ingresos por mecánico (ILA-0058).
