@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { AsociarCliente } from '../componentes/AsociarCliente';
+import { ComprobanteVentaMoto } from '../componentes/ComprobanteVentaMoto';
+import { ModalDetalleVenta, ModalEliminarVenta } from '../componentes/ModalesVentaMoto';
 import type { EstadoVenta, FilaVentaMoto, Usuario } from '../tipos';
 
 /**
@@ -23,6 +25,14 @@ const CAMPOS: Array<{ campo: keyof Formulario; id: string; etiqueta: string; tip
   { campo: 'precio', id: 'nuevo', etiqueta: 'Precio de venta (S/, IGV incluido)', ayuda: 'Ej.: 5490.00' },
 ];
 
+const FILTROS_VACIOS = { nroVenta: '', numeroMotor: '', numeroChasis: '', cliente: '' };
+
+interface ListadoVentas {
+  ventas: FilaVentaMoto[];
+  total: number;
+  mensaje: { codigo: string; texto: string } | null;
+}
+
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const ETIQUETA_ESTADO: Record<EstadoVenta, string> = {
@@ -42,20 +52,27 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   const [guardando, setGuardando] = useState(false);
 
   const [ventas, setVentas] = useState<FilaVentaMoto[]>([]);
-  const [busqueda, setBusqueda] = useState('');
+  // ILA-0013: INP-36 N.° de venta, INP-37 motor, INP-38 chasis e INP-01 cliente
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+  const [mensajeVacio, setMensajeVacio] = useState<string | null>(null);
   const [errorListado, setErrorListado] = useState<string | null>(null);
+  // ILA-0013 BTN-27 Ver detalle · ILA-0015 BTN-26 Eliminar · ILA-0016 pestaña de comprobantes
+  const [verDetalle, setVerDetalle] = useState<FilaVentaMoto | null>(null);
+  const [aEliminar, setAEliminar] = useState<{ id: number; advertencia: string } | null>(null);
+  const [vista, setVista] = useState<'ventas' | 'comprobante'>('ventas');
   // ILA-0017: filtro de ventas pendientes de asociación y venta seleccionada (BTN-23)
   const [soloSinCliente, setSoloSinCliente] = useState(false);
   const [asociando, setAsociando] = useState<FilaVentaMoto | null>(null);
 
   const cargarVentas = useCallback(
-    async (texto = '') => {
+    async (f: typeof FILTROS_VACIOS = FILTROS_VACIOS) => {
       try {
         const params: Record<string, string> = {};
-        if (texto) params.q = texto;
+        for (const [clave, valor] of Object.entries(f)) if (valor.trim()) params[clave] = valor.trim();
         if (soloSinCliente) params.sinCliente = '1';
-        const r = await api.get<FilaVentaMoto[]>('/ventas-moto', { params });
-        setVentas(r.data);
+        const r = await api.get<ListadoVentas>('/ventas-moto/consulta', { params });
+        setVentas(r.data.ventas);
+        setMensajeVacio(r.data.mensaje ? `${r.data.mensaje.codigo}: ${r.data.mensaje.texto}` : null);
         setErrorListado(null);
       } catch (err) {
         setErrorListado(leerErrorApi(err).mensaje);
@@ -65,15 +82,39 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   );
 
   useEffect(() => {
-    void cargarVentas(busqueda.trim());
+    void cargarVentas(filtros);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cargarVentas]);
+
+  // BTN-16 Limpiar filtro
+  const limpiarFiltros = () => {
+    setFiltros(FILTROS_VACIOS);
+    void cargarVentas(FILTROS_VACIOS);
+  };
+
+  // BTN-26 Eliminar: pasos 6 a 8 (MSG-51 o LBL-04)
+  const pedirEliminacion = async (v: FilaVentaMoto) => {
+    setExito(null);
+    setErrorListado(null);
+    try {
+      const r = await api.get<{ advertencia: string }>(`/ventas-moto/${v.id}/eliminacion`);
+      setAEliminar({ id: v.id, advertencia: r.data.advertencia });
+    } catch (err) {
+      setErrorListado(leerErrorApi(err).mensaje); // MSG-51
+    }
+  };
+
+  const terminarEliminacion = (mensaje: string) => {
+    setAEliminar(null);
+    setExito(`MSG-53: ${mensaje}`);
+    void cargarVentas(filtros);
+  };
 
   const terminarAsociacion = (mensaje?: string) => {
     setAsociando(null);
     if (mensaje) {
       setExito(mensaje); // MSG-58
-      void cargarVentas(busqueda.trim()); // paso 9: refresca TBL-18
+      void cargarVentas(filtros); // paso 9: refresca TBL-18
     }
   };
 
@@ -123,7 +164,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
       setEditando(null);
       setForm(VACIO);
       setMostrarFormulario(false);
-      await cargarVentas(busqueda); // paso 9: actualiza TBL-12
+      await cargarVentas(filtros); // paso 9: actualiza TBL-12
     } catch (err) {
       setError(leerErrorApi(err)); // MSG-45 / MSG-46 / MSG-47: el usuario corrige y reintenta
     } finally {
@@ -147,9 +188,27 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
         )}
       </div>
 
+      <div className="pestanas-internas">
+        <button className={vista === 'ventas' ? '' : 'secundario'} onClick={() => setVista('ventas')}>
+          Ventas
+        </button>
+        <button className={vista === 'comprobante' ? '' : 'secundario'} onClick={() => setVista('comprobante')}>
+          Generar comprobante
+        </button>
+      </div>
+
       {exito && <p className="mensaje exito">{exito}</p>}
 
-      {mostrarFormulario && (
+      {vista === 'comprobante' && (
+        <ComprobanteVentaMoto
+          alGenerar={() => {
+            setExito(null);
+            void cargarVentas(filtros);
+          }}
+        />
+      )}
+
+      {vista === 'ventas' && mostrarFormulario && (
         <form className="tarjeta" onSubmit={guardar} noValidate>
           <h3>{editando ? `Editar venta ${editando.nroVenta}` : 'Datos de la moto vendida'}</h3>
           <div className="rejilla">
@@ -195,23 +254,32 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
         </form>
       )}
 
-      {asociando && <AsociarCliente key={asociando.id} venta={asociando} alTerminar={terminarAsociacion} />}
+      {vista === 'ventas' && asociando && <AsociarCliente key={asociando.id} venta={asociando} alTerminar={terminarAsociacion} />}
 
+      {vista === 'ventas' && (
       <div className="tarjeta">
         <div className="encabezado">
-          <h3>{soloSinCliente ? 'Ventas pendientes de asociar cliente' : 'Ventas registradas'}</h3>
+          <h3>
+            {soloSinCliente ? 'Ventas pendientes de asociar cliente' : 'Ventas registradas'}{' '}
+            <span className="sutil">({ventas.length} registros)</span>
+          </h3>
           <form
             className="busqueda"
             onSubmit={(e) => {
               e.preventDefault();
-              void cargarVentas(busqueda.trim());
+              void cargarVentas(filtros);
             }}
           >
-            <input
-              placeholder="N.° venta, marca, modelo, motor, chasis o cliente"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
+            <input aria-label="N.° de venta" placeholder="N.° de venta" value={filtros.nroVenta} onChange={(e) => setFiltros({ ...filtros, nroVenta: e.target.value })} />
+            <input aria-label="N.° de motor" placeholder="N.° de motor" value={filtros.numeroMotor} onChange={(e) => setFiltros({ ...filtros, numeroMotor: e.target.value })} />
+            <input aria-label="N.° de chasis" placeholder="N.° de chasis" value={filtros.numeroChasis} onChange={(e) => setFiltros({ ...filtros, numeroChasis: e.target.value })} />
+            <input aria-label="Nombre del cliente" placeholder="Cliente" value={filtros.cliente} onChange={(e) => setFiltros({ ...filtros, cliente: e.target.value })} />
+            <button type="submit" className="secundario">
+              Buscar
+            </button>
+            <button type="button" className="secundario" onClick={limpiarFiltros}>
+              Limpiar filtro
+            </button>
             <label className="casilla">
               <input type="checkbox" checked={soloSinCliente} onChange={(e) => setSoloSinCliente(e.target.checked)} />
               Solo sin cliente
@@ -242,7 +310,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                   <td colSpan={11} className="sutil">
                     {soloSinCliente
                       ? 'MSG-56: No existen ventas pendientes de asociación de cliente en el sistema.'
-                      : 'No hay ventas registradas.'}
+                      : (mensajeVacio ?? 'Cargando…')}
                   </td>
                 </tr>
               ) : (
@@ -266,6 +334,20 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                       <span className={`estado ${v.estado}`}>{ETIQUETA_ESTADO[v.estado]}</span>
                     </td>
                     <td>
+                      {/* ILA-0013 BTN-27 Ver detalle */}
+                      <button className="secundario" onClick={() => setVerDetalle(v)}>
+                        Ver detalle
+                      </button>
+                      {/* ILA-0015 BTN-26 Eliminar: solo Gerente; el servidor verifica el comprobante (MSG-51) */}
+                      {puedeEditar && (
+                        <button
+                          className="secundario"
+                          disabled={mostrarFormulario || asociando !== null}
+                          onClick={() => void pedirEliminacion(v)}
+                        >
+                          Eliminar
+                        </button>
+                      )}
                       {/* CU-VEN-08 BTN-25 Editar: solo Gerente y sin comprobante (RN-VEN-12) */}
                       {puedeEditar && v.estado !== 'COMPROBANTE_EMITIDO' && (
                         <button
@@ -297,6 +379,20 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
           </table>
         </div>
       </div>
+      )}
+
+      {verDetalle && <ModalDetalleVenta venta={verDetalle} cerrar={() => setVerDetalle(null)} />}
+      {aEliminar && (
+        <ModalEliminarVenta
+          ventaId={aEliminar.id}
+          advertencia={aEliminar.advertencia}
+          alEliminar={terminarEliminacion}
+          cancelar={() => {
+            setAEliminar(null);
+            void cargarVentas(filtros);
+          }}
+        />
+      )}
     </section>
   );
 }

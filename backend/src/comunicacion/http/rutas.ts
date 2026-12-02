@@ -69,6 +69,7 @@ import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
+import type { EliminarVentaMoto } from '../../aplicacion/ventas/EliminarVentaMoto';
 import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaMoto';
 import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
 import type { ActualizarEmpleado } from '../../aplicacion/personal/ActualizarEmpleado';
@@ -99,6 +100,7 @@ export interface CasosDeUso {
   listarVentasMoto: ListarVentasMoto;
   asociarCliente: AsociarClienteVentaMoto;
   editarVentaMoto: EditarVentaMoto;
+  eliminarVentaMoto: EliminarVentaMoto;
   gestionarProformas: GestionarProformas;
   consultarProformas: ConsultarProformas;
   registrarOrden: RegistrarOrdenServicio;
@@ -286,8 +288,34 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) => {
       const texto = typeof req.query.q === 'string' ? req.query.q : undefined;
       const soloSinCliente = req.query.sinCliente === '1' || req.query.sinCliente === 'true';
-      res.json(await casos.listarVentasMoto.ejecutar(req.usuario, texto, soloSinCliente));
+      res.json(await casos.listarVentasMoto.ejecutar(req.usuario, { texto, soloSinCliente }));
     }),
+  );
+
+  // ILA-0013: INP-36/37/38/01 como filtros, LBL-06 (total) y MSG-49/MSG-50
+  r.get(
+    '/ventas-moto/consulta',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => {
+      const { nroVenta, numeroMotor, numeroChasis, cliente } = req.query;
+      const soloSinCliente = req.query.sinCliente === '1' || req.query.sinCliente === 'true';
+      res.json(await casos.listarVentasMoto.listado(req.usuario, { nroVenta, numeroMotor, numeroChasis, cliente, soloSinCliente }));
+    }),
+  );
+
+  // ILA-0015: pasos 6 a 8 (MSG-51 o LBL-04) y BTN-29 Confirmar
+  r.get(
+    '/ventas-moto/:id/eliminacion',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => res.json(await casos.eliminarVentaMoto.verificar(Number(req.params.id), req.usuario))),
+  );
+  r.delete(
+    '/ventas-moto/:id',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => res.json(await casos.eliminarVentaMoto.ejecutar(Number(req.params.id), req.usuario))),
   );
 
   // ILA-0016: TBL-18 ventas sin comprobante, vista previa (paso 6) y BTN-21 Emitir Comprobante

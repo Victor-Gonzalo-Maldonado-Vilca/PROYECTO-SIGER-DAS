@@ -48,10 +48,15 @@ export interface RepositorioVentasMoto {
   bloquearParaEdicion(ventaId: number): Promise<VentaParaEdicion | null>;
   /** CU-VEN-08 paso 8: actualiza el precio e incrementa la versión. */
   actualizarPrecio(ventaId: number, precio: number): Promise<number>;
+  /** ILA-0015 paso 10: DELETE de la venta y de su moto; el llamador ya bloqueó la venta. */
+  eliminar(ventaId: number, motoId: number): Promise<void>;
 }
 
 export interface VentaParaEdicion extends VentaParaAsociar {
   motoId: number;
+  /** Datos de la moto para LBL-04 (ILA-0015). */
+  marca?: string;
+  modelo?: string;
   /** Comprobante vigente (GENERADO o EMITIDO): la venta ya no puede editarse. */
   tieneComprobante: boolean;
 }
@@ -85,9 +90,19 @@ export interface FilaVentaMoto {
   tipoVehiculo: TipoVehiculo;
 }
 
+/** Filtros de ILA-0013: INP-36 venta, INP-37 motor, INP-38 chasis e INP-01 cliente; `texto` busca en todos. */
+export interface FiltroVentasMoto {
+  texto?: string;
+  nroVenta?: string;
+  numeroMotor?: string;
+  numeroChasis?: string;
+  cliente?: string;
+  soloSinCliente?: boolean;
+}
+
 export interface ConsultaVentasMoto {
   /** soloSinCliente: TBL-18 de INT-017 (ventas pendientes de asociación). */
-  listar(filtro?: { texto?: string; soloSinCliente?: boolean }): Promise<FilaVentaMoto[]>;
+  listar(filtro?: FiltroVentasMoto): Promise<FilaVentaMoto[]>;
   /** Paso 6 de CU-VEN-10: busca clientes por DNI, RUC o nombres (TBL-12). */
   buscarClientes(texto: string): Promise<FilaClienteBusqueda[]>;
 }
