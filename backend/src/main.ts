@@ -72,6 +72,7 @@ import { ConsultaCuentasTypeORM } from './acceso_datos/repositorios/cuentas';
 import { ListarVentasMoto } from './aplicacion/ventas/ListarVentasMoto';
 import { AsociarClienteVentaMoto } from './aplicacion/ventas/AsociarClienteVentaMoto';
 import { EditarVentaMoto } from './aplicacion/ventas/EditarVentaMoto';
+import { EliminarVentaMoto } from './aplicacion/ventas/EliminarVentaMoto';
 import { RegistrarVentaMoto } from './aplicacion/ventas/RegistrarVentaMoto';
 import { ConsultaTiposTransaccionTypeORM } from './acceso_datos/repositorios/tiposTransaccion';
 import { RegistrarTipoTransaccion } from './aplicacion/finanzas/RegistrarTipoTransaccion';
@@ -143,6 +144,7 @@ async function iniciar() {
       listarVentasMoto: new ListarVentasMoto(new ConsultaVentasMotoTypeORM(ds)),
       asociarCliente: new AsociarClienteVentaMoto(uow),
       editarVentaMoto: new EditarVentaMoto(uow),
+      eliminarVentaMoto: new EliminarVentaMoto(uow),
       gestionarProformas: new GestionarProformas(uow),
       consultarProformas: new ConsultarProformas(new ConsultaProformasTypeORM(ds), new ConsultaOrdenesTypeORM(ds)),
       registrarOrden: new RegistrarOrdenServicio(uow),
