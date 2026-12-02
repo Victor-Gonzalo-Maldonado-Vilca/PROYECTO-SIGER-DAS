@@ -38,16 +38,16 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0001 | ILA-0001 | ESP-0001 | Registro inicial de orden de servicio | CU-TAL-01 | ✅ | — |  |
-| EDU-0001 | ILA-0002 | ESP-0002 | Consulta de órdenes de servicio registradas | — | ◐ | S | Existe listado de órdenes (`ConsultarOrdenes`); falta contrastar filtros y detalle con la ficha. |
-| EDU-0001 | ILA-0003 | ESP-0003 | Actualización de información de la orden de servicio | CU-TAL-03 (parcial, ⚠️) | ◐ | L | CU-TAL-03 cubre avance y estado; falta editar los demás datos de la orden. |
-| EDU-0001 | ILA-0004 | ESP-0004 | Eliminación de órdenes de servicio registradas | — | ⬜ | M |  |
+| EDU-0001 | ILA-0002 | ESP-0002 | Consulta de órdenes de servicio registradas | — | ✅ | — | Búsqueda INP-07, «Ver detalle» de solo lectura con firma e historial (TBL-03) y MSG-39 literal. |
+| EDU-0001 | ILA-0003 | ESP-0003 | Actualización de información de la orden de servicio | CU-TAL-03 | ✅ | — | Edita también la placa (MSG-25); con firma de conformidad la placa no cambia (`ORDEN-CON-FIRMAS`). |
+| EDU-0001 | ILA-0004 | ESP-0004 | Eliminación de órdenes de servicio registradas | — | ✅ | — | Solo `RECEPCIONADO` sin firmas ni movimientos; MSG-31 a MSG-34 literales, motivo en la auditoría. |
 | EDU-0002 | ILA-0005 | ESP-0005 | Registro de Repuestos Utilizados en Orden de Servicio | CU-TAL-05 + CU-TAL-09 | ✅ | — |  |
 | EDU-0002 | ILA-0006 | ESP-0006 | Actualización de Repuestos en Orden de Servicio | CU-TAL-06 (⚠️ asumido) | ✅ | — |  |
 | EDU-0002 | ILA-0007 | ESP-0007 | Vinculación de Repuestos y Servicios con Comprobante de Pago | CU-TAL-08 | ✅ | — |  |
 | EDU-0019 | ILA-0075 | ESP-0075 | Registro de Conformidad de Servicio | — | ✅ | — |  |
-| EDU-0019 | ILA-0076 | ESP-0076 | Consulta e Historial de Conformidades de Servicio | — | ◐ | S | Existe consulta de conformidades (`ConsultarConformidades`); falta contrastar el historial con la ficha. |
-| EDU-0019 | ILA-0077 | ESP-0077 | Actualización de una Conformidad de Servicio | — | ⬜ | M |  |
-| EDU-0019 | ILA-0078 | ESP-0078 | Eliminación de una Conformidad de Servicio | — | ⬜ | M | ESP-0078 se titula «Actualización…» pero describe la eliminación. |
+| EDU-0019 | ILA-0076 | ESP-0076 | Consulta e Historial de Conformidades de Servicio | — | ✅ | — | Filtros INP-18/19/20, rango validado, LBL-06, MSG-06 y detalle con firma. |
+| EDU-0019 | ILA-0077 | ESP-0077 | Actualización de una Conformidad de Servicio | — | ✅ | — | Solo kilometraje y observaciones, con `version` (script `044`). MSG-07 lleva el motivo, como MSG-05. |
+| EDU-0019 | ILA-0078 | ESP-0078 | Eliminación de una Conformidad de Servicio | — | ✅ | — | ESP-0078 se titula «Actualización…» pero describe la eliminación. Bloquea con MSG-08 si la orden tiene comprobante vinculado; la orden vuelve a `POR_ENTREGAR`. |
 
 ## MOD-03 — Inventario y Repuestos
 
@@ -161,7 +161,7 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 
 - **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
 - **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y los perfiles de permisos (ILA-0031 a ILA-0034) están hechos: módulo completo.
-- **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
+- **MOD-02:** completo (ILA-0002 a ILA-0004 y ILA-0076 a ILA-0078 en la fase 4 del Integrante 3).
 - **MOD-03:** completo con las alertas persistentes de stock mínimo (ILA-0049 a ILA-0052).
 - **MOD-04:** flujo de venta de motos completo (ILA-0013, ILA-0015 y ILA-0016).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
