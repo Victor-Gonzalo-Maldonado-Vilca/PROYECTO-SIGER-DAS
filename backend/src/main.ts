@@ -4,8 +4,15 @@ import { ConsultaClientesTypeORM } from './acceso_datos/repositorios/clientes';
 import { ConsultaComprobantesTypeORM } from './acceso_datos/repositorios/comprobantes';
 import { ConsultaInventarioTypeORM } from './acceso_datos/repositorios/inventario';
 import { ConsultarInventario } from './aplicacion/inventario/ConsultarInventario';
+import { GestionarAlertasStock } from './aplicacion/inventario/GestionarAlertasStock';
 import { GestionarCategorias } from './aplicacion/inventario/GestionarCategorias';
 import { RegistrarMovimientos } from './aplicacion/inventario/RegistrarMovimientos';
+import { RegistrarVentaRepuesto } from './aplicacion/inventario/RegistrarVentaRepuesto';
+import { ConsultaDatosFiscalesTypeORM } from './acceso_datos/repositorios/datosFiscales';
+import { ActualizarDatosFiscales } from './aplicacion/fiscal/ActualizarDatosFiscales';
+import { ConsultarDatosFiscales } from './aplicacion/fiscal/ConsultarDatosFiscales';
+import { EliminarDatosFiscales } from './aplicacion/fiscal/EliminarDatosFiscales';
+import { RegistrarDatosFiscales } from './aplicacion/fiscal/RegistrarDatosFiscales';
 import { ConsultaProveedoresTypeORM } from './acceso_datos/repositorios/proveedores';
 import { EliminarProveedor } from './aplicacion/proveedores/EliminarProveedor';
 import { ActualizarProveedor } from './aplicacion/proveedores/ActualizarProveedor';
@@ -42,8 +49,15 @@ import { RepositorioUsuariosTypeORM } from './acceso_datos/repositorios/usuarios
 import { UnidadDeTrabajoTypeORM } from './acceso_datos/UnidadDeTrabajoTypeORM';
 import { ConsultarComprobantes } from './aplicacion/comprobantes/ConsultarComprobantes';
 import { EmitirBoleta } from './aplicacion/comprobantes/EmitirBoleta';
+import { EmitirFactura } from './aplicacion/comprobantes/EmitirFactura';
+import { GenerarComprobante } from './aplicacion/comprobantes/GenerarComprobante';
+import { EnviarComprobanteSunat } from './aplicacion/comprobantes/EnviarComprobanteSunat';
+import { EliminarComprobantePendiente } from './aplicacion/comprobantes/EliminarComprobantePendiente';
+import { GenerarComprobanteVentaMoto } from './aplicacion/ventas/GenerarComprobanteVentaMoto';
 import { ProcesarPendientesSunat } from './aplicacion/comprobantes/ProcesarPendientesSunat';
 import { ReintentarEnvio } from './aplicacion/comprobantes/ReintentarEnvio';
+import { EliminarOrdenServicio } from './aplicacion/ordenes/EliminarOrdenServicio';
+import { GestionarConformidad } from './aplicacion/ordenes/GestionarConformidad';
 import { ConsultarConformidades } from './aplicacion/ordenes/ConsultarConformidades';
 import { RegistrarConformidadServicio } from './aplicacion/ordenes/RegistrarConformidadServicio';
 import { IniciarSesion } from './aplicacion/seguridad/IniciarSesion';
@@ -61,6 +75,7 @@ import { ConsultaCuentasTypeORM } from './acceso_datos/repositorios/cuentas';
 import { ListarVentasMoto } from './aplicacion/ventas/ListarVentasMoto';
 import { AsociarClienteVentaMoto } from './aplicacion/ventas/AsociarClienteVentaMoto';
 import { EditarVentaMoto } from './aplicacion/ventas/EditarVentaMoto';
+import { EliminarVentaMoto } from './aplicacion/ventas/EliminarVentaMoto';
 import { RegistrarVentaMoto } from './aplicacion/ventas/RegistrarVentaMoto';
 import { ConsultaTiposTransaccionTypeORM } from './acceso_datos/repositorios/tiposTransaccion';
 import { RegistrarTipoTransaccion } from './aplicacion/finanzas/RegistrarTipoTransaccion';
@@ -132,10 +147,13 @@ async function iniciar() {
       listarVentasMoto: new ListarVentasMoto(new ConsultaVentasMotoTypeORM(ds)),
       asociarCliente: new AsociarClienteVentaMoto(uow),
       editarVentaMoto: new EditarVentaMoto(uow),
+      eliminarVentaMoto: new EliminarVentaMoto(uow),
       gestionarProformas: new GestionarProformas(uow),
       consultarProformas: new ConsultarProformas(new ConsultaProformasTypeORM(ds), new ConsultaOrdenesTypeORM(ds)),
       registrarOrden: new RegistrarOrdenServicio(uow),
       actualizarOrden: new ActualizarOrdenServicio(uow),
+      eliminarOrden: new EliminarOrdenServicio(uow),
+      gestionarConformidad: new GestionarConformidad(uow),
       imputarRepuestos: new ImputarRepuestosOrden(uow),
       modificarRepuestos: new ModificarRepuestosOrden(uow),
       vincularComprobante: new VincularComprobanteOrden(uow, new ConsultaOrdenesTypeORM(ds), new ConsultaComprobantesTypeORM(ds)),
@@ -143,6 +161,11 @@ async function iniciar() {
       registrarConformidad: new RegistrarConformidadServicio(uow),
       consultarConformidades: new ConsultarConformidades(new ConsultaConformidadesTypeORM(ds)),
       emitirBoleta: new EmitirBoleta(uow, procesadorSunat),
+      emitirFactura: new EmitirFactura(uow, procesadorSunat),
+      generarComprobante: new GenerarComprobante(uow, procesadorSunat),
+      enviarComprobanteSunat: new EnviarComprobanteSunat(uow, procesadorSunat),
+      eliminarComprobantePendiente: new EliminarComprobantePendiente(uow),
+      generarComprobanteVentaMoto: new GenerarComprobanteVentaMoto(uow),
       consultarComprobantes: new ConsultarComprobantes(new ConsultaComprobantesTypeORM(ds), uow),
       reintentarEnvio: new ReintentarEnvio(procesadorSunat),
       registrarProveedor: new RegistrarProveedor(uow),
@@ -177,7 +200,13 @@ async function iniciar() {
       consultarClientes: new ConsultarClientes(new ConsultaClientesTypeORM(ds)),
       gestionarCategorias: new GestionarCategorias(uow),
       registrarMovimientos: new RegistrarMovimientos(uow),
+      registrarVentaRepuesto: new RegistrarVentaRepuesto(uow),
+      registrarDatosFiscales: new RegistrarDatosFiscales(uow),
+      consultarDatosFiscales: new ConsultarDatosFiscales(new ConsultaDatosFiscalesTypeORM(ds)),
+      actualizarDatosFiscales: new ActualizarDatosFiscales(uow),
+      eliminarDatosFiscales: new EliminarDatosFiscales(uow),
       consultarInventario: new ConsultarInventario(new ConsultaInventarioTypeORM(ds)),
+      gestionarAlertasStock: new GestionarAlertasStock(uow, new ConsultaInventarioTypeORM(ds)),
       registrarEmpleado: new RegistrarEmpleado(uow),
       consultarEmpleados: new ConsultarEmpleados(new ConsultaPersonalTypeORM(ds)),
       actualizarEmpleado: new ActualizarEmpleado(uow),

@@ -10,7 +10,7 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 |---|---|---|---|---|
 | MOD-01 Seguridad y Permisos | 9 | 0 | 0 | 0/0/0 |
 | MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
-| MOD-03 Inventario y Repuestos | 7 | 2 | 2 | 3/1/0 |
+| MOD-03 Inventario y Repuestos | 11 | 0 | 0 | 0/0/0 |
 | MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
@@ -38,16 +38,16 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0001 | ILA-0001 | ESP-0001 | Registro inicial de orden de servicio | CU-TAL-01 | ✅ | — |  |
-| EDU-0001 | ILA-0002 | ESP-0002 | Consulta de órdenes de servicio registradas | — | ◐ | S | Existe listado de órdenes (`ConsultarOrdenes`); falta contrastar filtros y detalle con la ficha. |
-| EDU-0001 | ILA-0003 | ESP-0003 | Actualización de información de la orden de servicio | CU-TAL-03 (parcial, ⚠️) | ◐ | L | CU-TAL-03 cubre avance y estado; falta editar los demás datos de la orden. |
-| EDU-0001 | ILA-0004 | ESP-0004 | Eliminación de órdenes de servicio registradas | — | ⬜ | M |  |
+| EDU-0001 | ILA-0002 | ESP-0002 | Consulta de órdenes de servicio registradas | — | ✅ | — | Búsqueda INP-07, «Ver detalle» de solo lectura con firma e historial (TBL-03) y MSG-39 literal. |
+| EDU-0001 | ILA-0003 | ESP-0003 | Actualización de información de la orden de servicio | CU-TAL-03 | ✅ | — | Edita también la placa (MSG-25); con firma de conformidad la placa no cambia (`ORDEN-CON-FIRMAS`). |
+| EDU-0001 | ILA-0004 | ESP-0004 | Eliminación de órdenes de servicio registradas | — | ✅ | — | Solo `RECEPCIONADO` sin firmas ni movimientos; MSG-31 a MSG-34 literales, motivo en la auditoría. |
 | EDU-0002 | ILA-0005 | ESP-0005 | Registro de Repuestos Utilizados en Orden de Servicio | CU-TAL-05 + CU-TAL-09 | ✅ | — |  |
 | EDU-0002 | ILA-0006 | ESP-0006 | Actualización de Repuestos en Orden de Servicio | CU-TAL-06 (⚠️ asumido) | ✅ | — |  |
 | EDU-0002 | ILA-0007 | ESP-0007 | Vinculación de Repuestos y Servicios con Comprobante de Pago | CU-TAL-08 | ✅ | — |  |
 | EDU-0019 | ILA-0075 | ESP-0075 | Registro de Conformidad de Servicio | — | ✅ | — |  |
-| EDU-0019 | ILA-0076 | ESP-0076 | Consulta e Historial de Conformidades de Servicio | — | ◐ | S | Existe consulta de conformidades (`ConsultarConformidades`); falta contrastar el historial con la ficha. |
-| EDU-0019 | ILA-0077 | ESP-0077 | Actualización de una Conformidad de Servicio | — | ⬜ | M |  |
-| EDU-0019 | ILA-0078 | ESP-0078 | Eliminación de una Conformidad de Servicio | — | ⬜ | M | ESP-0078 se titula «Actualización…» pero describe la eliminación. |
+| EDU-0019 | ILA-0076 | ESP-0076 | Consulta e Historial de Conformidades de Servicio | — | ✅ | — | Filtros INP-18/19/20, rango validado, LBL-06, MSG-06 y detalle con firma. |
+| EDU-0019 | ILA-0077 | ESP-0077 | Actualización de una Conformidad de Servicio | — | ✅ | — | Solo kilometraje y observaciones, con `version` (script `044`). MSG-07 lleva el motivo, como MSG-05. |
+| EDU-0019 | ILA-0078 | ESP-0078 | Eliminación de una Conformidad de Servicio | — | ✅ | — | ESP-0078 se titula «Actualización…» pero describe la eliminación. Bloquea con MSG-08 si la orden tiene comprobante vinculado; la orden vuelve a `POR_ENTREGAR`. |
 
 ## MOD-03 — Inventario y Repuestos
 
@@ -57,10 +57,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU-0009 | ILA-0036 | ESP-0036 | Consultar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
 | EDU-0009 | ILA-0037 | ESP-0037 | Actualizar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
 | EDU-0009 | ILA-0038 | ESP-0038 | Eliminar Categoría de Productos y Servicios | CU-INV-01..03 | ✅ | — |  |
-| EDU-0012 | ILA-0049 | ESP-0049 | Configurar umbral mínimo de stock por producto | CU-INV-07..10 (⚠️) | ◐ | M | El stock mínimo se registra al dar de alta el producto (MSG-165); falta configurarlo para un producto existente. |
-| EDU-0012 | ILA-0050 | ESP-0050 | Generar notificación automática de stock mínimo | CU-INV-07..10 (⚠️) | ⬜ | S |  |
-| EDU-0012 | ILA-0051 | ESP-0051 | Visualizar estado de stock mediante semáforo | CU-INV-08 (⚠️) | ◐ | S | Semáforo implementado (holgura 1.5, sin valor en la ficha). |
-| EDU-0012 | ILA-0052 | ESP-0052 | Resolver automáticamente alerta de stock mínimo al reabastecer | CU-INV-07..10 (⚠️) | ⬜ | S |  |
+| EDU-0012 | ILA-0049 | ESP-0049 | Configurar umbral mínimo de stock por producto | CU-INV-07..10 (⚠️) | ✅ | — | Pestaña «Alertas de stock» (INT-049): solo el Gerente; INSERT o UPDATE del umbral, MSG-133 a MSG-135. Al guardar se evalúa la alerta con el umbral nuevo. |
+| EDU-0012 | ILA-0050 | ESP-0050 | Generar notificación automática de stock mínimo | CU-INV-07..10 (⚠️) | ✅ | — | Script `043`; toda salida (almacén, repuestos de orden, venta de repuestos) evalúa el umbral en su transacción; una alerta activa por producto (MSG-136). |
+| EDU-0012 | ILA-0051 | ESP-0051 | Visualizar estado de stock mediante semáforo | CU-INV-08 (⚠️) | ✅ | — | Semáforo (holgura 1.5, sin valor en la ficha), «Sin configurar», filtro SEL-28 y MSG-137. |
+| EDU-0012 | ILA-0052 | ESP-0052 | Resolver automáticamente alerta de stock mínimo al reabastecer | CU-INV-07..10 (⚠️) | ✅ | — | La entrada que supera el umbral pasa la alerta a RESUELTA con fecha, sin borrarla (MSG-174). |
 | EDU-0013 | ILA-0053 | ESP-0053 | Registrar entrada de producto | CU-INV-04 | ✅ | — |  |
 | EDU-0013 | ILA-0054 | ESP-0054 | Registrar salida de producto | CU-INV-05 | ✅ | — |  |
 | EDU-0013 | ILA-0055 | ESP-0055 | Consultar información de inventario | CU-INV-06 | ✅ | — |  |
@@ -70,10 +70,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0004 | ILA-0012 | ESP-0012 | Registrar los datos de la venta de motos | — | ✅ | — |  |
-| EDU-0004 | ILA-0013 | ESP-0013 | Consultar las ventas de motos registradas | — | ◐ | M | Existe listado de ventas (`ListarVentasMoto`); falta contrastar filtros con la ficha. |
+| EDU-0004 | ILA-0013 | ESP-0013 | Consultar las ventas de motos registradas | — | ✅ | M | Filtros INP-36/37/38/01 con BTN-16, LBL-06 con el total, MOD-02 de detalle (BTN-27), MSG-49 y MSG-50 literales (`GET /ventas-moto/consulta`). Probado con la BD (`ventasEliminar.integracion.test.ts`). |
 | EDU-0004 | ILA-0014 | ESP-0014 | Actualizar la información de las ventas de motos | CU-VEN-08 (⚠️ inferido) | ✅ | — | README: CU-VEN-08 (correspondencia inferida). |
-| EDU-0004 | ILA-0015 | ESP-0015 | Eliminar registros de ventas de motos | — | ⬜ | M |  |
-| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ⬜ | M |  |
+| EDU-0004 | ILA-0015 | ESP-0015 | Eliminar registros de ventas de motos | — | ✅ | M | `EliminarVentaMoto` (solo Gerente): MSG-51 si hay comprobante vigente, LBL-04 en el modal, DELETE de venta y moto en una transacción con auditoría, MSG-53. Probado con la BD (`ventasEliminar.integracion.test.ts`). |
+| EDU-0004 | ILA-0016 | ESP-0016 | Generar el comprobante de venta de moto | — | ✅ | M | Comprobante «Listo para emisión» (D3). Pestaña «Generar comprobante» en «Venta de motos» (BTN-30, vista previa, BTN-21) con MSG-54 y MSG-55. Backend probado con la BD (`mod08.integracion.test.ts`). |
 | EDU-0004 | ILA-0017 | ESP-0017 | Asociar la venta de moto con el cliente correspondiente | CU-VEN-10 | ✅ | — |  |
 | EDU-0021 | ILA-0083 | ESP-0083 | Registro de Proformas | CU-VEN-01 | ✅ | — |  |
 | EDU-0021 | ILA-0084 | ESP-0084 | Consulta de Proformas Registradas | CU-VEN-02 | ✅ | — |  |
@@ -117,10 +117,10 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
 | EDU-0005 | ILA-0018 | ESP-0018 | Emitir boleta de venta para clientes personas naturales | — | ✅ | — |  |
-| EDU-0005 | ILA-0019 | ESP-0019 | Emitir factura para clientes con personería jurídica | — | ⬜ | L |  |
-| EDU-0005 | ILA-0020 | ESP-0020 | Generar el comprobante al aceptar el presupuesto o realizar la compra | — | ◐ | L | La boleta de una orden se arma desde la proforma aprobada; falta el flujo general de ILA-0020. |
-| EDU-0005 | ILA-0021 | ESP-0021 | Eliminar un comprobante antes de su emisión definitiva | — | ⬜ | L |  |
-| EDU-0005 | ILA-0022 | ESP-0022 | Emitir comprobantes directamente a través de la plataforma de la SUNAT | — | ⬜ | L | Hoy SUNAT está simulada (outbox); integración real fuera de alcance salvo decisión. |
+| EDU-0005 | ILA-0019 | ESP-0019 | Emitir factura para clientes con personería jurídica | — | ✅ | L | Pestaña «Factura» (serie F001, regla de RUC). Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0005 | ILA-0020 | ESP-0020 | Generar el comprobante al aceptar el presupuesto o realizar la compra | — | ✅ | L | Pestaña «Generar»: tipo por personería (DNI boleta, RUC factura) para ventas de moto, de repuestos y órdenes. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0005 | ILA-0021 | ESP-0021 | Eliminar un comprobante antes de su emisión definitiva | — | ✅ | L | Pestaña «Pendientes»; solo BORRADOR/LISTO sin número (MSG-69). El origen no cambia de estado hasta que SUNAT acepta, por eso no hay UPDATE de restauración. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0005 | ILA-0022 | ESP-0022 | Emitir comprobantes directamente a través de la plataforma de la SUNAT | — | ✅ | L | Pestaña «Envío SUNAT»: el número se toma al confirmar. Si SUNAT no responde el comprobante ya queda numerado y el job reintenta (la ilación dice que sigue «Listo»). SUNAT sigue simulada. Probada con la BD (`mod08.integracion.test.ts`). |
 
 ## MOD-09 — Financiero y Reportes
 
@@ -152,18 +152,18 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 
 | EDU | ILA | ESP | Título | CU | Estado | Tamaño | Nota |
 |---|---|---|---|---|---|---|---|
-| EDU-0018 | ILA-0071 | ESP-0071 | Registro de Datos Fiscales y Representación Legal | — | ⬜ | M |  |
-| EDU-0018 | ILA-0072 | ESP-0072 | Visualización de Datos Fiscales y Representación Legal | — | ⬜ | S |  |
-| EDU-0018 | ILA-0073 | ESP-0073 | Actualización de Datos Fiscales y Representación Legal | — | ⬜ | M |  |
-| EDU-0018 | ILA-0074 | ESP-0074 | Eliminación de Datos Fiscales o Representación Legal | — | ⬜ | M |  |
+| EDU-0018 | ILA-0071 | ESP-0071 | Registro de Datos Fiscales y Representación Legal | — | ✅ | M | Pantalla «Datos fiscales» (solo Gerente). Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0018 | ILA-0072 | ESP-0072 | Visualización de Datos Fiscales y Representación Legal | — | ✅ | S | MSG-02 y paso al registro inicial. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0018 | ILA-0073 | ESP-0073 | Actualización de Datos Fiscales y Representación Legal | — | ✅ | M | Bloqueo optimista por `version`. Probada con la BD (`mod08.integracion.test.ts`). |
+| EDU-0018 | ILA-0074 | ESP-0074 | Eliminación de Datos Fiscales o Representación Legal | — | ✅ | M | Baja lógica (D5): los comprobantes ya emitidos conservan su emisor. Probada con la BD (`mod08.integracion.test.ts`). |
 
 ## Observaciones para el reparto
 
 - **Sin CU en el Drive:** ningún EDU/ILA/ESP cita códigos CU-*. Los CU de esta tabla vienen del README; los marcados ⚠️ no están confirmados.
 - **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y los perfiles de permisos (ILA-0031 a ILA-0034) están hechos: módulo completo.
-- **MOD-02:** ILA-0002, ILA-0003 e ILA-0076 tienen código parcial; ILA-0004 (eliminar orden) e ILA-0077/ILA-0078 (actualizar y eliminar conformidad) están pendientes.
-- **MOD-03:** quedan las alertas persistentes de stock mínimo (ILA-0050 e ILA-0052) y la configuración del umbral para productos existentes (ILA-0049).
-- **MOD-04:** faltan eliminar venta de moto (ILA-0015) y generar su comprobante (ILA-0016, depende de MOD-08).
+- **MOD-02:** completo (ILA-0002 a ILA-0004 y ILA-0076 a ILA-0078 en la fase 4 del Integrante 3).
+- **MOD-03:** completo con las alertas persistentes de stock mínimo (ILA-0049 a ILA-0052).
+- **MOD-04:** flujo de venta de motos completo (ILA-0013, ILA-0015 y ILA-0016).
 - **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
 - **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con exportación a PDF e impresión); y el desglose de ingresos por mecánico (ILA-0058).
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.

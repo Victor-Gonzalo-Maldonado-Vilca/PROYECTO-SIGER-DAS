@@ -1,3 +1,4 @@
+import type { EstadoAlerta } from './AlertasStock';
 import type {
   Categoria,
   DatosCategoria,
@@ -55,6 +56,11 @@ export interface RepositorioInventario {
   registrarMovimiento(m: NuevoMovimiento): Promise<number>;
   /** SEL-44: destinatario de la salida (mecánico activo o cliente activo). */
   obtenerDestinatario(tipo: TipoDestino, id: number): Promise<string | null>;
+
+  // Alertas de stock mínimo (ILA-0050 y ILA-0052); el producto ya está bloqueado
+  hayAlertaActiva(productoId: number): Promise<boolean>;
+  generarAlerta(productoId: number, stock: number, umbral: number): Promise<void>;
+  resolverAlerta(productoId: number): Promise<void>;
 }
 
 // ---------------------------------------------------------------- Lecturas
@@ -99,6 +105,17 @@ export interface Destinatario {
   nombre: string;
 }
 
+export interface FilaAlerta {
+  id: number;
+  productoId: number;
+  producto: string;
+  stock: number;
+  umbral: number;
+  fechaGeneracion: string;
+  fechaResolucion: string | null;
+  estado: EstadoAlerta;
+}
+
 /** Consultas de solo lectura (RN-INV-08). */
 export interface ConsultaInventario {
   listarCategorias(): Promise<FilaCategoria[]>;
@@ -106,4 +123,6 @@ export interface ConsultaInventario {
   /** null si el producto no existe. */
   kardex(productoId: number): Promise<{ producto: FilaProducto; movimientos: FilaMovimiento[] } | null>;
   destinatarios(tipo: TipoDestino): Promise<Destinatario[]>;
+  /** TBL-36: historial de alertas, la más reciente primero. */
+  listarAlertas(): Promise<FilaAlerta[]>;
 }

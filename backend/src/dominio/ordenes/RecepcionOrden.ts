@@ -98,6 +98,8 @@ export function validarDatosRecepcion(e: Record<string, unknown>): DatosRecepcio
 export interface DatosEditablesOrden {
   nombresCliente: string;
   telefono: string;
+  /** INP-03: null cuando la solicitud no la envía (no se cambia). */
+  placa: string | null;
   color: string | null;
   modelo: string | null;
   tipoServicio: TipoServicio;
@@ -108,7 +110,14 @@ export interface DatosEditablesOrden {
 export function validarDatosEditables(e: Record<string, unknown>): DatosEditablesOrden {
   const contacto = validarContacto(e);
   const servicio = validarServicio(e);
-  return { ...contacto, color: opcional(e.color, 30), modelo: opcional(e.modelo, 50), ...servicio };
+  let placa: string | null = null;
+  if (e.placa !== undefined) {
+    const placaTexto = texto(e.placa);
+    if (!placaTexto) throw new ErrorDominio('MSG-25', 'Ingrese la placa de la motocicleta.', 'placa');
+    placa = normalizarPlaca(placaTexto);
+    if (!placa) throw new ErrorDominio('MSG-25', 'Placa inválida (ejemplo: 1234-AB).', 'placa');
+  }
+  return { ...contacto, placa, color: opcional(e.color, 30), modelo: opcional(e.modelo, 50), ...servicio };
 }
 
 function validarServicio(e: Record<string, unknown>): { tipoServicio: TipoServicio; descripcion: string } {

@@ -1,11 +1,19 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { ConsultarComprobantes } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { EmitirBoleta } from '../../aplicacion/comprobantes/EmitirBoleta';
+import type { EmitirFactura } from '../../aplicacion/comprobantes/EmitirFactura';
+import type { GenerarComprobante } from '../../aplicacion/comprobantes/GenerarComprobante';
+import type { EnviarComprobanteSunat } from '../../aplicacion/comprobantes/EnviarComprobanteSunat';
+import type { EliminarComprobantePendiente } from '../../aplicacion/comprobantes/EliminarComprobantePendiente';
+import type { GenerarComprobanteVentaMoto } from '../../aplicacion/ventas/GenerarComprobanteVentaMoto';
+import { leerFlujo } from '../../aplicacion/comprobantes/ConsultarComprobantes';
 import type { ReintentarEnvio } from '../../aplicacion/comprobantes/ReintentarEnvio';
 import { MODOS_SUNAT, type ServicioTributarioSimulado } from '../../integraciones/sunat/ServicioTributarioSimulado';
 import type { ConsultarConformidades } from '../../aplicacion/ordenes/ConsultarConformidades';
 import type { ConsultarOrdenes } from '../../aplicacion/ordenes/ConsultarOrdenes';
 import type { RegistrarOrdenServicio } from '../../aplicacion/ordenes/RegistrarOrdenServicio';
+import type { EliminarOrdenServicio } from '../../aplicacion/ordenes/EliminarOrdenServicio';
+import type { GestionarConformidad } from '../../aplicacion/ordenes/GestionarConformidad';
 import type { ActualizarOrdenServicio } from '../../aplicacion/ordenes/ActualizarOrdenServicio';
 import type { ImputarRepuestosOrden } from '../../aplicacion/ordenes/ImputarRepuestosOrden';
 import type { ModificarRepuestosOrden } from '../../aplicacion/ordenes/ModificarRepuestosOrden';
@@ -44,7 +52,13 @@ import type { InhabilitarCliente } from '../../aplicacion/clientes/InhabilitarCl
 import type { RegistrarCliente } from '../../aplicacion/clientes/RegistrarCliente';
 import type { ConsultarInventario } from '../../aplicacion/inventario/ConsultarInventario';
 import type { GestionarCategorias } from '../../aplicacion/inventario/GestionarCategorias';
+import type { GestionarAlertasStock } from '../../aplicacion/inventario/GestionarAlertasStock';
 import type { RegistrarMovimientos } from '../../aplicacion/inventario/RegistrarMovimientos';
+import type { RegistrarVentaRepuesto } from '../../aplicacion/inventario/RegistrarVentaRepuesto';
+import type { ActualizarDatosFiscales } from '../../aplicacion/fiscal/ActualizarDatosFiscales';
+import type { ConsultarDatosFiscales } from '../../aplicacion/fiscal/ConsultarDatosFiscales';
+import type { EliminarDatosFiscales } from '../../aplicacion/fiscal/EliminarDatosFiscales';
+import type { RegistrarDatosFiscales } from '../../aplicacion/fiscal/RegistrarDatosFiscales';
 import type { IniciarSesion } from '../../aplicacion/seguridad/IniciarSesion';
 import type { RegistrarCuenta } from '../../aplicacion/seguridad/RegistrarCuenta';
 import type { ConsultarCuentas } from '../../aplicacion/seguridad/ConsultarCuentas';
@@ -58,6 +72,7 @@ import type { VerificarSesion } from '../../aplicacion/seguridad/VerificarSesion
 import type { ListarVentasMoto } from '../../aplicacion/ventas/ListarVentasMoto';
 import type { AsociarClienteVentaMoto } from '../../aplicacion/ventas/AsociarClienteVentaMoto';
 import type { EditarVentaMoto } from '../../aplicacion/ventas/EditarVentaMoto';
+import type { EliminarVentaMoto } from '../../aplicacion/ventas/EliminarVentaMoto';
 import type { RegistrarVentaMoto } from '../../aplicacion/ventas/RegistrarVentaMoto';
 import type { ConsultarProformas } from '../../aplicacion/ventas/ConsultarProformas';
 import type { ActualizarEmpleado } from '../../aplicacion/personal/ActualizarEmpleado';
@@ -88,10 +103,13 @@ export interface CasosDeUso {
   listarVentasMoto: ListarVentasMoto;
   asociarCliente: AsociarClienteVentaMoto;
   editarVentaMoto: EditarVentaMoto;
+  eliminarVentaMoto: EliminarVentaMoto;
   gestionarProformas: GestionarProformas;
   consultarProformas: ConsultarProformas;
   registrarOrden: RegistrarOrdenServicio;
   actualizarOrden: ActualizarOrdenServicio;
+  eliminarOrden: EliminarOrdenServicio;
+  gestionarConformidad: GestionarConformidad;
   imputarRepuestos: ImputarRepuestosOrden;
   modificarRepuestos: ModificarRepuestosOrden;
   vincularComprobante: VincularComprobanteOrden;
@@ -99,6 +117,11 @@ export interface CasosDeUso {
   registrarConformidad: RegistrarConformidadServicio;
   consultarConformidades: ConsultarConformidades;
   emitirBoleta: EmitirBoleta;
+  emitirFactura: EmitirFactura;
+  generarComprobante: GenerarComprobante;
+  enviarComprobanteSunat: EnviarComprobanteSunat;
+  eliminarComprobantePendiente: EliminarComprobantePendiente;
+  generarComprobanteVentaMoto: GenerarComprobanteVentaMoto;
   consultarComprobantes: ConsultarComprobantes;
   reintentarEnvio: ReintentarEnvio;
   registrarProveedor: RegistrarProveedor;
@@ -130,6 +153,12 @@ export interface CasosDeUso {
   gestionarCategorias: GestionarCategorias;
   registrarMovimientos: RegistrarMovimientos;
   consultarInventario: ConsultarInventario;
+  registrarVentaRepuesto: RegistrarVentaRepuesto;
+  gestionarAlertasStock: GestionarAlertasStock;
+  registrarDatosFiscales: RegistrarDatosFiscales;
+  consultarDatosFiscales: ConsultarDatosFiscales;
+  actualizarDatosFiscales: ActualizarDatosFiscales;
+  eliminarDatosFiscales: EliminarDatosFiscales;
   registrarEmpleado: RegistrarEmpleado;
   consultarEmpleados: ConsultarEmpleados;
   actualizarEmpleado: ActualizarEmpleado;
@@ -265,8 +294,61 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) => {
       const texto = typeof req.query.q === 'string' ? req.query.q : undefined;
       const soloSinCliente = req.query.sinCliente === '1' || req.query.sinCliente === 'true';
-      res.json(await casos.listarVentasMoto.ejecutar(req.usuario, texto, soloSinCliente));
+      res.json(await casos.listarVentasMoto.ejecutar(req.usuario, { texto, soloSinCliente }));
     }),
+  );
+
+  // ILA-0013: INP-36/37/38/01 como filtros, LBL-06 (total) y MSG-49/MSG-50
+  r.get(
+    '/ventas-moto/consulta',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => {
+      const { nroVenta, numeroMotor, numeroChasis, cliente } = req.query;
+      const soloSinCliente = req.query.sinCliente === '1' || req.query.sinCliente === 'true';
+      res.json(await casos.listarVentasMoto.listado(req.usuario, { nroVenta, numeroMotor, numeroChasis, cliente, soloSinCliente }));
+    }),
+  );
+
+  // ILA-0015: pasos 6 a 8 (MSG-51 o LBL-04) y BTN-29 Confirmar
+  r.get(
+    '/ventas-moto/:id/eliminacion',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => res.json(await casos.eliminarVentaMoto.verificar(Number(req.params.id), req.usuario))),
+  );
+  r.delete(
+    '/ventas-moto/:id',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => res.json(await casos.eliminarVentaMoto.ejecutar(Number(req.params.id), req.usuario))),
+  );
+
+  // ILA-0016: TBL-18 ventas sin comprobante, vista previa (paso 6) y BTN-21 Emitir Comprobante
+  r.get(
+    '/ventas-moto/sin-comprobante',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+      res.json(await casos.consultarComprobantes.pendientes(req.usuario, 'VENTA_MOTO', q));
+    }),
+  );
+  r.get(
+    '/ventas-moto/:id/comprobante/vista-previa',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) =>
+      res.json(await casos.consultarComprobantes.vistaPrevia(req.usuario, 'VENTA_MOTO', 'VENTA_MOTO', req.params.id)),
+    ),
+  );
+  r.post(
+    '/ventas-moto/:id/comprobante',
+    conSesion,
+    requiereModulo(Modulos.VENTAS),
+    async(async (req, res) =>
+      res.status(201).json(await casos.generarComprobanteVentaMoto.ejecutar({ ventaId: req.params.id }, req.usuario)),
+    ),
   );
 
   // ILA-0017 paso 6: búsqueda de clientes por DNI, RUC o nombres (TBL-12)
@@ -904,6 +986,32 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     async(async (req, res) => res.status(201).json(await casos.registrarMovimientos.salida(req.body ?? {}, req.usuario))),
   );
 
+  // Venta de repuestos (D4): salida a cliente con precio; MOD-08 la liquida con su comprobante
+  r.post(
+    '/inventario/ventas-repuesto',
+    ...almacen,
+    async(async (req, res) => res.status(201).json(await casos.registrarVentaRepuesto.ejecutar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0049, ILA-0051: TBL-35 con SEL-28 (?color=) y configuración del umbral
+  r.get(
+    '/inventario/umbrales',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarAlertasStock.estado(req.usuario, req.query.color))),
+  );
+  r.put(
+    '/inventario/umbrales',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarAlertasStock.configurar(req.body ?? {}, req.usuario))),
+  );
+
+  // ILA-0050, ILA-0052: TBL-36 historial de alertas
+  r.get(
+    '/inventario/alertas',
+    ...almacen,
+    async(async (req, res) => res.json(await casos.gestionarAlertasStock.alertas(req.usuario))),
+  );
+
   const taller = [conSesion, requiereModulo(Modulos.ORDENES_SERVICIO)];
 
   // ---------------- MOD-02 Órdenes de servicio (EDU-0001, INT-001) ----------------
@@ -1004,6 +1112,22 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ),
   );
 
+  // ILA-0004: LBL-03 / LBL-04 y bloqueos MSG-33 / MSG-34 antes de pedir el motivo
+  r.get(
+    '/ordenes/:id/eliminacion',
+    ...taller,
+    async(async (req, res) => res.json(await casos.eliminarOrden.verificar(leerIdOrden(req.params.id), req.usuario))),
+  );
+
+  // ILA-0004: BTN-04 Eliminar (motivo SEL-03 obligatorio)
+  r.delete(
+    '/ordenes/:id',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.eliminarOrden.ejecutar(leerIdOrden(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
   // ILA-0001: BTN-01 Guardar
   r.post(
     '/ordenes',
@@ -1034,7 +1158,47 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
   r.get(
     '/conformidades',
     ...taller,
-    async(async (req, res) => res.json(await casos.consultarConformidades.listar(req.usuario))),
+    async(async (req, res) =>
+      res.json(
+        await casos.consultarConformidades.listar(req.usuario, {
+          texto: req.query.q,
+          desde: req.query.desde,
+          hasta: req.query.hasta,
+        }),
+      ),
+    ),
+  );
+
+  // ILA-0076 paso 9: documento completo en solo lectura
+  r.get(
+    '/conformidades/:id',
+    ...taller,
+    async(async (req, res) => res.json(await casos.consultarConformidades.detalle(req.usuario, leerIdOrden(req.params.id)))),
+  );
+
+  // ILA-0077: BTN-01 Guardar (solo kilometraje y observaciones)
+  r.put(
+    '/conformidades/:id',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.gestionarConformidad.actualizar(leerIdOrden(req.params.id), req.body ?? {}, req.usuario)),
+    ),
+  );
+
+  // ILA-0078: LBL-04 y bloqueo por comprobante vinculado
+  r.get(
+    '/conformidades/:id/eliminacion',
+    ...taller,
+    async(async (req, res) =>
+      res.json(await casos.gestionarConformidad.verificarEliminacion(leerIdOrden(req.params.id), req.usuario)),
+    ),
+  );
+
+  // ILA-0078: BTN-04 Eliminar
+  r.delete(
+    '/conformidades/:id',
+    ...taller,
+    async(async (req, res) => res.json(await casos.gestionarConformidad.eliminar(leerIdOrden(req.params.id), req.usuario))),
   );
 
   r.get(
@@ -1055,7 +1219,7 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     ...caja,
     async(async (req, res) => {
       const q = typeof req.query.q === 'string' ? req.query.q : undefined;
-      res.json(await casos.consultarComprobantes.transaccionesPendientes(req.usuario, q));
+      res.json(await casos.consultarComprobantes.pendientes(req.usuario, leerFlujo(req.query.flujo ?? 'BOLETA'), q));
     }),
   );
 
@@ -1064,7 +1228,9 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
     '/comprobantes/vista-previa',
     ...caja,
     async(async (req, res) =>
-      res.json(await casos.consultarComprobantes.vistaPrevia(req.usuario, req.query.tipo, req.query.id)),
+      res.json(
+        await casos.consultarComprobantes.vistaPrevia(req.usuario, leerFlujo(req.query.flujo ?? 'BOLETA'), req.query.tipo, req.query.id),
+      ),
     ),
   );
 
@@ -1076,6 +1242,71 @@ export function crearRutas(casos: CasosDeUso, tokens: ServicioTokenJwt): Router 
       const resultado = await casos.emitirBoleta.ejecutar(req.body ?? {}, req.usuario);
       res.status(resultado.emitido ? 201 : 202).json(resultado);
     }),
+  );
+
+  // EDU-0018 (ILA-0071 a ILA-0074): datos fiscales, solo Gerente (el caso de uso valida el rol)
+  r.get('/datos-fiscales', ...caja, async(async (req, res) => res.json(await casos.consultarDatosFiscales.ejecutar(req.usuario))));
+  r.post(
+    '/datos-fiscales',
+    ...caja,
+    async(async (req, res) => res.status(201).json(await casos.registrarDatosFiscales.ejecutar(req.body ?? {}, req.usuario))),
+  );
+  r.put(
+    '/datos-fiscales',
+    ...caja,
+    async(async (req, res) => res.json(await casos.actualizarDatosFiscales.ejecutar(req.body ?? {}, req.usuario))),
+  );
+  r.delete('/datos-fiscales', ...caja, async(async (req, res) => res.json(await casos.eliminarDatosFiscales.ejecutar(req.usuario))));
+
+  // ILA-0019 y ILA-0020: mismo flujo con otra regla (201 si SUNAT la aceptó; 202 si quedó pendiente)
+  r.post(
+    '/comprobantes/facturas',
+    ...caja,
+    async(async (req, res) => {
+      const resultado = await casos.emitirFactura.ejecutar(req.body ?? {}, req.usuario);
+      res.status(resultado.emitido ? 201 : 202).json(resultado);
+    }),
+  );
+  r.post(
+    '/comprobantes/generar',
+    ...caja,
+    async(async (req, res) => {
+      const resultado = await casos.generarComprobante.ejecutar(req.body ?? {}, req.usuario);
+      res.status(resultado.emitido ? 201 : 202).json(resultado);
+    }),
+  );
+
+  // ILA-0021 y ILA-0022: comprobantes aún sin numeración oficial (TBL-22 y TBL-23)
+  r.get(
+    '/comprobantes/sin-numerar',
+    ...caja,
+    async(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+      res.json(await casos.consultarComprobantes.sinNumerar(req.usuario, req.query.solo === 'listos', q));
+    }),
+  );
+  r.get(
+    '/comprobantes/:id/vista-envio',
+    ...caja,
+    async(async (req, res) => res.json(await casos.consultarComprobantes.vistaEnvio(req.usuario, Number(req.params.id)))),
+  );
+  r.post(
+    '/comprobantes/:id/enviar',
+    ...caja,
+    async(async (req, res) => {
+      const resultado = await casos.enviarComprobanteSunat.ejecutar(Number(req.params.id), req.usuario);
+      res.status(resultado.emitido ? 201 : 202).json(resultado);
+    }),
+  );
+  r.get(
+    '/comprobantes/:id/eliminacion',
+    ...caja,
+    async(async (req, res) => res.json(await casos.eliminarComprobantePendiente.verificar(Number(req.params.id), req.usuario))),
+  );
+  r.delete(
+    '/comprobantes/:id',
+    ...caja,
+    async(async (req, res) => res.json(await casos.eliminarComprobantePendiente.ejecutar(Number(req.params.id), req.usuario))),
   );
 
   r.get(

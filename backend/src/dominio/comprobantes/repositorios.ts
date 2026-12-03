@@ -22,8 +22,11 @@ export interface RepositorioTransaccionesFacturables {
 
 export interface NuevoComprobante {
   tipo: TipoComprobante;
-  serie: string;
-  numero: number;
+  /** Sin serie ni número mientras el estado sea LISTO (ILA-0016). */
+  serie: string | null;
+  numero: number | null;
+  /** GENERADO por defecto: numerado y listo para el outbox. */
+  estado?: EstadoComprobante;
   subtotal: number;
   igv: number;
   total: number;
@@ -35,7 +38,25 @@ export interface NuevoComprobante {
   usuarioId: number;
 }
 
+/** Comprobante leído con FOR UPDATE para enviarlo o eliminarlo (ILA-0021, ILA-0022). */
+export interface ComprobanteBloqueado {
+  id: number;
+  tipo: TipoComprobante;
+  estado: EstadoComprobante;
+  serie: string | null;
+  numero: number | null;
+  clienteId: number;
+  cliente: string;
+  total: number;
+  tipoTransaccion: TipoTransaccion;
+  transaccionId: number;
+}
+
 export interface RepositorioComprobantes {
+  bloquearPorId(id: number): Promise<ComprobanteBloqueado | null>;
+  /** LISTO -> GENERADO: fija serie, número y el emisor activo (solo si sigue LISTO). */
+  asignarNumero(id: number, serie: string, numero: number, emisorId: number): Promise<boolean>;
+  eliminar(id: number): Promise<void>;
   emisor(): Promise<DatosEmisor>;
   /** Toma el siguiente número de la serie sin huecos (UPDATE ... RETURNING). */
   siguienteNumero(tipo: TipoComprobante, serie: string): Promise<number>;
@@ -84,12 +105,13 @@ export interface RepositorioPendientes {
 
 // ------------------------- Consultas (solo lectura) -------------------------
 
-/** Fila de TBL-19: transacción pendiente de boleta. */
+/** Fila de TBL-19, TBL-20 y TBL-21: transacción pendiente de comprobante. */
 export interface FilaTransaccionPendiente {
   tipo: TipoTransaccion;
   id: number;
   referencia: string;
   cliente: string;
+  tipoDocumento: 'DNI' | 'RUC';
   documento: string;
   total: number;
   fecha: Date;
@@ -110,6 +132,17 @@ export interface FilaComprobante {
   codigoRespuesta: string | null;
 }
 
+export interface FilaComprobanteSinNumerar {
+  id: number;
+  numeroInterno: string;
+  tipo: TipoComprobante;
+  cliente: string;
+  total: number;
+  fecha: Date;
+  estado: EstadoComprobante;
+  referenciaTransaccion: string;
+}
+
 export interface DocumentoComprobante {
   id: number;
   tipo: TipoComprobante;
@@ -127,7 +160,14 @@ export interface DocumentoComprobante {
 }
 
 export interface ConsultaComprobantes {
-  transaccionesPendientesBoleta(texto?: string): Promise<FilaTransaccionPendiente[]>;
+  /** documento: DNI para boletas, RUC para facturas, null para ambos (ILA-0020); solo: limita el tipo de transacción. */
+  transaccionesPendientes(filtro: {
+    documento: 'DNI' | 'RUC' | null;
+    texto?: string;
+    solo?: TipoTransaccion;
+  }): Promise<FilaTransaccionPendiente[]>;
+  /** TBL-22 y TBL-23: comprobantes aún sin numeración oficial. */
+  listarSinNumerar(estados: EstadoComprobante[], texto?: string): Promise<FilaComprobanteSinNumerar[]>;
   /** Próximo número de la serie (solo referencial para la vista previa). */
   proximoNumero(tipo: TipoComprobante, serie: string): Promise<number>;
   listar(): Promise<FilaComprobante[]>;

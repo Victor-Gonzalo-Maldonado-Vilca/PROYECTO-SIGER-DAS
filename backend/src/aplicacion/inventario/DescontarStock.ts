@@ -1,6 +1,8 @@
 import { ErrorConflicto, ErrorDominio } from '../../dominio/compartido/errores';
 import { calcularSemaforo, type NivelSemaforo } from '../../dominio/inventario/Inventario';
+import type { NotificacionStock } from '../../dominio/inventario/AlertasStock';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
+import { evaluarAlertaStock } from './EvaluarAlertaStock';
 
 export interface SolicitudDescuento {
   productoId: number;
@@ -19,6 +21,8 @@ export interface ResultadoDescuento {
   stockActual: number;
   semaforo: NivelSemaforo;
   umbral: number | null;
+  /** MSG-136 o MSG-174 si el movimiento generó o resolvió una alerta. */
+  notificacion?: NotificacionStock | null;
 }
 
 /**
@@ -59,6 +63,7 @@ export async function restituirStock(inventario: RepositorioInventario, s: Solic
     observacion: `Devolución de la orden ${s.orden.nroOrden}`,
     usuarioId: s.usuarioId,
   });
+  const notificacion = await evaluarAlertaStock(inventario, producto, stock);
   return {
     productoId: producto.id,
     codigo: producto.codigo,
@@ -67,6 +72,7 @@ export async function restituirStock(inventario: RepositorioInventario, s: Solic
     stockActual: stock,
     semaforo: calcularSemaforo(stock, producto.umbral),
     umbral: producto.umbral,
+    notificacion,
   };
 }
 
@@ -95,6 +101,7 @@ export async function descontarStock(inventario: RepositorioInventario, s: Solic
     usuarioId: s.usuarioId,
   });
 
+  const notificacion = await evaluarAlertaStock(inventario, producto, stock);
   return {
     productoId: producto.id,
     codigo: producto.codigo,
@@ -103,5 +110,6 @@ export async function descontarStock(inventario: RepositorioInventario, s: Solic
     stockActual: stock,
     semaforo: calcularSemaforo(stock, producto.umbral),
     umbral: producto.umbral,
+    notificacion,
   };
 }

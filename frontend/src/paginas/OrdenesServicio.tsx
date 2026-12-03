@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import EditarOrden from './EditarOrden';
+import EliminarOrden from './EliminarOrden';
 import RepuestosOrden from './RepuestosOrden';
 
 /**
@@ -60,6 +61,21 @@ export default function OrdenesServicio() {
 
   // ILA-0005: orden cuyos repuestos se están imputando (INT-005)
   const [repuestosDe, setRepuestosDe] = useState<number | null>(null);
+  // ILA-0002 BTN-05 (detalle de solo lectura) e ILA-0004 BTN-04 (eliminar)
+  const [detalleDe, setDetalleDe] = useState<number | null>(null);
+  const [eliminando, setEliminando] = useState<number | null>(null);
+  const [buscado, setBuscado] = useState('');
+
+  const abrirPanel = (panel: 'editar' | 'detalle' | 'repuestos' | 'eliminar', id: number) => {
+    setAbierto(false);
+    setExito(null);
+    setAviso(null);
+    setEditando(panel === 'editar' ? id : null);
+    setDetalleDe(panel === 'detalle' ? id : null);
+    setRepuestosDe(panel === 'repuestos' ? id : null);
+    setEliminando(panel === 'eliminar' ? id : null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const editar = (id: number) => {
     setAbierto(false);
@@ -82,6 +98,8 @@ export default function OrdenesServicio() {
   const cerrarEdicion = (mensaje?: string) => {
     setEditando(null);
     setRepuestosDe(null);
+    setDetalleDe(null);
+    setEliminando(null);
     if (mensaje) {
       setAviso(mensaje);
       void cargar(busqueda.trim());
@@ -91,6 +109,7 @@ export default function OrdenesServicio() {
   const cargar = useCallback(async (q = '') => {
     try {
       setOrdenes((await api.get<FilaOrden[]>('/ordenes', { params: q ? { q } : {} })).data);
+      setBuscado(q);
     } catch (err) {
       setError(leerErrorApi(err));
     }
@@ -154,13 +173,15 @@ export default function OrdenesServicio() {
     <section>
       <div className="encabezado">
         <h2>Órdenes de servicio</h2>
-        {!abierto && editando === null && repuestosDe === null && (
+        {!abierto && editando === null && repuestosDe === null && detalleDe === null && eliminando === null && (
           <button onClick={() => void nuevo()}>Nueva orden</button>
         )}
       </div>
 
       {aviso && <p className="mensaje exito">{aviso}</p>}
       {editando !== null && <EditarOrden key={editando} ordenId={editando} alCerrar={cerrarEdicion} />}
+      {detalleDe !== null && <EditarOrden key={`d${detalleDe}`} ordenId={detalleDe} soloLectura alCerrar={cerrarEdicion} />}
+      {eliminando !== null && <EliminarOrden key={`e${eliminando}`} ordenId={eliminando} alCerrar={cerrarEdicion} />}
       {repuestosDe !== null && <RepuestosOrden key={repuestosDe} ordenId={repuestosDe} alCerrar={cerrarEdicion} />}
 
       {exito && (
@@ -267,7 +288,7 @@ export default function OrdenesServicio() {
               {ordenes.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="sutil">
-                    No hay órdenes para el criterio ingresado.
+                    {buscado ? 'No se encontraron órdenes de servicio con el criterio ingresado.' : 'Aún no hay órdenes registradas.'}
                   </td>
                 </tr>
               ) : (
@@ -284,6 +305,10 @@ export default function OrdenesServicio() {
                       <span className={`estado ${o.estado}`}>{ESTADO[o.estado] ?? o.estado}</span>
                     </td>
                     <td>
+                      {/* BTN-05 Ver detalle (ILA-0002) */}
+                      <button className="secundario" onClick={() => abrirPanel('detalle', o.id)}>
+                        Ver detalle
+                      </button>{' '}
                       {/* BTN-03 Editar (las órdenes Entregado/Cancelado se abren en solo lectura) */}
                       <button className="secundario" onClick={() => editar(o.id)}>
                         {o.estado === 'ENTREGADO' || o.estado === 'CANCELADO' ? 'Ver' : 'Editar'}
@@ -291,6 +316,10 @@ export default function OrdenesServicio() {
                       {/* ILA-0005: INT-005 repuestos de la orden */}
                       <button className="secundario" onClick={() => verRepuestos(o.id)}>
                         Repuestos
+                      </button>{' '}
+                      {/* ILA-0004: BTN-04 Eliminar (el backend valida estado y movimientos) */}
+                      <button className="secundario" onClick={() => abrirPanel('eliminar', o.id)}>
+                        Eliminar
                       </button>
                     </td>
                   </tr>

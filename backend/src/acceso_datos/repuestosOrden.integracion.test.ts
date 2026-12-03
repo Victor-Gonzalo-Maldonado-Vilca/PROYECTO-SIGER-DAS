@@ -37,6 +37,7 @@ async function limpiar() {
   );
   await ds.query(`DELETE FROM tab_dor WHERE orden_id IN (${ORDENES}) OR producto_id IN (${PRODUCTOS})`);
   await ds.query(`DELETE FROM tab_movimiento_producto WHERE producto_id IN (${PRODUCTOS}) OR orden_id IN (${ORDENES})`);
+  await ds.query(`DELETE FROM tab_alerta_stock WHERE producto_id IN (${PRODUCTOS})`);
   await ds.query(`DELETE FROM tab_umbral_stock WHERE producto_id IN (${PRODUCTOS})`);
   await ds.query(`DELETE FROM tab_producto WHERE id IN (${PRODUCTOS})`);
   await ds.query(`DELETE FROM tab_categoria WHERE nombre LIKE 'ITR %'`);

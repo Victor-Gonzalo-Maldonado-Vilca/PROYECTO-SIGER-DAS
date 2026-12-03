@@ -236,3 +236,14 @@ export interface ModelosVendidos {
   mensaje?: string;
   modelos: { marca: string; modelo: string; tipoVehiculo: TipoVehiculo; unidades: number; monto: number }[];
 }
+
+export interface AlertaStock {
+  id: number;
+  productoId: number;
+  producto: string;
+  stock: number;
+  umbral: number;
+  fechaGeneracion: string;
+  fechaResolucion: string | null;
+  estado: 'ACTIVA' | 'RESUELTA' | 'DESACTIVADA';
+}

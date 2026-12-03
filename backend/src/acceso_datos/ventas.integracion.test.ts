@@ -241,11 +241,11 @@ describe('ILA-0017 / CU-VEN-10 Asociar cliente a venta de moto', () => {
   it('flujo completo: venta con precio + cliente con DNI -> aparece en TBL-19 para emitir boleta', async () => {
     const ventaId = await nuevaVenta();
     const comprobantes = new ConsultaComprobantesTypeORM(ds);
-    const antes = await comprobantes.transaccionesPendientesBoleta();
+    const antes = await comprobantes.transaccionesPendientes({ documento: 'DNI' });
     expect(antes.find((t) => t.tipo === 'VENTA_MOTO' && t.id === ventaId)).toBeUndefined(); // aún sin cliente
 
     await asociar(ventaId, clienteDni, await versionDe(ventaId));
-    const despues = await comprobantes.transaccionesPendientesBoleta();
+    const despues = await comprobantes.transaccionesPendientes({ documento: 'DNI' });
     expect(despues.find((t) => t.tipo === 'VENTA_MOTO' && t.id === ventaId)).toMatchObject({ total: 6990, documento: '99999904' });
   });
 

@@ -1,4 +1,5 @@
 import type { EstadoOrden, OrdenParaConformidad } from './OrdenServicio';
+import type { OrdenParaEliminacion } from './EliminacionOrden';
 import type { OrdenParaVinculacion } from './VinculacionComprobante';
 
 /** Ítem de la proforma (servicio o insumo) que se resume en TBL-07. */
@@ -17,6 +18,9 @@ export interface OrdenParaEdicion {
   version: number;
   clienteId: number;
   motoId: number;
+  placa: string | null;
+  /** ILA-0003: con firma de conformidad no se cambia la placa. */
+  tieneConformidad: boolean;
 }
 
 export interface RepositorioOrdenesServicio {
@@ -32,6 +36,10 @@ export interface RepositorioOrdenesServicio {
   bloquearParaEdicion(ordenId: number): Promise<OrdenParaEdicion | null>;
   /** CU-TAL-03 paso 8: UPDATE de los datos de la orden; incrementa la versión. */
   actualizarDatos(ordenId: number, d: { tipoServicio: string; descripcion: string; estado: EstadoOrden }): Promise<number>;
+  /** ILA-0004: orden con bloqueo FOR UPDATE y el conteo de firmas y movimientos asociados. */
+  bloquearParaEliminacion(ordenId: number): Promise<OrdenParaEliminacion | null>;
+  /** ILA-0004 paso 7: DELETE físico (el historial de estados cae en cascada). */
+  eliminar(ordenId: number): Promise<void>;
   /** ILA-0007: orden con bloqueo FOR UPDATE y el conteo de sus servicios y repuestos. */
   bloquearParaVinculacion(ordenId: number): Promise<OrdenParaVinculacion | null>;
   /**
@@ -87,8 +95,24 @@ export interface NuevaConformidad {
   usuarioId: number;
 }
 
+/** ILA-0077 / ILA-0078: conformidad leída con FOR UPDATE junto con el estado de su orden. */
+export interface ConformidadBloqueada {
+  id: number;
+  nroConformidad: string;
+  version: number;
+  ordenId: number;
+  nroOrden: string;
+  estadoOrden: EstadoOrden;
+  comprobanteId: number | null;
+}
+
 export interface RepositorioConformidades {
   guardar(c: NuevaConformidad): Promise<{ id: number; nroConformidad: string; fechaEmision: Date }>;
+  bloquear(conformidadId: number): Promise<ConformidadBloqueada | null>;
+  /** ILA-0077 paso 7: UPDATE de kilometraje y observaciones; devuelve la nueva versión. */
+  actualizar(conformidadId: number, d: { kilometraje: number; observaciones: string | null }): Promise<number>;
+  /** ILA-0078 paso 5: DELETE de la conformidad (la firma se descarta con ella). */
+  eliminar(conformidadId: number): Promise<void>;
 }
 
 // ------------------------- Consultas (solo lectura) -------------------------
@@ -140,6 +164,8 @@ export interface FilaOrden {
 export interface DetalleOrden extends FilaOrden {
   version: number;
   color: string | null;
+  /** ILA-0002 paso 5: firma de conformidad registrada, si existe. */
+  conformidad: { nroConformidad: string; fechaEmision: Date } | null;
   historial: Array<{ estadoAnterior: EstadoOrden | null; estadoNuevo: EstadoOrden; usuario: string; fechaHora: Date }>;
 }
 
@@ -200,9 +226,29 @@ export interface ConsultaOrdenes {
   proximoNumero(): Promise<string>;
 }
 
+/** ILA-0076 paso 9: documento completo en solo lectura. */
+export interface DetalleConformidad extends FilaConformidad {
+  version: number;
+  ordenId: number;
+  trabajosRealizados: string;
+  insumosEmpleados: string;
+  observaciones: string | null;
+  usuario: string;
+  /** La orden ya tiene comprobante vinculado: la conformidad no se puede eliminar. */
+  eliminable: boolean;
+}
+
+export interface FiltroConformidades {
+  /** INP-18: N.° de orden, placa o cliente. */
+  texto?: string;
+  desde?: string | null;
+  hasta?: string | null;
+}
+
 export interface ConsultaConformidades {
   ordenesAptas(): Promise<OrdenApta[]>;
   resumenOrden(ordenId: number): Promise<ResumenOrden | null>;
-  listar(): Promise<FilaConformidad[]>;
+  listar(filtro?: FiltroConformidades): Promise<FilaConformidad[]>;
+  detalle(conformidadId: number): Promise<DetalleConformidad | null>;
   firma(conformidadId: number): Promise<Buffer | null>;
 }

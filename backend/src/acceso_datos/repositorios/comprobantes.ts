@@ -2,14 +2,17 @@ import type { DataSource, EntityManager } from 'typeorm';
 import {
   EstadoComprobante,
   EstadoPendiente,
-  formatearNumero,
+  numeroInterno,
+  numeroVisible,
   type TipoComprobante,
 } from '../../dominio/comprobantes/Comprobante';
 import type {
+  ComprobanteBloqueado,
   ConsultaComprobantes,
   DatosEmisor,
   DocumentoComprobante,
   FilaComprobante,
+  FilaComprobanteSinNumerar,
   FilaTransaccionPendiente,
   NuevoComprobante,
   PendienteTomado,
@@ -22,6 +25,7 @@ import {
   type ItemFacturable,
   type TransaccionFacturable,
 } from '../../dominio/comprobantes/TransaccionFacturable';
+import { ErrorDominio } from '../../dominio/compartido/errores';
 import { traducirErrorBD } from '../erroresBD';
 
 type Fila = Record<string, unknown>;
@@ -53,7 +57,8 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
     if (!Number.isInteger(id) || id <= 0) return null;
     if (tipo === TipoTransaccion.VENTA_MOTO) return this.ventaMoto(id);
     if (tipo === TipoTransaccion.ORDEN_SERVICIO) return this.ordenServicio(id);
-    return null; // VENTA_REPUESTO: aún no implementada
+    if (tipo === TipoTransaccion.VENTA_REPUESTO) return this.ventaRepuesto(id);
+    return null;
   }
 
   private async ventaMoto(id: number): Promise<TransaccionFacturable | null> {
@@ -86,6 +91,35 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
       ],
       total,
       listaParaComprobante: f.estado === 'CON_CLIENTE' && f.precio != null,
+      tieneComprobante: Boolean(f.tiene_comprobante),
+    };
+  }
+
+  private async ventaRepuesto(id: number): Promise<TransaccionFacturable | null> {
+    const [f]: Fila[] = await this.em.query(
+      `SELECT v.id, v.nro_venta, v.fecha, v.estado, v.total,
+              c.id AS cliente_id, c.tipo_documento, c.numero_documento, c.nombre_razon_social,
+              ${EXISTE_COMPROBANTE('VENTA_REPUESTO', 'v.id')} AS tiene_comprobante
+         FROM tab_venta_repuesto v
+         JOIN tab_cliente c ON c.id = v.cliente_id
+        WHERE v.id = $1
+          FOR UPDATE OF v`,
+      [id],
+    );
+    if (!f) return null;
+    const items: Fila[] = await this.em.query(
+      `SELECT descripcion, cantidad, subtotal FROM tab_detalle_venta_repuesto WHERE venta_id = $1 ORDER BY id`,
+      [id],
+    );
+    return {
+      tipo: TipoTransaccion.VENTA_REPUESTO,
+      id: num(f.id),
+      referencia: String(f.nro_venta),
+      fecha: f.fecha as Date,
+      cliente: cliente(f),
+      items: items.map((i) => ({ descripcion: String(i.descripcion), cantidad: num(i.cantidad), importe: num(i.subtotal) })),
+      total: num(f.total),
+      listaParaComprobante: f.estado === 'CONFIRMADA',
       tieneComprobante: Boolean(f.tiene_comprobante),
     };
   }
@@ -131,6 +165,12 @@ export class RepositorioTransaccionesFacturablesTypeORM implements RepositorioTr
         [id],
       );
     }
+    if (tipo === TipoTransaccion.VENTA_REPUESTO) {
+      await this.em.query(
+        `UPDATE tab_venta_repuesto SET estado = 'COMPROBANTE_EMITIDO', version = version + 1 WHERE id = $1`,
+        [id],
+      );
+    }
     // ORDEN_SERVICIO: la orden NO cambia de estado aquí. Queda Finalizado («Pendiente
     // de vinculación») hasta que el actor confirme la vinculación en ILA-0007, que la
     // pasa a Entregado (ILA-0007 v02.00, «Regla de Cierre Comercial»).
@@ -144,8 +184,8 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
   constructor(private readonly em: EntityManager) {}
 
   async emisor(): Promise<DatosEmisor> {
-    const [f]: Fila[] = await this.em.query(`SELECT id, ruc, razon_social, direccion_fiscal FROM tab_e ORDER BY id LIMIT 1`);
-    if (!f) throw new Error('No hay datos fiscales del emisor (tab_e). Registre los datos de la empresa (ILA-0071).');
+    const [f]: Fila[] = await this.em.query(`SELECT id, ruc, razon_social, direccion_fiscal FROM tab_e WHERE activo ORDER BY id LIMIT 1`);
+    if (!f) throw new ErrorDominio('SIN-EMISOR', 'No hay datos fiscales de la empresa registrados. El gerente debe registrarlos (ILA-0071).');
     return { id: num(f.id), ruc: String(f.ruc), razonSocial: String(f.razon_social), direccionFiscal: String(f.direccion_fiscal) };
   }
 
@@ -167,8 +207,8 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
       const [f]: Fila[] = await this.em.query(
         `INSERT INTO tab_comprobante_oficial
             (tipo_comprobante, serie, numero, subtotal, igv, monto_total, emisor_id, cliente_id,
-             tipo_transaccion, transaccion_id, detalle, usuario_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+             tipo_transaccion, transaccion_id, detalle, usuario_id, estado)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING id, fecha_emision`,
         [
           c.tipo,
@@ -183,12 +223,53 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
           c.transaccionId,
           JSON.stringify(c.detalle),
           c.usuarioId,
+          c.estado ?? EstadoComprobante.GENERADO,
         ],
       );
       return { id: num(f.id), fechaEmision: f.fecha_emision as Date };
     } catch (error) {
       throw traducirErrorBD(error);
     }
+  }
+
+  async bloquearPorId(id: number): Promise<ComprobanteBloqueado | null> {
+    if (!Number.isInteger(id) || id <= 0) return null;
+    const [f]: Fila[] = await this.em.query(
+      `SELECT co.id, co.tipo_comprobante, co.estado, co.serie, co.numero, co.cliente_id, co.monto_total,
+              co.tipo_transaccion, co.transaccion_id, c.nombre_razon_social
+         FROM tab_comprobante_oficial co
+         JOIN tab_cliente c ON c.id = co.cliente_id
+        WHERE co.id = $1
+          FOR UPDATE OF co`,
+      [id],
+    );
+    if (!f) return null;
+    return {
+      id: num(f.id),
+      tipo: f.tipo_comprobante as TipoComprobante,
+      estado: f.estado as EstadoComprobante,
+      serie: (f.serie as string | null) ?? null,
+      numero: f.numero == null ? null : num(f.numero),
+      clienteId: num(f.cliente_id),
+      cliente: String(f.nombre_razon_social),
+      total: num(f.monto_total),
+      tipoTransaccion: f.tipo_transaccion as TipoTransaccion,
+      transaccionId: num(f.transaccion_id),
+    };
+  }
+
+  async asignarNumero(id: number, serie: string, numero: number, emisorId: number): Promise<boolean> {
+    const [, cantidad]: [unknown, number] = await this.em.query(
+      `UPDATE tab_comprobante_oficial
+          SET serie = $2, numero = $3, emisor_id = $4, estado = '${EstadoComprobante.GENERADO}', fecha_emision = NOW()
+        WHERE id = $1 AND estado = '${EstadoComprobante.LISTO}'`,
+      [id, serie, numero, emisorId],
+    );
+    return cantidad === 1;
+  }
+
+  async eliminar(id: number): Promise<void> {
+    await this.em.query(`DELETE FROM tab_comprobante_oficial WHERE id = $1`, [id]);
   }
 
   async registrarRespuesta(id: number, estado: EstadoComprobante, codigo: string, descripcion: string): Promise<void> {
@@ -213,7 +294,7 @@ export class RepositorioComprobantesTypeORM implements RepositorioComprobantes {
       id: num(f.id),
       estado: f.estado as EstadoComprobante,
       clienteId: num(f.cliente_id),
-      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+      numeroCompleto: numeroVisible(num(f.id), (f.serie as string | null) ?? null, f.numero == null ? null : num(f.numero)),
     };
   }
 }
@@ -329,40 +410,77 @@ export class RepositorioPendientesTypeORM implements RepositorioPendientes {
 export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
   constructor(private readonly ds: DataSource) {}
 
-  async transaccionesPendientesBoleta(texto?: string): Promise<FilaTransaccionPendiente[]> {
-    // Solo clientes persona natural (DNI) y transacciones listas y sin comprobante vigente.
+  async transaccionesPendientes(filtro: { documento: 'DNI' | 'RUC' | null; texto?: string; solo?: TipoTransaccion }): Promise<FilaTransaccionPendiente[]> {
+    // Transacciones listas, sin comprobante vigente y del tipo de documento pedido (DNI boleta, RUC factura).
     const filas: Fila[] = await this.ds.query(
       `SELECT * FROM (
           SELECT 'VENTA_MOTO' AS tipo, v.id, v.nro_venta AS referencia, c.nombre_razon_social AS cliente,
-                 c.numero_documento AS documento, v.precio AS total, v.fecha
+                 c.tipo_documento, c.numero_documento AS documento, v.precio AS total, v.fecha
             FROM tab_venta_moto v
             JOIN tab_cliente c ON c.id = v.cliente_id
-           WHERE v.estado = 'CON_CLIENTE' AND v.precio IS NOT NULL AND c.tipo_documento = 'DNI'
+           WHERE v.estado = 'CON_CLIENTE' AND v.precio IS NOT NULL AND c.tipo_documento IS NOT NULL AND ($2::text IS NULL OR c.tipo_documento = $2)
              AND NOT ${EXISTE_COMPROBANTE('VENTA_MOTO', 'v.id')}
           UNION ALL
-          SELECT 'ORDEN_SERVICIO', os.id, os.nro_orden, c.nombre_razon_social, c.numero_documento, p.total, os.fecha_recepcion
+          SELECT 'VENTA_REPUESTO', vr.id, vr.nro_venta, c.nombre_razon_social, c.tipo_documento, c.numero_documento, vr.total, vr.fecha
+            FROM tab_venta_repuesto vr
+            JOIN tab_cliente c ON c.id = vr.cliente_id
+           WHERE vr.estado = 'CONFIRMADA' AND c.tipo_documento IS NOT NULL AND ($2::text IS NULL OR c.tipo_documento = $2)
+             AND NOT ${EXISTE_COMPROBANTE('VENTA_REPUESTO', 'vr.id')}
+          UNION ALL
+          SELECT 'ORDEN_SERVICIO', os.id, os.nro_orden, c.nombre_razon_social, c.tipo_documento, c.numero_documento, p.total, os.fecha_recepcion
             FROM tab_os os
             JOIN tab_cliente c ON c.id = os.cliente_id
             JOIN LATERAL (SELECT * FROM tab_p WHERE orden_id = os.id ORDER BY fecha DESC LIMIT 1) p ON TRUE
-           WHERE os.estado = 'FINALIZADO' AND p.estado = 'APROBADA' AND c.tipo_documento = 'DNI'
+           WHERE os.estado = 'FINALIZADO' AND p.estado = 'APROBADA' AND c.tipo_documento IS NOT NULL AND ($2::text IS NULL OR c.tipo_documento = $2)
              AND EXISTS (SELECT 1 FROM tab_cs cs WHERE cs.orden_id = os.id)
              AND NOT ${EXISTE_COMPROBANTE('ORDEN_SERVICIO', 'os.id')}
        ) t
-       WHERE $1::text IS NULL
+       WHERE ($3::text IS NULL OR t.tipo = $3) AND ($1::text IS NULL
           OR t.referencia ILIKE '%' || $1 || '%'
           OR t.cliente    ILIKE '%' || $1 || '%'
-          OR t.documento  ILIKE '%' || $1 || '%'
+          OR t.documento  ILIKE '%' || $1 || '%')
        ORDER BY t.fecha`,
-      [texto ?? null],
+      [filtro.texto ?? null, filtro.documento, filtro.solo ?? null],
     );
     return filas.map((f) => ({
       tipo: f.tipo as TipoTransaccion,
       id: num(f.id),
       referencia: String(f.referencia),
       cliente: String(f.cliente),
+      tipoDocumento: f.tipo_documento as 'DNI' | 'RUC',
       documento: String(f.documento),
       total: num(f.total),
       fecha: f.fecha as Date,
+    }));
+  }
+
+  async listarSinNumerar(estados: EstadoComprobante[], texto?: string): Promise<FilaComprobanteSinNumerar[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT co.id, co.tipo_comprobante, co.monto_total, co.fecha_emision, co.estado,
+              c.nombre_razon_social AS cliente,
+              COALESCE(v.nro_venta, os.nro_orden, vr.nro_venta) AS referencia
+         FROM tab_comprobante_oficial co
+         JOIN tab_cliente c ON c.id = co.cliente_id
+    LEFT JOIN tab_venta_moto v ON co.tipo_transaccion = 'VENTA_MOTO'     AND v.id  = co.transaccion_id
+    LEFT JOIN tab_os os        ON co.tipo_transaccion = 'ORDEN_SERVICIO' AND os.id = co.transaccion_id
+    LEFT JOIN tab_venta_repuesto vr ON co.tipo_transaccion = 'VENTA_REPUESTO' AND vr.id = co.transaccion_id
+        WHERE co.estado = ANY($1::text[]) AND co.serie IS NULL
+          AND ($2::text IS NULL
+               OR c.nombre_razon_social ILIKE '%' || $2 || '%'
+               OR c.numero_documento ILIKE '%' || $2 || '%'
+               OR ('COMP-' || LPAD(co.id::text, 8, '0')) ILIKE '%' || $2 || '%')
+     ORDER BY co.id`,
+      [estados, texto ?? null],
+    );
+    return filas.map((f) => ({
+      id: num(f.id),
+      numeroInterno: numeroInterno(num(f.id)),
+      tipo: f.tipo_comprobante as TipoComprobante,
+      cliente: String(f.cliente),
+      total: num(f.monto_total),
+      fecha: f.fecha_emision as Date,
+      estado: f.estado as EstadoComprobante,
+      referenciaTransaccion: String(f.referencia ?? '—'),
     }));
   }
 
@@ -379,19 +497,20 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
       `SELECT co.id, co.tipo_comprobante, co.serie, co.numero, co.fecha_emision, co.monto_total, co.estado,
               co.codigo_respuesta_sunat, c.nombre_razon_social AS cliente,
               p.estado AS estado_envio, p.intentos, p.ultimo_error,
-              COALESCE(v.nro_venta, os.nro_orden) AS referencia
+              COALESCE(v.nro_venta, os.nro_orden, vr.nro_venta) AS referencia
          FROM tab_comprobante_oficial co
          JOIN tab_cliente c ON c.id = co.cliente_id
     LEFT JOIN tab_comprobante_pendiente p ON p.comprobante_id = co.id
     LEFT JOIN tab_venta_moto v ON co.tipo_transaccion = 'VENTA_MOTO'     AND v.id  = co.transaccion_id
     LEFT JOIN tab_os os        ON co.tipo_transaccion = 'ORDEN_SERVICIO' AND os.id = co.transaccion_id
+    LEFT JOIN tab_venta_repuesto vr ON co.tipo_transaccion = 'VENTA_REPUESTO' AND vr.id = co.transaccion_id
      ORDER BY co.id DESC
         LIMIT 200`,
     );
     return filas.map((f) => ({
       id: num(f.id),
       tipo: f.tipo_comprobante as TipoComprobante,
-      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+      numeroCompleto: numeroVisible(num(f.id), (f.serie as string | null) ?? null, f.numero == null ? null : num(f.numero)),
       fechaEmision: f.fecha_emision as Date,
       cliente: String(f.cliente),
       total: num(f.monto_total),
@@ -418,7 +537,7 @@ export class ConsultaComprobantesTypeORM implements ConsultaComprobantes {
     return {
       id: num(f.id),
       tipo: f.tipo_comprobante as TipoComprobante,
-      numeroCompleto: formatearNumero(String(f.serie), num(f.numero)),
+      numeroCompleto: numeroVisible(num(f.id), (f.serie as string | null) ?? null, f.numero == null ? null : num(f.numero)),
       fechaEmision: f.fecha_emision as Date,
       estado: f.estado as EstadoComprobante,
       emisor: {

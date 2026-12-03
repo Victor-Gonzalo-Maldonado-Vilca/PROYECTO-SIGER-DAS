@@ -11,6 +11,7 @@ import {
 import type {
   ConsultaInventario,
   Destinatario,
+  FilaAlerta,
   FilaCategoria,
   FilaMovimiento,
   FilaProducto,
@@ -18,6 +19,7 @@ import type {
   ProductoStock,
   RepositorioInventario,
 } from '../../dominio/inventario/repositorios';
+import type { EstadoAlerta } from '../../dominio/inventario/AlertasStock';
 import { traducirErrorBD } from '../erroresBD';
 
 type Fila = Record<string, unknown>;
@@ -188,6 +190,30 @@ export class RepositorioInventarioTypeORM implements RepositorioInventario {
           );
     return f ? String(f.nombre) : null;
   }
+
+  async hayAlertaActiva(productoId: number): Promise<boolean> {
+    const filas: Fila[] = await this.em.query(
+      `SELECT 1 FROM tab_alerta_stock WHERE producto_id = $1 AND estado = 'ACTIVA'`,
+      [productoId],
+    );
+    return filas.length > 0;
+  }
+
+  async generarAlerta(productoId: number, stock: number, umbral: number): Promise<void> {
+    // El índice parcial uq_alerta_activa_producto impide dos activas aunque falle el bloqueo del producto.
+    await this.em.query(
+      `INSERT INTO tab_alerta_stock (producto_id, stock, umbral) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [productoId, stock, umbral],
+    );
+  }
+
+  async resolverAlerta(productoId: number): Promise<void> {
+    await this.em.query(
+      `UPDATE tab_alerta_stock SET estado = 'RESUELTA', fecha_resolucion = NOW()
+        WHERE producto_id = $1 AND estado = 'ACTIVA'`,
+      [productoId],
+    );
+  }
 }
 
 // ---------------------------------------------------------------- Lecturas
@@ -291,5 +317,24 @@ export class ConsultaInventarioTypeORM implements ConsultaInventario {
             `SELECT id, nombre_razon_social AS nombre FROM tab_cliente WHERE estado = 'ACTIVO' ORDER BY nombre_razon_social`,
           );
     return filas.map((f) => ({ id: Number(f.id), nombre: String(f.nombre) }));
+  }
+
+  async listarAlertas(): Promise<FilaAlerta[]> {
+    const filas: Fila[] = await this.ds.query(
+      `SELECT a.id, a.producto_id, p.nombre, a.stock, a.umbral, a.fecha_generacion, a.fecha_resolucion, a.estado
+         FROM tab_alerta_stock a JOIN tab_producto p ON p.id = a.producto_id
+     ORDER BY a.id DESC
+        LIMIT 200`,
+    );
+    return filas.map((f) => ({
+      id: Number(f.id),
+      productoId: Number(f.producto_id),
+      producto: String(f.nombre),
+      stock: Number(f.stock),
+      umbral: Number(f.umbral),
+      fechaGeneracion: new Date(f.fecha_generacion as string).toISOString(),
+      fechaResolucion: f.fecha_resolucion ? new Date(f.fecha_resolucion as string).toISOString() : null,
+      estado: f.estado as EstadoAlerta,
+    }));
   }
 }

@@ -14,6 +14,7 @@ import type {
 import type { RepositorioReportes } from '../../dominio/finanzas/ReporteFinanciero';
 import type { RepositorioGastos, RepositorioIngresos, RepositorioTiposTransaccion } from '../../dominio/finanzas/repositorios';
 import type { RepositorioProveedores } from '../../dominio/proveedores/repositorios';
+import type { RepositorioDatosFiscales } from '../../dominio/fiscal/repositorios';
 import type { RepositorioInventario } from '../../dominio/inventario/repositorios';
 import type {
   RepositorioPagosSueldo,
@@ -21,7 +22,12 @@ import type {
   RepositorioSueldos,
 } from '../../dominio/personal/repositorios';
 import type { RepositorioCuentas, RepositorioPerfiles } from '../../dominio/seguridad/repositorios';
-import type { RepositorioMotos, RepositorioProformas, RepositorioVentasMoto } from '../../dominio/ventas/repositorios';
+import type {
+  RepositorioMotos,
+  RepositorioProformas,
+  RepositorioVentasMoto,
+  RepositorioVentasRepuesto,
+} from '../../dominio/ventas/repositorios';
 
 /**
  * Repositorios que comparten UNA misma transacción.
@@ -50,6 +56,8 @@ export interface RepositoriosTransaccionales {
   gastos: RepositorioGastos;
   ingresos: RepositorioIngresos;
   reportes: RepositorioReportes;
+  ventasRepuesto: RepositorioVentasRepuesto;
+  datosFiscales: RepositorioDatosFiscales;
   auditoria: RepositorioAuditoria;
 }
 

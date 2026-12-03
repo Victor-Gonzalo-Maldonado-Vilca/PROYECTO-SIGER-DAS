@@ -76,6 +76,9 @@ const RESTRICCIONES_UNICAS: Record<string, ErrorConflicto> = {
   // ILA-0031: dos registros simultáneos del mismo nombre de perfil (script 024 y la restricción original).
   uq_perfil_nombre: errorPerfilDuplicado(),
   tab_perfil_permiso_nombre_perfil_key: errorPerfilDuplicado(),
+  // ILA-0071: dos registros simultáneos de datos fiscales vigentes.
+  uq_emisor_activo: new ErrorConflicto('MSG-01', 'Error en el registro de datos fiscales: Ya existen datos fiscales registrados', 'ruc'),
+  uq_emisor_ruc_activo: new ErrorConflicto('MSG-01', 'Error en el registro de datos fiscales: Ya existen datos fiscales registrados', 'ruc'),
   uq_cs_orden: new ErrorConflicto(
     'MSG-05',
     'Error en el registro de conformidad: la orden ya tiene una conformidad registrada',

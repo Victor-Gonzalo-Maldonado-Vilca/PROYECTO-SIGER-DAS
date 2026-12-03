@@ -6,7 +6,7 @@
 export enum TipoTransaccion {
   VENTA_MOTO = 'VENTA_MOTO',
   ORDEN_SERVICIO = 'ORDEN_SERVICIO',
-  VENTA_REPUESTO = 'VENTA_REPUESTO', // pendiente: aún no existe la venta de repuestos
+  VENTA_REPUESTO = 'VENTA_REPUESTO',
 }
 
 export interface ItemFacturable {
@@ -36,6 +36,23 @@ export interface TransaccionFacturable {
   listaParaComprobante: boolean;
   /** Si ya tiene un comprobante vigente (GENERADO o EMITIDO). */
   tieneComprobante: boolean;
+}
+
+/** ILA-0019: «clientes con personería jurídica» con RUC registrado. */
+export function motivoNoEmitibleComoFactura(t: TransaccionFacturable): string | null {
+  if (t.tieneComprobante) return `la transacción ${t.referencia} ya tiene un comprobante`;
+  if (!t.listaParaComprobante) return `la transacción ${t.referencia} no está lista para comprobante`;
+  if (!t.cliente) return `la transacción ${t.referencia} no tiene cliente asociado`;
+  if (t.cliente.tipoDocumento !== 'RUC' || !t.cliente.numeroDocumento) return 'el cliente no tiene RUC registrado: corresponde boleta, no factura';
+  if (!(t.total > 0)) return `la transacción ${t.referencia} no tiene un monto válido`;
+  return null;
+}
+
+/** ILA-0020: el tipo lo da la personería del cliente (DNI → boleta, RUC → factura). */
+export function tipoSegunPersoneria(t: TransaccionFacturable): 'BOLETA' | 'FACTURA' | null {
+  if (t.cliente?.tipoDocumento === 'RUC') return 'FACTURA';
+  if (t.cliente?.tipoDocumento === 'DNI') return 'BOLETA';
+  return null;
 }
 
 /**

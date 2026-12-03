@@ -5,6 +5,7 @@ import type {
   ConsultaVentasMoto,
   FilaClienteBusqueda,
   FilaVentaMoto,
+  FiltroVentasMoto,
   RepositorioMotos,
   RepositorioVentasMoto,
   VentaMotoRegistrada,
@@ -77,6 +78,14 @@ export class RepositorioMotosTypeORM implements RepositorioMotos {
     await this.em.query(`UPDATE tab_moto SET color = $2, modelo = $3 WHERE id = $1`, [motoId, color, modelo]);
   }
 
+  async actualizarPlaca(motoId: number, placa: string): Promise<void> {
+    try {
+      await this.em.query(`UPDATE tab_moto SET placa = $2 WHERE id = $1`, [motoId, placa]);
+    } catch (error) {
+      throw traducirErrorBD(error);
+    }
+  }
+
   async registrarRecibida(datos: { placa: string; color: string | null; modelo: string | null; clienteId: number }) {
     try {
       const [f]: Array<Record<string, unknown>> = await this.em.query(
@@ -123,11 +132,12 @@ export class RepositorioVentasMotoTypeORM implements RepositorioVentasMoto {
 
   async bloquearParaEdicion(ventaId: number): Promise<VentaParaEdicion | null> {
     const [f]: Array<Record<string, unknown>> = await this.em.query(
-      `SELECT v.id, v.nro_venta, v.estado, v.version, v.moto_id,
+      `SELECT v.id, v.nro_venta, v.estado, v.version, v.moto_id, m.marca, m.modelo,
               EXISTS (SELECT 1 FROM tab_comprobante_oficial co
                        WHERE co.tipo_transaccion = 'VENTA_MOTO' AND co.transaccion_id = v.id
                          AND co.estado <> 'RECHAZADO') AS tiene_comprobante
          FROM tab_venta_moto v
+         JOIN tab_moto m ON m.id = v.moto_id
         WHERE v.id = $1
           FOR UPDATE OF v`,
       [ventaId],
@@ -139,8 +149,20 @@ export class RepositorioVentasMotoTypeORM implements RepositorioVentasMoto {
       estado: f.estado as EstadoVenta,
       version: Number(f.version),
       motoId: Number(f.moto_id),
+      marca: String(f.marca),
+      modelo: String(f.modelo),
       tieneComprobante: Boolean(f.tiene_comprobante),
     };
+  }
+
+  async eliminar(ventaId: number, motoId: number): Promise<void> {
+    try {
+      // La venta referencia a la moto: primero la venta y luego la moto, en la misma transacción.
+      await this.em.query(`DELETE FROM tab_venta_moto WHERE id = $1`, [ventaId]);
+      await this.em.query(`DELETE FROM tab_moto WHERE id = $1`, [motoId]);
+    } catch (error) {
+      throw traducirErrorBD(error); // p. ej. una orden ya usa esa moto
+    }
   }
 
   async actualizarPrecio(ventaId: number, precio: number): Promise<number> {
@@ -186,7 +208,7 @@ export class ConsultaVentasMotoTypeORM implements ConsultaVentasMoto {
     }));
   }
 
-  async listar(filtro?: { texto?: string; soloSinCliente?: boolean }): Promise<FilaVentaMoto[]> {
+  async listar(filtro?: FiltroVentasMoto): Promise<FilaVentaMoto[]> {
     const filas: Array<Record<string, unknown>> = await this.ds.query(
       `SELECT v.id, v.nro_venta, v.fecha, v.estado, v.version, v.precio,
               m.marca, m.modelo, m.anio, m.color, m.numero_motor, m.numero_chasis, m.tipo_vehiculo,
@@ -195,6 +217,10 @@ export class ConsultaVentasMotoTypeORM implements ConsultaVentasMoto {
          JOIN tab_moto m      ON m.id = v.moto_id
     LEFT JOIN tab_cliente c   ON c.id = v.cliente_id
         WHERE (NOT $2::boolean OR v.cliente_id IS NULL)
+          AND ($3::text IS NULL OR v.nro_venta ILIKE '%' || $3 || '%')
+          AND ($4::text IS NULL OR m.numero_motor ILIKE '%' || $4 || '%')
+          AND ($5::text IS NULL OR m.numero_chasis ILIKE '%' || $5 || '%')
+          AND ($6::text IS NULL OR c.nombre_razon_social ILIKE '%' || $6 || '%')
           AND ($1::text IS NULL
            OR v.nro_venta     ILIKE '%' || $1 || '%'
            OR m.marca         ILIKE '%' || $1 || '%'
@@ -204,7 +230,14 @@ export class ConsultaVentasMotoTypeORM implements ConsultaVentasMoto {
            OR c.nombre_razon_social ILIKE '%' || $1 || '%')
      ORDER BY v.fecha DESC
         LIMIT 200`,
-      [filtro?.texto ?? null, filtro?.soloSinCliente ?? false],
+      [
+        filtro?.texto ?? null,
+        filtro?.soloSinCliente ?? false,
+        filtro?.nroVenta ?? null,
+        filtro?.numeroMotor ?? null,
+        filtro?.numeroChasis ?? null,
+        filtro?.cliente ?? null,
+      ],
     );
 
     return filas.map((f) => ({

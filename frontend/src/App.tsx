@@ -5,6 +5,7 @@ import { useSesion } from './estado/sesion';
 import Clientes from './paginas/Clientes';
 import Comprobantes from './paginas/Comprobantes';
 import Conformidades from './paginas/Conformidades';
+import DatosFiscales from './paginas/DatosFiscales';
 import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
 import OrdenesServicio from './paginas/OrdenesServicio';
@@ -41,6 +42,8 @@ const PANTALLAS: ReadonlyArray<{
   { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
   { clave: 'proveedores', titulo: 'Proveedores', modulo: 'MOD-06', componente: Proveedores },
   { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
+  // EDU-0018 (ILA-0071 a ILA-0074): datos fiscales, solo el Gerente
+  { clave: 'datos-fiscales', titulo: 'Datos fiscales', modulo: 'MOD-08', rol: 'GERENTE', componente: DatosFiscales },
   // ILA-0027: MOD-07 es financiero, solo lo habilita el perfil Gerente
   { clave: 'personal', titulo: 'Personal', modulo: 'MOD-07', componente: Personal },
   // EDU-0011: sueldos confidenciales, exclusivos del perfil Gerente
