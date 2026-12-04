@@ -9,15 +9,15 @@ Leyenda: ✅ implementado · ◐ parcial · ⬜ pendiente. **Tamaño (estimado):
 | Módulo | ✅ | ◐ | ⬜ | Pendiente (S/M/L) |
 |---|---|---|---|---|
 | MOD-01 Seguridad y Permisos | 9 | 0 | 0 | 0/0/0 |
-| MOD-02 Órdenes de Servicio | 5 | 3 | 3 | 2/3/1 |
+| MOD-02 Órdenes de Servicio | 11 | 0 | 0 | 0/0/0 |
 | MOD-03 Inventario y Repuestos | 11 | 0 | 0 | 0/0/0 |
-| MOD-04 Ventas y Proformas | 7 | 1 | 2 | 0/3/0 |
+| MOD-04 Ventas y Proformas | 10 | 0 | 0 | 0/0/0 |
 | MOD-05 Clientes | 4 | 0 | 0 | 0/0/0 |
 | MOD-06 Proveedores | 4 | 0 | 0 | 0/0/0 |
 | MOD-07 Personal / RR.HH. | 9 | 0 | 0 | 0/0/0 |
-| MOD-08 Comprobantes de Pago (incluye EDU-0018) | 1 | 1 | 7 | 1/3/4 |
+| MOD-08 Comprobantes de Pago (incluye EDU-0018) | 9 | 0 | 0 | 0/0/0 |
 | MOD-09 Financiero y Reportes | 19 | 0 | 0 | 0/0/0 |
-| **Total (86 ILA)** | **65** | **7** | **14** | |
+| **Total (86 ILA)** | **86** | **0** | **0** | |
 
 ## MOD-01 — Seguridad y Permisos
 
@@ -163,8 +163,8 @@ El Drive no asigna módulo a EDU-0018; el equipo la ubicó en MOD-08 el 2026-11-
 - **MOD-01:** el inicio de sesión (ILA-0066), las cuentas de usuario (ILA-0067 a ILA-0070) y los perfiles de permisos (ILA-0031 a ILA-0034) están hechos: módulo completo.
 - **MOD-02:** completo (ILA-0002 a ILA-0004 y ILA-0076 a ILA-0078 en la fase 4 del Integrante 3).
 - **MOD-03:** completo con las alertas persistentes de stock mínimo (ILA-0049 a ILA-0052).
-- **MOD-04:** flujo de venta de motos completo (ILA-0013, ILA-0015 y ILA-0016).
-- **MOD-08:** la boleta (ILA-0018) está hecha; faltan factura (ILA-0019), comprobante general (ILA-0020), eliminar antes de emitir (ILA-0021) y emisión directa en SUNAT (ILA-0022, hoy simulada).
+- **MOD-04:** completo (venta de motos y proformas).
+- **MOD-08:** completo: boleta, factura, comprobante general, eliminación antes de emitir y emisión en SUNAT (simulada), más los datos fiscales (EDU-0018).
 - **MOD-07** está completo. **MOD-09** tiene los tipos de transacción (ILA-0008 a ILA-0011) los gastos operativos (ILA-0039 a ILA-0042) y los ingresos (ILA-0056, ILA-0057 e ILA-0059); la utilidad del período (ILA-0043) y los reportes financieros (ILA-0060 a ILA-0063, con exportación a PDF e impresión); el desglose de ingresos por mecánico (ILA-0058); y las estadísticas de productos y modelos más vendidos (ILA-0064 e ILA-0065).
 - **EDU-0018 (ILA-0071 a ILA-0074):** asignada a MOD-08, que usa el RUC de la empresa; restringida al Gerente.
 > - ILA-0008 a ILA-0011: el permiso se aplica como el módulo `MOD-09` (solo el Gerente), aunque la ilación nombra al recepcionista. La ilación no define los motivos de SEL-11; se usan «Registrado por error», «Registro duplicado», «Línea de negocio descontinuada» y «Otro». El texto de MSG-42 se toma de ESP-0011. Las cuatro interfaces se unifican en una pantalla.
