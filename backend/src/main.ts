@@ -101,6 +101,8 @@ import { GeneradorPdfReporte } from './integraciones/pdf/GeneradorPdfReporte';
 import { EliminarReporte } from './aplicacion/finanzas/EliminarReporte';
 import { ConsultaModelosVendidosTypeORM } from './acceso_datos/repositorios/modelosVendidos';
 import { ConsultarModelosMasVendidos } from './aplicacion/finanzas/ConsultarModelosMasVendidos';
+import { ConsultaProductosVendidosTypeORM } from './acceso_datos/repositorios/productosVendidos';
+import { ConsultarProductosMasVendidos } from './aplicacion/finanzas/ConsultarProductosMasVendidos';
 import { GenerarReporteFinanciero } from './aplicacion/finanzas/GenerarReporteFinanciero';
 import { crearApp } from './comunicacion/http/app';
 import { ServicioHashBcrypt, ServicioTokenJwt } from './comunicacion/seguridad/adaptadores';
@@ -194,6 +196,7 @@ async function iniciar() {
       ),
       eliminarReporte: new EliminarReporte(uow),
       consultarModelosMasVendidos: new ConsultarModelosMasVendidos(new ConsultaModelosVendidosTypeORM(ds)),
+      consultarProductosMasVendidos: new ConsultarProductosMasVendidos(new ConsultaProductosVendidosTypeORM(ds)),
       registrarCliente: new RegistrarCliente(uow),
       actualizarCliente: new ActualizarCliente(uow),
       inhabilitarCliente: new InhabilitarCliente(uow),

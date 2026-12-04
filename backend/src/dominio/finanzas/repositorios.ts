@@ -147,3 +147,18 @@ export interface ConsultaModelosVendidos {
   /** Sin tipo, incluye todos los vehículos (SEL-36 «Todos»). */
   ranking(desde: string, hasta: string, tipo?: TipoVehiculo): Promise<ModeloVendido[]>;
 }
+
+/** Fila de TBL-42 (ILA-0064). */
+export interface ProductoVendido {
+  codigo: string;
+  nombre: string;
+  categoria: string;
+  cantidad: number;
+  monto: number;
+}
+
+export interface ConsultaProductosVendidos {
+  /** Sin categoría, incluye todas (SEL-34 «Todas las categorías»). */
+  ranking(desde: string, hasta: string, categoriaId?: number): Promise<ProductoVendido[]>;
+  categorias(): Promise<{ id: number; nombre: string }[]>;
+}

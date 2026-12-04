@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
+import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
 import type { ModelosVendidos } from '../tipos';
 
 // MOD-09 ILA-0065: SEL-35, INP-80, INP-81, BTN-81, BTN-82, TBL-43 y GRF-03.
@@ -123,6 +124,8 @@ export default function EstadisticasVentas() {
           </>
         )}
       </div>
+
+      <ProductosMasVendidos />
     </section>
   );
 }
