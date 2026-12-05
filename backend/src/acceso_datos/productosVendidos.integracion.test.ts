@@ -55,11 +55,19 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await ds.query(`DELETE FROM tab_venta_repuesto WHERE id = ANY($1)`, [ventas]);
-  await ds.query(`DELETE FROM tab_producto WHERE id = ANY($1)`, [productos]);
-  await ds.query(`DELETE FROM tab_categoria WHERE id = ANY($1)`, [categorias]);
-  await ds.query(`DELETE FROM tab_cliente WHERE id = $1`, [cliente]);
+  // Cada borrado se intenta aunque otro falle (p. ej. si falta una tabla).
+  const borrados = [
+    ['tab_venta_repuesto', ventas],
+    ['tab_producto', productos],
+    ['tab_categoria', categorias],
+    ['tab_cliente', [cliente]],
+  ] as const;
+  const fallos: unknown[] = [];
+  for (const [tabla, ids] of borrados) {
+    await ds.query(`DELETE FROM ${tabla} WHERE id = ANY($1)`, [ids]).catch((error) => fallos.push(error));
+  }
   await ds.destroy();
+  if (fallos.length > 0) throw fallos[0];
 });
 
 describe('MOD-09 Productos más vendidos (integración)', () => {
