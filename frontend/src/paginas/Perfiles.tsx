@@ -147,7 +147,7 @@ export default function Perfiles() {
         alAbrirFila={setDetalle}
         herramientas={
           <BusquedaServidor
-            etiqueta="Buscar perfil por nombre o rol (INP-58)"
+            etiqueta={"Buscar perfil por nombre o rol" /* INP-58 */}
             placeholder="Nombre del perfil o rol"
             texto={texto}
             alCambiar={setTexto}
@@ -184,7 +184,7 @@ export default function Perfiles() {
       {/* MOD-13: LBL-18, BTN-02 cancela y BTN-50 confirma. */}
       <ConfirmDialog
         abierto={aEliminar !== null}
-        titulo="Eliminar perfil de permisos (MOD-13)"
+        titulo={"Eliminar perfil de permisos" /* MOD-13 */}
         descripcion={
           aEliminar && (
             <>

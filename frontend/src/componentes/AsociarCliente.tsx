@@ -117,8 +117,8 @@ export function AsociarCliente({
             {resultados.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={3} className="whitespace-normal text-muted-foreground">
-                  MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en
-                  Clientes (MOD-05).
+                  {/* MSG-57 */}
+                  No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en Clientes.
                 </TableCell>
               </TableRow>
             ) : (

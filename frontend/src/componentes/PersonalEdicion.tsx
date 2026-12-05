@@ -88,13 +88,13 @@ export function EdicionEmpleado(props: { empleadoId: number; alCerrar: () => voi
       {base && datos && (
         <div className="flex flex-col gap-field">
           {/* INP-49, INP-50 y SEL-16 en solo lectura: el rol se cambia en Gestión de Permisos (EDU-0008). */}
-          <Campo etiqueta={<>Nombre completo <Sutil>(INP-49)</Sutil></>}>
+          <Campo etiqueta={'Nombre completo' /* INP-49 */}>
             <Input value={base.nombreCompleto} disabled />
           </Campo>
-          <Campo etiqueta={<>DNI <Sutil>(INP-50)</Sutil></>}>
+          <Campo etiqueta={'DNI' /* INP-50 */}>
             <Input value={base.dni} disabled />
           </Campo>
-          <Campo etiqueta={<>Rol <Sutil>(SEL-16)</Sutil></>}>
+          <Campo etiqueta={'Rol' /* SEL-16 */}>
             <Input value={ROLES[base.rol] ?? base.rol} disabled />
           </Campo>
           {EDITABLES.map((c) => (

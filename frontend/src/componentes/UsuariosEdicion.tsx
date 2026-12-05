@@ -66,7 +66,7 @@ export function UsuariosEdicion(props: { cuenta: FilaCuenta; alCerrar: () => voi
         <Campo etiqueta="Nombre completo">
           <Input value={cuenta.nombreCompleto} disabled />
         </Campo>
-        <Campo etiqueta={<>Perfil <Sutil>(SEL-39)</Sutil></>}>
+        <Campo etiqueta={'Perfil' /* SEL-39 */}>
           <NativeSelect
             value={datos.perfilId}
             onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))}

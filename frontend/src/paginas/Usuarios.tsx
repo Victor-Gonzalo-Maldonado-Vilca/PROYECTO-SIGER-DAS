@@ -176,7 +176,7 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
       {/* BTN-92 confirma y BTN-93 cancela (LBL-41). */}
       <ConfirmDialog
         abierto={aDesactivar !== null}
-        titulo="Desactivar cuenta (LBL-41)"
+        titulo={"Desactivar cuenta" /* LBL-41 */}
         descripcion={
           <>
             <span className="block font-medium">¿Confirma que desea desactivar esta cuenta?</span>

@@ -73,7 +73,7 @@ export function PersonalNuevo(props: { abierto: boolean; alCerrar: () => void; a
             />
           </Campo>
         ))}
-        <Campo etiqueta={<>Rol <Sutil>(SEL-16)</Sutil></>}>
+        <Campo etiqueta={'Rol' /* SEL-16 */}>
           <NativeSelect value={datos.rol} onChange={(e) => cambiar('rol', e.target.value)} aria-invalid={invalido('rol')} disabled={guardando}>
             <option value="">Seleccione un rol…</option>
             {Object.entries(ROLES).map(([valor, nombre]) => (

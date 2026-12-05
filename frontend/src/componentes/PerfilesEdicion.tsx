@@ -50,7 +50,7 @@ export function PerfilesEdicion(props: {
       ocupado={guardando}
     >
       <div className="flex flex-col gap-field">
-        <Campo etiqueta={<>Nombre del perfil <Sutil>(INP-56)</Sutil></>}>
+        <Campo etiqueta={'Nombre del perfil' /* INP-56 */}>
           <Input
             maxLength={60}
             value={datos.nombre}
@@ -59,10 +59,10 @@ export function PerfilesEdicion(props: {
             disabled={guardando}
           />
         </Campo>
-        <Campo etiqueta={<>Rol asociado <Sutil>(SEL-17)</Sutil></>}>
+        <Campo etiqueta={'Rol asociado' /* SEL-17 */}>
           <Input value={ROLES[perfil.rol]} disabled />
         </Campo>
-        <Campo etiqueta={<>Descripción del perfil <Sutil>(INP-57)</Sutil></>}>
+        <Campo etiqueta={'Descripción del perfil' /* INP-57 */}>
           <Textarea
             rows={2}
             maxLength={200}

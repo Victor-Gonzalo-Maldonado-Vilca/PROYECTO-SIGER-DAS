@@ -149,7 +149,7 @@ export function SueldosBase({ abierto, alCerrar }: { abierto: boolean; alCerrar:
           <Mensaje tono="alerta">No existen empleados activos registrados. Registre al menos un empleado antes de asignar sueldos.</Mensaje>
         )}
         <div className="flex flex-col gap-field">
-          <Campo etiqueta={<>Empleado <Sutil>(SEL-26)</Sutil></>}>
+          <Campo etiqueta={'Empleado' /* SEL-26 */}>
             <NativeSelect
               value={datos.empleadoId}
               onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
@@ -165,7 +165,7 @@ export function SueldosBase({ abierto, alCerrar }: { abierto: boolean; alCerrar:
               ))}
             </NativeSelect>
           </Campo>
-          <Campo etiqueta={<>Monto (S/) <Sutil>(INP-54)</Sutil></>}>
+          <Campo etiqueta={'Monto (S/)' /* INP-54 */}>
             <Input
               type="number"
               min={0}
@@ -176,7 +176,7 @@ export function SueldosBase({ abierto, alCerrar }: { abierto: boolean; alCerrar:
               disabled={guardando}
             />
           </Campo>
-          <Campo etiqueta={<>Fecha de vigencia <Sutil>(INP-71)</Sutil></>}>
+          <Campo etiqueta={'Fecha de vigencia' /* INP-71 */}>
             <Input
               type="date"
               value={datos.fechaVigencia}
@@ -191,7 +191,7 @@ export function SueldosBase({ abierto, alCerrar }: { abierto: boolean; alCerrar:
 
       <ConfirmDialog
         abierto={aEliminar !== null}
-        titulo="Eliminar sueldo base (MOD-21)"
+        titulo={"Eliminar sueldo base" /* MOD-21 */}
         descripcion="¿Está seguro de eliminar el registro de sueldo de este empleado? Esta acción no se puede deshacer."
         textoConfirmar="Confirmar eliminación"
         textoOcupado="Eliminando…"
@@ -266,10 +266,10 @@ function EdicionSueldo(props: {
       ocupado={guardando}
     >
       <div className="flex flex-col gap-field">
-        <Campo etiqueta={<>Empleado <Sutil>(SEL-26)</Sutil></>}>
+        <Campo etiqueta={'Empleado' /* SEL-26 */}>
           <Input value={`${sueldo.codigoEmpleado} - ${sueldo.empleado}`} disabled />
         </Campo>
-        <Campo etiqueta={<>Monto (S/) <Sutil>(INP-54)</Sutil></>}>
+        <Campo etiqueta={'Monto (S/)' /* INP-54 */}>
           <Input
             type="number"
             min={0}
@@ -280,7 +280,7 @@ function EdicionSueldo(props: {
             disabled={guardando}
           />
         </Campo>
-        <Campo etiqueta={<>Fecha de vigencia <Sutil>(INP-71)</Sutil></>}>
+        <Campo etiqueta={'Fecha de vigencia' /* INP-71 */}>
           <Input
             type="date"
             value={datos.fechaVigencia}

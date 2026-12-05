@@ -137,7 +137,7 @@ export function PagosSueldo({ abierto, alCerrar }: { abierto: boolean; alCerrar:
         IconoVacio={Banknote}
         herramientas={
           <form className="flex flex-wrap items-end gap-2" onSubmit={buscar} noValidate>
-            <Campo etiqueta={<>Empleado <Sutil>(SEL-26)</Sutil></>} className="w-full sm:w-64">
+            <Campo etiqueta={'Empleado' /* SEL-26 */} className="w-full sm:w-64">
               <NativeSelect value={filtro.empleadoId} onChange={(e) => setFiltro((f) => ({ ...f, empleadoId: e.target.value }))}>
                 <option value="">{todos.isPending ? 'Cargando…' : 'Todos los empleados'}</option>
                 {(todos.data ?? []).map((o) => (
@@ -147,7 +147,7 @@ export function PagosSueldo({ abierto, alCerrar }: { abierto: boolean; alCerrar:
                 ))}
               </NativeSelect>
             </Campo>
-            <Campo etiqueta={<>Desde <Sutil>(SEL-14)</Sutil></>} className="w-full sm:w-44">
+            <Campo etiqueta={'Desde' /* SEL-14 */} className="w-full sm:w-44">
               <Input
                 type="date"
                 value={filtro.desde}
@@ -155,7 +155,7 @@ export function PagosSueldo({ abierto, alCerrar }: { abierto: boolean; alCerrar:
                 aria-invalid={!!errorFiltro}
               />
             </Campo>
-            <Campo etiqueta={<>Hasta <Sutil>(SEL-14)</Sutil></>} className="w-full sm:w-44">
+            <Campo etiqueta={'Hasta' /* SEL-14 */} className="w-full sm:w-44">
               <Input
                 type="date"
                 value={filtro.hasta}
@@ -191,10 +191,10 @@ export function PagosSueldo({ abierto, alCerrar }: { abierto: boolean; alCerrar:
         )}
         <div className="flex flex-col gap-field">
           <Campo
-            etiqueta={<>Empleado <Sutil>(SEL-26)</Sutil></>}
+            etiqueta={'Empleado' /* SEL-26 */}
             ayuda={
               <>
-                Sueldo base vigente <span>(LBL-32)</span>: {referencia ? soles(referencia.sueldo) : '—'}
+                Sueldo base vigente{/* LBL-32 */}: {referencia ? soles(referencia.sueldo) : '—'}
               </>
             }
           >
@@ -212,7 +212,7 @@ export function PagosSueldo({ abierto, alCerrar }: { abierto: boolean; alCerrar:
               ))}
             </NativeSelect>
           </Campo>
-          <Campo etiqueta={<>Monto del pago (S/) <Sutil>(INP-72)</Sutil></>}>
+          <Campo etiqueta={'Monto del pago (S/)' /* INP-72 */}>
             <Input
               type="number"
               min={0}
@@ -223,7 +223,7 @@ export function PagosSueldo({ abierto, alCerrar }: { abierto: boolean; alCerrar:
               disabled={guardando}
             />
           </Campo>
-          <Campo etiqueta={<>Fecha del pago <Sutil>(INP-73)</Sutil></>}>
+          <Campo etiqueta={'Fecha del pago' /* INP-73 */}>
             <Input
               type="date"
               value={datos.fechaPago}

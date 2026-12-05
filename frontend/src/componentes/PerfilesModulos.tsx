@@ -23,7 +23,7 @@ export function CasillasModulos(props: {
         disabled={props.deshabilitado}
       >
         <FieldLegend variant="label" className="mb-0">
-          Módulos habilitados <Sutil>(CHK-01)</Sutil>
+          Módulos habilitados{/* CHK-01 */}
         </FieldLegend>
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
           {props.cargando && <Cargando />}

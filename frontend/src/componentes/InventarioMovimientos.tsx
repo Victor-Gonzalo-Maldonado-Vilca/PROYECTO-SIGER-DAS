@@ -46,7 +46,7 @@ export function FormularioEntrada({
     <>
       <label data-slot="campo-casilla" className="flex items-center gap-2 text-sm font-medium">
         <Checkbox checked={entrada.esNuevo} onCheckedChange={(v) => setEntrada({ ...entrada, esNuevo: v === true })} />
-        Es producto nuevo (CHK-02)
+        Es producto nuevo{/* CHK-02 */}
       </label>
       <div className="flex flex-col gap-field">
         {!entrada.esNuevo ? (

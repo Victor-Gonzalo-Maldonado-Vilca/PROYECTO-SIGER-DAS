@@ -142,7 +142,7 @@ export default function Personal() {
         alAbrirFila={(e) => setDetalleId(e.id)}
         herramientas={
           <BusquedaServidor
-            etiqueta="Buscar empleado (INP-55)"
+            etiqueta={"Buscar empleado" /* INP-55 */}
             placeholder="Nombre completo, DNI o cargo"
             texto={texto}
             alCambiar={setTexto}
@@ -167,7 +167,7 @@ export default function Personal() {
       {/* LBL-17 */}
       <ConfirmDialog
         abierto={aEliminar !== null}
-        titulo="Eliminar empleado (MOD-10)"
+        titulo={"Eliminar empleado" /* MOD-10 */}
         descripcion={
           aEliminar && (
             <>

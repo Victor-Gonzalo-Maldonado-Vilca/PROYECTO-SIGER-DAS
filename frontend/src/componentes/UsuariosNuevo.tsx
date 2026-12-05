@@ -98,13 +98,13 @@ export function UsuariosNuevo(props: { abierto: boolean; alCerrar: () => void; a
           </NativeSelect>
         </Campo>
         {/* INP-84: se toma del empleado (CU-SEG-03), no se escribe. */}
-        <Campo etiqueta={<>Nombre completo <Sutil>(INP-84)</Sutil></>}>
+        <Campo etiqueta={'Nombre completo' /* INP-84 */}>
           <Input value={elegido?.nombreCompleto ?? ''} disabled />
         </Campo>
         {campoTexto('usuario', 'Usuario', 'INP-85')}
         {campoTexto('contrasena', 'Contraseña', 'INP-86', 'password')}
         {campoTexto('confirmacion', 'Confirmar contraseña', 'INP-87', 'password')}
-        <Campo etiqueta={<>Perfil <Sutil>(SEL-37)</Sutil></>}>
+        <Campo etiqueta={'Perfil' /* SEL-37 */}>
           <NativeSelect
             value={datos.perfilId}
             onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))}
