@@ -44,8 +44,8 @@ interface Props<T> {
   alSeleccionar?: (seleccion: RowSelectionState) => void;
 }
 
-// Las acciones quedan a la vista aunque la tabla se desplace en horizontal.
-const FIJA = 'sticky right-0 border-l bg-card';
+// Desde md las acciones quedan a la vista; en móvil taparían los datos.
+const FIJA = 'bg-card md:sticky md:right-0 md:border-l';
 
 export function DataTable<T>({
   columnas, datos, idDeFila, porPagina = 10, cargando = false, vacio = 'No hay registros.', filtro = '', claseDeFila,
@@ -123,7 +123,7 @@ export function DataTable<T>({
                   return (
                     <TableHead
                       key={h.id}
-                      className={cn(meta?.numerica && 'text-right', h.column.id === 'acciones' && 'sticky right-0 bg-muted', meta?.clase)}
+                      className={cn(meta?.numerica && 'text-right', h.column.id === 'acciones' && 'bg-muted md:sticky md:right-0', meta?.clase)}
                       aria-sort={direccion ? (direccion === 'asc' ? 'ascending' : 'descending') : undefined}
                     >
                       {h.column.getCanSort() ? (
