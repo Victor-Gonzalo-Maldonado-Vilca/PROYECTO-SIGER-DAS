@@ -1,12 +1,8 @@
-/* Orden de capas: lo heredado pierde frente a las utilidades de Tailwind. */
-@layer theme, base, heredado, components, utilities;
-
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
-@import './estilos.css' layer(heredado);
 
 /* El modo oscuro solo se activa con la clase .dark; todavía no existe. */
 @custom-variant dark (&:is(.dark *));

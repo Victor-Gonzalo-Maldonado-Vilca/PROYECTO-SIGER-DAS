@@ -43,8 +43,8 @@ describe('componentes base en React 18', () => {
     expect([boton, entrada, texto, lista].map((r) => r.current?.tagName)).toEqual(['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT']);
   });
 
-  // Sin data-slot, estilos.css heredado pintaría el botón de cerrar como un botón primario.
-  it('el botón de cerrar de Sheet queda fuera de los estilos heredados', () => {
+  // Los estilos y pruebas del panel identifican el botón de cerrar por su data-slot.
+  it('el botón de cerrar de Sheet lleva su data-slot', () => {
     render(<Sheet open><SheetContent><SheetTitle>t</SheetTitle><SheetDescription>d</SheetDescription></SheetContent></Sheet>);
     expect(screen.getByRole('button', { name: 'Cerrar' }).getAttribute('data-slot')).toBe('sheet-close');
   });

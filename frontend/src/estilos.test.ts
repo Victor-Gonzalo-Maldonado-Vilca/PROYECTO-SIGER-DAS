@@ -9,8 +9,7 @@ const archivos = (readdirSync(raiz, { recursive: true }) as string[]).filter(
 );
 const leer = (ruta: string) => readFileSync(join(raiz, ruta), 'utf8');
 
-// estilos.css es heredado y se elimina al terminar la migración (T19).
-const PERMITIDOS = ['index.css', 'estilos.css'];
+const PERMITIDOS = ['index.css'];
 const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/;
 const PALETA_TAILWIND =
   /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/;
@@ -82,7 +81,6 @@ describe('sistema de diseño', () => {
     for (const fondo of ['card', 'background']) {
       expect(contraste('input', fondo), `input sobre ${fondo}`).toBeGreaterThanOrEqual(3);
     }
-    expect(leer('estilos.css')).toMatch(/textarea:where\(:not\(\[data-slot\]\)\) \{\s*font: inherit;[^}]*border: 1px solid var\(--input\)/);
   });
 
   it('no usa colores fuera de index.css', () => {
@@ -96,14 +94,6 @@ describe('sistema de diseño', () => {
           .map(({ donde, linea }) => `${donde} ${linea.trim()}`),
       );
     expect(infractores).toEqual([]);
-  });
-
-  it('el modal heredado queda por encima del encabezado y del menú', () => {
-    const modal = Number(leer('estilos.css').match(/\.fondo-modal \{[^}]*z-index: (\d+)/)?.[1]);
-    const capas = ['componentes/AppShell.tsx', 'componentes/ui/sidebar.tsx'].flatMap((a) =>
-      [...leer(a).matchAll(/\bz-(\d+)\b/g)].map((m) => Number(m[1])),
-    );
-    expect(modal).toBeGreaterThan(Math.max(...capas));
   });
 
   it('el menú y los paneles usan duraciones por token y salida suave', () => {
@@ -120,79 +110,28 @@ describe('sistema de diseño', () => {
     expect(leer('componentes/ui/sidebar.tsx')).toContain('group-data-[collapsible=icon]:[scrollbar-width:none]');
   });
 
-  // S12/S13/S17: lo migrado no usa clases de estilos.css ni controles sin adaptar.
-  it('las pantallas migradas no usan clases heredadas', () => {
-    const migrados = [
-      'paginas/VentasMoto.tsx', 'paginas/Proformas.tsx', 'componentes/ComprobanteVentaMoto.tsx',
-      'componentes/ModalesVentaMoto.tsx', 'componentes/AsociarCliente.tsx', 'componentes/VentaRepuestos.tsx',
-      'paginas/OrdenesServicio.tsx',
-      'paginas/EditarOrden.tsx',
-      'paginas/EliminarOrden.tsx',
-      'paginas/RepuestosOrden.tsx',
-      'paginas/Conformidades.tsx',
-      'paginas/HistorialConformidades.tsx',
-      'paginas/VincularComprobante.tsx',
-      'paginas/Inventario.tsx',
-      'paginas/AlertasStock.tsx',
-      'paginas/Clientes.tsx',
-      'paginas/Proveedores.tsx',
-      'paginas/Comprobantes.tsx',
-      'paginas/DatosFiscales.tsx',
-      'paginas/TiposTransaccion.tsx',
-      'paginas/Gastos.tsx',
-      'paginas/Ingresos.tsx',
-      'paginas/ReportesFinancieros.tsx',
-      'paginas/EstadisticasVentas.tsx',
-      'paginas/Personal.tsx',
-      'paginas/Sueldos.tsx',
-      'paginas/Usuarios.tsx',
-      'paginas/Perfiles.tsx',
-      'componentes/PanelFirma.tsx',
-      'componentes/ClientesComun.tsx',
-      'componentes/ClientesFormulario.tsx',
-      'componentes/ClientesModales.tsx',
-      'componentes/InventarioCategorias.tsx',
-      'componentes/InventarioComun.tsx',
-      'componentes/InventarioKardex.tsx',
-      'componentes/InventarioMovimientos.tsx',
-      'componentes/InventarioProductos.tsx',
-      'componentes/PersonalEdicion.tsx',
-      'componentes/PersonalSutil.tsx',
-      'componentes/SueldosBase.tsx',
-      'componentes/SueldosComun.tsx',
-      'componentes/SueldosPagos.tsx',
-      'componentes/TallerComunes.tsx',
-      'componentes/CamposProveedor.tsx',
-      'componentes/ModalesProveedor.tsx',
-      'componentes/PanelEmision.tsx',
-      'componentes/PanelSinNumerar.tsx',
-      'componentes/TablaMecanicos.tsx',
-      'componentes/DesgloseMecanicos.tsx',
-      'componentes/HistorialReportes.tsx',
-      'componentes/ResumenReporte.tsx',
-      'componentes/UtilidadPeriodo.tsx',
-      'componentes/TotalesIngresos.tsx',
-      'componentes/ProductosMasVendidos.tsx',
-      'componentes/CamposGasto.tsx',
-      'componentes/CamposTipoTransaccion.tsx',
-      'componentes/ModalesTipoTransaccion.tsx',
-    ];
+  // T19: la hoja heredada no existe y nadie depende de sus clases.
+  it('no queda hoja de estilos heredada ni clases suyas', () => {
+    expect(archivos).not.toContain('estilos.css');
+    expect(leer('index.css')).not.toMatch(/estilos\.css|\bheredado\b/);
     const heredadas = new Set(
       ('tarjeta encabezado rejilla invalido casilla sutil subtitulo busqueda resumen ficha mensaje aviso tabla-scroll ' +
         'estado semaforo secundario enlinea acciones fondo-modal modal amplio ancho filtros pestanas-internas banner ' +
         'linea-tiempo vista-previa ajustar seleccionada fila-error fila-retirada cantidad-fila compacta filtros-pagos ' +
         'completo modulos-perfil modulos-detalle nombre-producto separada acciones-fila').split(' '),
     );
-    const infractores = migrados.flatMap((a) =>
-      leer(a)
-        .split('\n')
-        .map((linea, i) => ({ linea, donde: `${a}:${i + 1}` }))
-        .filter(({ linea }) =>
-          /<(?:button|select|table|textarea)\b/.test(linea) ||
-          (linea.includes('className') &&
-            [...linea.matchAll(/["'`]([^"'`]*)["'`]/g)].some((m) => m[1].split(/\s+/).some((c) => heredadas.has(c)))))
-        .map(({ donde, linea }) => `${donde} ${linea.trim()}`),
-    );
+    const infractores = archivos
+      .filter((a) => a.endsWith('.tsx') && !a.startsWith('componentes/ui/'))
+      .flatMap((a) =>
+        leer(a)
+          .split('\n')
+          .map((linea, i) => ({ linea, donde: `${a}:${i + 1}` }))
+          .filter(({ linea }) =>
+            /<(?:button|select|table|textarea)\b(?![^>]*data-slot)[^>]*>/.test(linea) ||
+            (linea.includes('className') &&
+              [...linea.replace(/===\s*'[^']*'/g, '').matchAll(/["'`]([^"'`]*)["'`]/g)].some((m) => m[1].split(/\s+/).some((c) => heredadas.has(c)))))
+          .map(({ donde, linea }) => `${donde} ${linea.trim()}`),
+      );
     expect(infractores).toEqual([]);
   });
 
