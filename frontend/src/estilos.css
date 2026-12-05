@@ -24,28 +24,7 @@ p:where(:not([data-slot])) { margin: 0.75rem 0; }
 ul:where(:not([data-slot])) { list-style: disc; padding-left: 1.25rem; }
 ol:where(:not([data-slot])) { list-style: decimal; padding-left: 1.25rem; }
 
-.centrado { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .sutil { color: var(--sutil); font-weight: normal; font-size: 0.85em; }
-
-.barra {
-  display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
-  padding: 0.75rem 16px; background: var(--primary); color: var(--primary-foreground);
-}
-.barra nav { flex: 1; display: flex; gap: 0.25rem; flex-wrap: wrap; }
-.barra .pestana {
-  background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
-  color: color-mix(in srgb, var(--primary-foreground) 80%, transparent); padding: 0.35rem 0.6rem; font-weight: 500;
-}
-.barra .pestana:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-foreground) 8%, transparent); color: var(--primary-foreground); }
-.barra .pestana.activo { border-bottom-color: var(--accent); color: var(--primary-foreground); }
-.barra .pestana { white-space: nowrap; }
-/* Pantallas angostas (celular/tablet vertical): el menú pasa a una fila desplazable */
-@media (max-width: 700px) {
-  .barra { gap: 0.5rem 1rem; }
-  .barra nav { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; }
-  .barra .usuario { margin-left: auto; font-size: 0.8rem; }
-}
-.barra .usuario { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
 
 main:where(:not([data-slot])) { max-width: 1200px; margin: 0 auto; padding: 1.5rem 16px; }
 
@@ -53,7 +32,6 @@ main:where(:not([data-slot])) { max-width: 1200px; margin: 0 auto; padding: 1.5r
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px;
   padding: 1.25rem; margin-bottom: 1.25rem;
 }
-.login { width: 100%; max-width: 360px; display: grid; gap: 0.9rem; }
 
 .encabezado { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .encabezado input:where(:not([data-slot])) { min-width: min(340px, 100%); }
@@ -136,7 +114,6 @@ button:where(:not([data-slot])) {
 button:where(:not([data-slot])):hover:not(:disabled) { background: var(--primario-oscuro); }
 button:where(:not([data-slot])):disabled { opacity: 0.6; cursor: not-allowed; }
 button:where(:not([data-slot])).secundario { background: transparent; color: inherit; border-color: var(--borde); }
-.barra button:where(:not([data-slot])).secundario { border-color: color-mix(in srgb, var(--primary-foreground) 40%, transparent); }
 
 .acciones { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
 

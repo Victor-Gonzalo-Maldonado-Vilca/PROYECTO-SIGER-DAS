@@ -168,6 +168,13 @@
   }
 }
 
+/* Al imprimir un documento, el menú no ocupa espacio. */
+@media print {
+  [data-slot='sidebar'] {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,6 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowDownToLine,
+  Bike,
+  Building2,
+  ChartColumn,
+  ChartLine,
+  ClipboardCheck,
+  FileText,
+  IdCard,
+  Link2,
+  Package,
+  Receipt,
+  ReceiptText,
+  ShieldCheck,
+  Tags,
+  Truck,
+  UserCog,
+  Users,
+  Wallet,
+  Wrench,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, sesionGuardada } from './api/cliente';
+import { AppShell } from './componentes/AppShell';
+import { EmptyState } from './componentes/EmptyState';
+import type { ItemNavegacion } from './config/navegacion';
 import { useSesion } from './estado/sesion';
 import Clientes from './paginas/Clientes';
 import Comprobantes from './paginas/Comprobantes';
@@ -25,38 +49,38 @@ import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
 
 /** Pantallas implementadas, el módulo que las habilita (RBAC) y, si aplica, el único rol permitido. */
-const PANTALLAS: ReadonlyArray<{
-  clave: string;
-  titulo: string;
-  modulo: string;
-  rol?: string;
-  componente: (props: { usuario: Usuario }) => JSX.Element;
-}> = [
-  { clave: 'ventas-moto', titulo: 'Venta de motos', modulo: 'MOD-04', componente: VentasMoto },
-  { clave: 'proformas', titulo: 'Proformas', modulo: 'MOD-04', componente: Proformas },
-  { clave: 'ordenes', titulo: 'Órdenes de servicio', modulo: 'MOD-02', componente: OrdenesServicio },
-  { clave: 'conformidades', titulo: 'Conformidad de servicio', modulo: 'MOD-02', componente: Conformidades },
+const PANTALLAS: ReadonlyArray<
+  ItemNavegacion & {
+    modulo: string;
+    rol?: string;
+    componente: (props: { usuario: Usuario }) => JSX.Element;
+  }
+> = [
+  { clave: 'ventas-moto', titulo: 'Venta de motos', area: 'Ventas', Icono: Bike, modulo: 'MOD-04', componente: VentasMoto },
+  { clave: 'proformas', titulo: 'Proformas', area: 'Ventas', Icono: FileText, modulo: 'MOD-04', componente: Proformas },
+  { clave: 'ordenes', titulo: 'Órdenes de servicio', area: 'Taller', Icono: Wrench, modulo: 'MOD-02', componente: OrdenesServicio },
+  { clave: 'conformidades', titulo: 'Conformidad de servicio', area: 'Taller', Icono: ClipboardCheck, modulo: 'MOD-02', componente: Conformidades },
   // ILA-0007: solo el Administrador (ACT-0001)
-  { clave: 'vincular', titulo: 'Vincular comprobante', modulo: 'MOD-02', rol: 'GERENTE', componente: VincularComprobante },
-  { clave: 'inventario', titulo: 'Inventario', modulo: 'MOD-03', componente: Inventario },
-  { clave: 'clientes', titulo: 'Clientes', modulo: 'MOD-05', componente: Clientes },
-  { clave: 'proveedores', titulo: 'Proveedores', modulo: 'MOD-06', componente: Proveedores },
-  { clave: 'comprobantes', titulo: 'Comprobantes', modulo: 'MOD-08', componente: Comprobantes },
+  { clave: 'vincular', titulo: 'Vincular comprobante', area: 'Taller', Icono: Link2, modulo: 'MOD-02', rol: 'GERENTE', componente: VincularComprobante },
+  { clave: 'inventario', titulo: 'Inventario', area: 'Inventario', Icono: Package, modulo: 'MOD-03', componente: Inventario },
+  { clave: 'clientes', titulo: 'Clientes', area: 'Clientes y proveedores', Icono: Users, modulo: 'MOD-05', componente: Clientes },
+  { clave: 'proveedores', titulo: 'Proveedores', area: 'Clientes y proveedores', Icono: Truck, modulo: 'MOD-06', componente: Proveedores },
+  { clave: 'comprobantes', titulo: 'Comprobantes', area: 'Facturación', Icono: Receipt, modulo: 'MOD-08', componente: Comprobantes },
   // EDU-0018 (ILA-0071 a ILA-0074): datos fiscales, solo el Gerente
-  { clave: 'datos-fiscales', titulo: 'Datos fiscales', modulo: 'MOD-08', rol: 'GERENTE', componente: DatosFiscales },
+  { clave: 'datos-fiscales', titulo: 'Datos fiscales', area: 'Facturación', Icono: Building2, modulo: 'MOD-08', rol: 'GERENTE', componente: DatosFiscales },
   // ILA-0027: MOD-07 es financiero, solo lo habilita el perfil Gerente
-  { clave: 'personal', titulo: 'Personal', modulo: 'MOD-07', componente: Personal },
+  { clave: 'personal', titulo: 'Personal', area: 'Personal', Icono: IdCard, modulo: 'MOD-07', componente: Personal },
   // EDU-0011: sueldos confidenciales, exclusivos del perfil Gerente
-  { clave: 'sueldos', titulo: 'Sueldos', modulo: 'MOD-07', rol: 'GERENTE', componente: Sueldos },
+  { clave: 'sueldos', titulo: 'Sueldos', area: 'Personal', Icono: Wallet, modulo: 'MOD-07', rol: 'GERENTE', componente: Sueldos },
   // ILA-0067: Gestión de Usuarios (permiso GestionUsuarios = MOD-01)
-  { clave: 'usuarios', titulo: 'Usuarios', modulo: 'MOD-01', componente: Usuarios },
+  { clave: 'usuarios', titulo: 'Usuarios', area: 'Seguridad', Icono: UserCog, modulo: 'MOD-01', componente: Usuarios },
   // ILA-0031: Gestión de Permisos (perfiles, MOD-01)
-  { clave: 'perfiles', titulo: 'Perfiles', modulo: 'MOD-01', componente: Perfiles },
-  { clave: 'tipos-transaccion', titulo: 'Tipos de transacción', modulo: 'MOD-09', componente: TiposTransaccion },
-  { clave: 'gastos', titulo: 'Gastos operativos', modulo: 'MOD-09', componente: Gastos },
-  { clave: 'ingresos', titulo: 'Ingresos', modulo: 'MOD-09', componente: Ingresos },
-  { clave: 'reportes', titulo: 'Reportes financieros', modulo: 'MOD-09', componente: ReportesFinancieros },
-  { clave: 'estadisticas-ventas', titulo: 'Estadísticas de ventas', modulo: 'MOD-09', componente: EstadisticasVentas },
+  { clave: 'perfiles', titulo: 'Perfiles', area: 'Seguridad', Icono: ShieldCheck, modulo: 'MOD-01', componente: Perfiles },
+  { clave: 'tipos-transaccion', titulo: 'Tipos de transacción', area: 'Finanzas', Icono: Tags, modulo: 'MOD-09', componente: TiposTransaccion },
+  { clave: 'gastos', titulo: 'Gastos operativos', area: 'Finanzas', Icono: ReceiptText, modulo: 'MOD-09', componente: Gastos },
+  { clave: 'ingresos', titulo: 'Ingresos', area: 'Finanzas', Icono: ArrowDownToLine, modulo: 'MOD-09', componente: Ingresos },
+  { clave: 'reportes', titulo: 'Reportes financieros', area: 'Finanzas', Icono: ChartLine, modulo: 'MOD-09', componente: ReportesFinancieros },
+  { clave: 'estadisticas-ventas', titulo: 'Estadísticas de ventas', area: 'Finanzas', Icono: ChartColumn, modulo: 'MOD-09', componente: EstadisticasVentas },
 ];
 
 export default function App() {
@@ -100,7 +124,7 @@ export default function App() {
     return () => api.interceptors.response.eject(id);
   }, [cerrar, consultas]);
 
-  if (cargando) return <p className="centrado">Cargando…</p>;
+  if (cargando) return <p className="grid min-h-svh place-items-center text-sm text-muted-foreground">Cargando…</p>;
   if (!usuario) return <Login alIngresar={iniciar} />;
 
   const permitidas = PANTALLAS.filter((p) => usuario.modulos.includes(p.modulo) && (!p.rol || p.rol === usuario.rol));
@@ -108,32 +132,18 @@ export default function App() {
   const Pantalla = actual?.componente;
 
   return (
-    <div className="app">
-      <header className="barra">
-        <strong>SIGER</strong>
-        <nav>
-          {permitidas.map((p) => (
-            <button
-              key={p.clave}
-              className={`pestana ${p.clave === actual?.clave ? 'activo' : ''}`}
-              onClick={() => setPantalla(p.clave)}
-            >
-              {p.titulo}
-            </button>
-          ))}
-        </nav>
-        <div className="usuario">
-          <span>
-            {usuario.nombreCompleto} · {usuario.rol}
-          </span>
-          <button className="secundario" onClick={cerrarSesion}>
-            Salir
-          </button>
-        </div>
-      </header>
-      <main>
-        {Pantalla ? <Pantalla key={actual.clave} usuario={usuario} /> :<p className="aviso">Su perfil no tiene módulos implementados todavía.</p>}
-      </main>
-    </div>
+    <AppShell
+      usuario={usuario}
+      pantallas={permitidas}
+      actual={actual}
+      alNavegar={setPantalla}
+      alSalir={cerrarSesion}
+    >
+      {Pantalla ? (
+        <Pantalla key={actual.clave} usuario={usuario} />
+      ) : (
+        <EmptyState titulo="Su perfil no tiene módulos implementados todavía." />
+      )}
+    </AppShell>
   );
 }
