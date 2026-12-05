@@ -79,6 +79,13 @@ describe('sistema de diseño', () => {
     expect(modal).toBeGreaterThan(Math.max(...capas));
   });
 
+  it('el menú y los paneles usan duraciones por token y salida suave', () => {
+    for (const archivo of ['componentes/ui/sidebar.tsx', 'componentes/ui/sheet.tsx']) {
+      expect(leer(archivo), archivo).not.toMatch(/transition-all|ease-linear|ease-in-out|\bduration-\d/);
+    }
+    expect(leer('componentes/ui/sidebar.tsx')).not.toContain('delayDuration={0}');
+  });
+
   it('cn conserva a la vez los tokens propios de tamaño y el color de texto', () => {
     expect(cn('text-aux', 'text-muted-foreground')).toBe('text-aux text-muted-foreground');
     expect(cn('p-page', 'p-4')).toBe('p-4');

@@ -31,9 +31,10 @@ function DialogClose({
 
 const DialogOverlay = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<typeof DialogPrimitive.Overlay>
+  React.ComponentProps<typeof DialogPrimitive.Overlay> & { animado?: boolean }
 >(function DialogOverlay({
   className,
+  animado = true,
   ...props
 }, ref) {
   return (
@@ -41,7 +42,8 @@ const DialogOverlay = React.forwardRef<
       data-slot="dialog-overlay"
       ref={ref}
       className={cn(
-        "fixed inset-0 z-50 bg-overlay duration-base data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-overlay",
+        animado && "duration-base data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -53,17 +55,20 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  animado = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  animado?: boolean
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay animado={animado} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-base ease-out outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none sm:max-w-lg",
+          animado && "duration-base ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}

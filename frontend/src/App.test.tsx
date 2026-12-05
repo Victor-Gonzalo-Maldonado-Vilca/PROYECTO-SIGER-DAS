@@ -123,6 +123,15 @@ describe('App: contenedor principal', () => {
     expect(salir.closest('[data-slot="dropdown-menu-group"]')).toBeTruthy();
   });
 
+  it('abre la búsqueda sin animación porque se usa con el teclado', async () => {
+    await abrirComo(vendedor);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await screen.findByRole('dialog');
+    for (const parte of ['dialog-content', 'dialog-overlay']) {
+      expect(document.querySelector(`[data-slot="${parte}"]`)?.className, parte).not.toMatch(/animate-|zoom-|fade-/);
+    }
+  });
+
   it('cierra sesión desde el menú de usuario', async () => {
     await abrirComo(vendedor);
     fireEvent.keyDown(screen.getByRole('button', { name: /Ana Torres/ }), { key: 'Enter' });
