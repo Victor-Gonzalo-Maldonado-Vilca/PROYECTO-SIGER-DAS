@@ -44,6 +44,9 @@ interface Props<T> {
   alSeleccionar?: (seleccion: RowSelectionState) => void;
 }
 
+// Las acciones quedan a la vista aunque la tabla se desplace en horizontal.
+const FIJA = 'sticky right-0 border-l bg-card';
+
 export function DataTable<T>({
   columnas, datos, idDeFila, porPagina = 10, cargando = false, vacio = 'No hay registros.', filtro = '', claseDeFila,
   seleccion, alSeleccionar,
@@ -116,7 +119,7 @@ export function DataTable<T>({
                   return (
                     <TableHead
                       key={h.id}
-                      className={cn(meta?.numerica && 'text-right', meta?.clase)}
+                      className={cn(meta?.numerica && 'text-right', h.column.id === 'acciones' && 'sticky right-0 bg-muted', meta?.clase)}
                       aria-sort={direccion ? (direccion === 'asc' ? 'ascending' : 'descending') : undefined}
                     >
                       {h.column.getCanSort() ? (
@@ -161,7 +164,7 @@ export function DataTable<T>({
                   {fila.getVisibleCells().map((celda) => {
                     const meta = celda.column.columnDef.meta;
                     return (
-                      <TableCell key={celda.id} className={cn(meta?.numerica && 'text-right', meta?.clase)}>
+                      <TableCell key={celda.id} className={cn(meta?.numerica && 'text-right', celda.column.id === 'acciones' && FIJA, meta?.clase)}>
                         {flexRender(celda.column.columnDef.cell, celda.getContext())}
                       </TableCell>
                     );
