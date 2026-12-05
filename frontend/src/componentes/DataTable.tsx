@@ -11,11 +11,13 @@ import {
   type RowSelectionState,
   type SortingState,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Search, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmptyState } from '@/componentes/EmptyState';
 import { Button } from '@/componentes/ui/button';
 import { Checkbox } from '@/componentes/ui/checkbox';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/componentes/ui/native-select';
 import { Skeleton } from '@/componentes/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { cn } from '@/lib/utils';
@@ -42,16 +44,30 @@ interface Props<T> {
   claseDeFila?: (fila: T) => string | undefined;
   seleccion?: RowSelectionState;
   alSeleccionar?: (seleccion: RowSelectionState) => void;
+  // D13: búsqueda propia de la tabla; el texto es su etiqueta accesible.
+  buscar?: string;
+  // Filtros de la pantalla, en la misma barra que la búsqueda.
+  herramientas?: ReactNode;
+  // D12: clic en la fila abre el detalle; las acciones siguen en el menú «⋯».
+  alAbrirFila?: (fila: T) => void;
+  IconoVacio?: LucideIcon;
+  accionVacia?: ReactNode;
 }
+
+const TAMANOS = [10, 25, 50];
+// Clics en controles de la fila no abren el detalle.
+const INTERACTIVO = 'button, a, input, select, textarea, label, [role="menuitem"], [role="checkbox"]';
+const plural = (n: number) => `${n} ${n === 1 ? 'resultado' : 'resultados'}`;
 
 // Desde md las acciones quedan a la vista; en móvil taparían los datos.
 const FIJA = 'bg-card md:sticky md:right-0 md:border-l';
 
 export function DataTable<T>({
   columnas, datos, idDeFila, porPagina = 10, cargando = false, vacio = 'No hay registros.', filtro = '', claseDeFila,
-  seleccion, alSeleccionar,
+  seleccion, alSeleccionar, buscar, herramientas, alAbrirFila, IconoVacio, accionVacia,
 }: Props<T>) {
   const [orden, setOrden] = useState<SortingState>([]);
+  const [busqueda, setBusqueda] = useState('');
   const [pagina, setPagina] = useState<PaginationState>({ pageIndex: 0, pageSize: porPagina });
   const seleccionable = alSeleccionar !== undefined;
 
@@ -78,7 +94,7 @@ export function DataTable<T>({
     state: {
       sorting: orden,
       pagination: pagina,
-      globalFilter: filtro,
+      globalFilter: busqueda || filtro,
       rowSelection: seleccion ?? {},
     },
     autoResetPageIndex: false,
@@ -107,12 +123,34 @@ export function DataTable<T>({
   // Si los datos o el filtro dejan la página fuera de rango, se ajusta antes de pintar.
   const ultima = Math.max(0, paginas - 1);
   if (pagina.pageIndex > ultima) setPagina({ ...pagina, pageIndex: ultima });
+  const tamanos = [...new Set([porPagina, ...TAMANOS])].sort((a, b) => a - b);
+  const desde = total === 0 ? 0 : pagina.pageIndex * pagina.pageSize + 1;
+  const hasta = Math.min(total, (pagina.pageIndex + 1) * pagina.pageSize);
 
   return (
-    <div data-slot="data-table" className="flex flex-col gap-2">
+    <div data-slot="data-table" className="flex flex-col gap-3">
+      {(buscar || herramientas) && (
+        <div data-slot="data-table-toolbar" className="flex flex-wrap items-end gap-2">
+          {buscar && (
+            <div className="relative w-full sm:w-72">
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label={buscar}
+                placeholder={`${buscar}…`}
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          )}
+          {herramientas}
+          {!cargando && <span role="status" className="ml-auto text-aux text-muted-foreground tabular-nums">{plural(total)}</span>}
+        </div>
+      )}
       <div className="overflow-hidden rounded-lg border bg-card">
-        <Table>
-          <TableHeader>
+        <Table contenedor="max-h-tabla overflow-auto overscroll-x-contain">
+          <TableHeader className="sticky top-0 z-10">
             {tabla.getHeaderGroups().map((grupo) => (
               <TableRow key={grupo.id}>
                 {grupo.headers.map((h) => {
@@ -159,12 +197,17 @@ export function DataTable<T>({
             ) : filas.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={columnasVisibles} className="whitespace-normal">
-                  <EmptyState titulo={vacio} />
+                  <EmptyState titulo={vacio} Icono={IconoVacio} accion={accionVacia} />
                 </TableCell>
               </TableRow>
             ) : (
               filas.map((fila) => (
-                <TableRow key={fila.id} data-state={fila.getIsSelected() ? 'selected' : undefined} className={claseDeFila?.(fila.original)}>
+                <TableRow
+                  key={fila.id}
+                  data-state={fila.getIsSelected() ? 'selected' : undefined}
+                  className={cn(alAbrirFila && 'cursor-pointer', claseDeFila?.(fila.original))}
+                  onClick={alAbrirFila ? (e) => { if (!(e.target as HTMLElement).closest(INTERACTIVO)) alAbrirFila(fila.original); } : undefined}
+                >
                   {fila.getVisibleCells().map((celda) => {
                     const meta = celda.column.columnDef.meta;
                     return (
@@ -179,19 +222,34 @@ export function DataTable<T>({
           </TableBody>
         </Table>
       </div>
-      {!cargando && paginas > 1 && (
-        <nav aria-label="Paginación de la tabla" className="flex flex-wrap items-center justify-between gap-2 text-aux text-muted-foreground">
-          <span>{total} registros</span>
-          <div className="flex items-center gap-2">
-            <span>
-              Página {tabla.getState().pagination.pageIndex + 1} de {paginas}
-            </span>
-            <Button type="button" variant="outline" size="sm" onClick={() => tabla.previousPage()} disabled={!tabla.getCanPreviousPage()}>
-              Anterior
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => tabla.nextPage()} disabled={!tabla.getCanNextPage()}>
-              Siguiente
-            </Button>
+      {!cargando && total > tamanos[0] && (
+        <nav aria-label="Paginación de la tabla" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-aux text-muted-foreground">
+          <label className="flex items-center gap-2">
+            Filas por página
+            <NativeSelect
+              size="sm"
+              aria-label="Filas por página"
+              value={pagina.pageSize}
+              onChange={(e) => setPagina({ pageIndex: 0, pageSize: Number(e.target.value) })}
+            >
+              {tamanos.map((t) => <NativeSelectOption key={t} value={t}>{t}</NativeSelectOption>)}
+            </NativeSelect>
+          </label>
+          <div className="flex items-center gap-3">
+            <span className="tabular-nums">{desde}–{hasta} de {total}</span>
+            {paginas > 1 && (
+              <>
+                <span className="tabular-nums">Página {pagina.pageIndex + 1} de {paginas}</span>
+                <div className="flex items-center gap-1">
+                  <Button type="button" variant="outline" size="icon-sm" aria-label="Anterior" onClick={() => tabla.previousPage()} disabled={!tabla.getCanPreviousPage()}>
+                    <ChevronLeft aria-hidden="true" />
+                  </Button>
+                  <Button type="button" variant="outline" size="icon-sm" aria-label="Siguiente" onClick={() => tabla.nextPage()} disabled={!tabla.getCanNextPage()}>
+                    <ChevronRight aria-hidden="true" />
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </nav>
       )}

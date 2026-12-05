@@ -20,6 +20,43 @@ const tabla = (extra: Partial<Parameters<typeof DataTable<Fila>>[0]> = {}) => (
   <DataTable columnas={columnas} datos={filas} idDeFila={(f) => String(f.id)} porPagina={2} {...extra} />
 );
 
+describe('DataTable — barra y filas (D13)', () => {
+  it('busca desde su barra y muestra el contador de resultados', () => {
+    render(tabla({ buscar: 'Buscar producto' }));
+    expect(screen.getByText('3 resultados')).toBeDefined();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar producto' }), { target: { value: 'buj' } });
+    expect(nombres()).toEqual(['Bujía']);
+    expect(screen.getByText('1 resultado')).toBeDefined();
+  });
+
+  it('cambia el tamaño de página', () => {
+    render(tabla());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filas por página' }), { target: { value: '25' } });
+    expect(nombres()).toEqual(['Casco', 'Aceite', 'Bujía']);
+  });
+
+  it('abre el detalle al pulsar la fila, salvo en controles internos', () => {
+    const abrir = vi.fn();
+    const conBoton: Columna<Fila>[] = [...columnas, { id: 'acciones', header: '', cell: () => <button type="button">Menú</button> }];
+    render(tabla({ columnas: conBoton, alAbrirFila: abrir }));
+    fireEvent.click(screen.getByRole('cell', { name: 'Casco' }));
+    expect(abrir).toHaveBeenCalledWith(filas[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Menú' })[0]);
+    expect(abrir).toHaveBeenCalledOnce();
+  });
+
+  it('el estado vacío ofrece una acción', () => {
+    render(tabla({ datos: [], vacio: 'Sin ventas.', accionVacia: <button type="button">Registrar venta</button> }));
+    expect(screen.getByText('Sin ventas.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Registrar venta' })).toBeDefined();
+  });
+
+  it('fija el encabezado dentro de un contenedor desplazable', () => {
+    render(tabla());
+    expect(document.querySelector('[data-slot="table-header"]')?.className).toContain('sticky');
+  });
+});
+
 describe('DataTable', () => {
   it('pagina en el cliente', () => {
     render(tabla());

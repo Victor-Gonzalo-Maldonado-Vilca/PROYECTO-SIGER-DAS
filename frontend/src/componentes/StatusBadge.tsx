@@ -15,7 +15,9 @@ const TONOS: Record<string, Tono> = {
 
 export function StatusBadge({ estado, children, className }: { estado: string; children?: ReactNode; className?: string }) {
   return (
-    <Badge variant={TONOS[estado] ?? 'neutral'} className={cn(estado === 'CANCELADO' && 'line-through', className)}>
+    <Badge variant={TONOS[estado] ?? 'neutral'} className={cn('gap-1.5', estado === 'CANCELADO' && 'line-through', className)}>
+      {/* D13: punto de color; el texto sigue diciendo el estado. */}
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current opacity-80" />
       {children ?? estado.replace(/_/g, ' ')}
     </Badge>
   );

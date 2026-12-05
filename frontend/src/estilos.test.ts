@@ -30,6 +30,20 @@ describe('sistema de diseño', () => {
     }
   });
 
+  // D15/D18: superficies del navegador y movimiento con tokens propios.
+  it('tematiza scroll, selección y cursor, y declara las curvas de movimiento', () => {
+    const css = leer('index.css');
+    for (const fragmento of ['--ease-drawer:', '--font-mono:', 'scrollbar-color:', '::selection', 'caret-color:', '::-webkit-scrollbar-thumb']) {
+      expect(css, fragmento).toContain(fragmento);
+    }
+  });
+
+  it('ningún componente usa transition-all y la búsqueda global no se anima', () => {
+    const conTransicionTotal = archivos.filter((a) => /\btransition-all\b/.test(leer(a)));
+    expect(conTransicionTotal).toEqual([]);
+    expect(leer('componentes/BuscadorGlobal.tsx')).not.toMatch(/\banimate-|\bzoom-|\bslide-in|\bfade-in/);
+  });
+
   // S16: texto AA (4.5) sobre todas las superficies donde aparece.
   it('el texto atenuado y el cian cumplen el contraste mínimo', () => {
     const css = leer('index.css');
@@ -51,11 +65,16 @@ describe('sistema de diseño', () => {
     const pares = [
       ...['muted-foreground', 'accent'].flatMap((texto) => superficies.map((fondo) => [texto, fondo])),
       ['accent-foreground', 'accent'],
+      // D15: texto del menú marino, en reposo y sobre el elemento activo.
+      ...['sidebar-foreground', 'sidebar-muted'].flatMap((texto) => ['sidebar', 'sidebar-accent'].map((fondo) => [texto, fondo])),
     ];
     for (const [texto, fondo] of pares) {
       expect(contraste(texto, fondo), `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
     }
-    expect([token('ring'), token('information'), token('sidebar-ring')]).toEqual(Array(3).fill(token('accent')));
+    expect([token('ring'), token('information')]).toEqual(Array(2).fill(token('accent')));
+    // D15: el cian oscuro no se distingue sobre el marino; el menú usa su propio indicador.
+    expect(token('sidebar-ring')).toBe(token('sidebar-indicator'));
+    expect(contraste('sidebar-indicator', 'sidebar')).toBeGreaterThanOrEqual(3);
     // S6/S16: el borde de un campo es contraste no textual (3:1).
     for (const fondo of ['card', 'background']) {
       expect(contraste('input', fondo), `input sobre ${fondo}`).toBeGreaterThanOrEqual(3);
