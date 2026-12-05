@@ -35,6 +35,23 @@ describe('ILA-0061 PDF del reporte', () => {
     }
   });
 
+  // D23: el PDF sigue la vista del reporte (marca, cifras resumen, colores de la paleta y pie).
+  it('dibuja la marca, las cifras resumen y el pie con el número de página', () => {
+    const pdf = texto(reporte);
+    for (const t of ['(SIGER)', '(Sistema Integral de Gesti\xf3n Rider)', '(Ingresos)', '(Egresos)', '(Utilidad)', '(P\xe1gina 1 de 1)']) {
+      expect(pdf).toContain(t);
+    }
+    // Azul marino de la marca y fondo del encabezado de tabla.
+    expect(pdf).toContain('0.090 0.231 0.369 rg');
+    expect(pdf).toMatch(/0\.929 0\.949 0\.965 rg [\d.]+ [\d.]+ [\d.]+ [\d.]+ re f/);
+  });
+
+  it('pinta la utilidad negativa en rojo y la positiva en verde', () => {
+    const pdf = texto(reporte);
+    expect(pdf).toMatch(/0\.780 0\.275 0\.275 rg BT [^\n]*\(S\/ -2440\.00\) Tj/);
+    expect(pdf).toMatch(/0\.129 0\.525 0\.420 rg BT [^\n]*\(S\/ 360\.00\) Tj/);
+  });
+
   it('no recorta los avisos de una sola columna', () => {
     const sinIngresos = reporte.detalle.map((f) => ({ ...f, ingresos: 0 }));
     expect(texto({ ...reporte, detalle: sinIngresos })).toContain('No hay ingresos en el período del reporte.');
