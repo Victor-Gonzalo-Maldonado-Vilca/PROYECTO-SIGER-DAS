@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Campo } from '@/componentes/Campo';
+import { Eye, Pencil, Trash2, Truck } from 'lucide-react';
+import { Codigo, DosLineas } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Modal } from '@/componentes/Modal';
 import { PageHeader } from '@/componentes/PageHeader';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { RowActions } from '@/componentes/RowActions';
+import { FormSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { api, leerErrorApi } from '../api/cliente';
@@ -13,10 +14,7 @@ import { CamposProveedor, type FormularioProveedor } from '../componentes/Campos
 import { ConfirmarEliminacion, DetalleProveedor } from '../componentes/ModalesProveedor';
 import type { Proveedor, Rubro } from '../tipos';
 
-/**
- * MOD-06 Proveedores (ILA-0023 a ILA-0026): INT-023 a INT-026 en una pantalla.
- * TBL-24, búsqueda, registro, MOD-05 (detalle), MOD-06 (edición) y MOD-07 (confirmación).
- */
+// MOD-06 Proveedores (ILA-0023 a ILA-0026): listado, búsqueda, registro, detalle, edición y eliminación.
 
 const VACIO: FormularioProveedor = {
   nombre: '',
@@ -140,52 +138,60 @@ export default function Proveedores() {
   };
 
   const columnas: Columna<Proveedor>[] = [
-    { id: 'codigo', header: 'Código', accessorFn: (p) => p.codigo },
-    { id: 'nombre', header: 'Nombre', accessorFn: (p) => p.nombre, meta: { clase: 'min-w-48 whitespace-normal' } },
-    { id: 'ruc', header: 'RUC', accessorFn: (p) => p.ruc },
+    { id: 'codigo', header: 'Código', accessorFn: (p) => p.codigo, cell: ({ row }) => <Codigo>{row.original.codigo}</Codigo> },
+    {
+      id: 'nombre',
+      header: 'Proveedor',
+      accessorFn: (p) => p.nombre,
+      meta: { clase: 'min-w-56' },
+      cell: ({ row: { original: p } }) => (
+        <DosLineas
+          principal={p.nombre}
+          secundario={
+            <>
+              RUC <Codigo>{p.ruc}</Codigo>
+            </>
+          }
+        />
+      ),
+    },
     { id: 'rubro', header: 'Rubro', accessorFn: (p) => p.rubro },
     { id: 'contacto', header: 'Contacto', accessorFn: (p) => p.contacto },
     {
       id: 'acciones',
-      header: 'Acciones',
+      header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: p } }) => (
-        <div className="flex gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              limpiarAvisos();
-              verDetalle.mutate(p.id);
-            }}
-          >
-            Ver Detalle
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              limpiarAvisos();
-              abrirEdicion.mutate(p.id);
-            }}
-          >
-            Editar
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-destructive-strong"
-            onClick={() => {
-              limpiarAvisos();
-              verificar.mutate(p.id);
-            }}
-          >
-            Eliminar
-          </Button>
-        </div>
+        <RowActions
+          etiqueta={p.nombre}
+          acciones={[
+            {
+              etiqueta: 'Ver detalle',
+              Icono: Eye,
+              alSeleccionar: () => {
+                limpiarAvisos();
+                verDetalle.mutate(p.id);
+              },
+            },
+            {
+              etiqueta: 'Editar',
+              Icono: Pencil,
+              alSeleccionar: () => {
+                limpiarAvisos();
+                abrirEdicion.mutate(p.id);
+              },
+            },
+            {
+              etiqueta: 'Eliminar',
+              Icono: Trash2,
+              destructiva: true,
+              alSeleccionar: () => {
+                limpiarAvisos();
+                verificar.mutate(p.id);
+              },
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -195,101 +201,104 @@ export default function Proveedores() {
       <PageHeader
         titulo="Proveedores"
         acciones={
-          !registro && (
-            <Button
-              type="button"
-              onClick={() => {
-                limpiarAvisos();
-                setRegistro(VACIO);
-              }}
-            >
-              Nuevo Proveedor
-            </Button>
-          )
+          <Button
+            type="button"
+            onClick={() => {
+              limpiarAvisos();
+              setRegistro(VACIO);
+            }}
+          >
+            Nuevo Proveedor
+          </Button>
         }
       />
 
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {errorLectura && <Mensaje tono="error">{leerErrorApi(errorLectura).mensaje}</Mensaje>}
 
-      {registro && (
-        <form className={SUPERFICIE} onSubmit={guardarRegistro} noValidate>
-          <TituloSeccion>Registrar proveedor</TituloSeccion>
-          <CamposProveedor
-            form={registro}
-            rubros={rubros.data ?? []}
-            error={errorRegistro}
-            cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
-          />
-          {errorRegistro && <Mensaje tono="error">{errorRegistro.mensaje}</Mensaje>}
-          <Acciones>
+      <FormSheet
+        abierto={registro !== null}
+        titulo="Registrar proveedor"
+        alCerrar={() => {
+          limpiarAvisos();
+          setRegistro(null);
+        }}
+        alEnviar={guardarRegistro}
+        etiquetaEnviar="Guardar"
+        ocupado={registrar.isPending}
+      >
+        {registro && (
+          <>
+            <CamposProveedor
+              form={registro}
+              rubros={rubros.data ?? []}
+              error={errorRegistro}
+              cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
+            />
+            {errorRegistro && <Mensaje tono="error">{errorRegistro.mensaje}</Mensaje>}
+          </>
+        )}
+      </FormSheet>
+
+      <DataTable
+        columnas={columnas}
+        datos={proveedores}
+        idDeFila={(p) => String(p.id)}
+        cargando={lista.isPending}
+        IconoVacio={Truck}
+        alAbrirFila={(p) => {
+          limpiarAvisos();
+          verDetalle.mutate(p.id);
+        }}
+        herramientas={
+          <form className="flex flex-wrap items-center gap-2" onSubmit={buscar}>
+            <Input
+              aria-label="Búsqueda por nombre o RUC"
+              placeholder="Nombre o RUC"
+              className="w-full sm:w-72"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
             <Button
               type="button"
-              variant="outline"
-              disabled={registrar.isPending}
+              variant="ghost"
               onClick={() => {
                 limpiarAvisos();
-                setRegistro(null);
+                setBusqueda('');
+                setFiltro('');
               }}
             >
-              Cancelar
+              Limpiar Filtro
             </Button>
-            <Button type="submit" disabled={registrar.isPending}>
-              {registrar.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </Acciones>
-        </form>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <TituloSeccion>Listado de proveedores</TituloSeccion>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar}>
-          <Campo etiqueta="Búsqueda por nombre o RUC" className="w-full sm:w-72">
-            <Input placeholder="Nombre o RUC" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-          </Campo>
-          <Button type="submit" variant="outline">
-            Buscar
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              limpiarAvisos();
-              setBusqueda('');
-              setFiltro('');
-            }}
-          >
-            Limpiar Filtro
-          </Button>
-        </form>
-        <DataTable
-          columnas={columnas}
-          datos={proveedores}
-          idDeFila={(p) => String(p.id)}
-          cargando={lista.isPending}
-          vacio={
-            lista.isError
-              ? 'No se pudo cargar el listado.'
-              : filtro
-                ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
-                : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'
-          }
-        />
-      </section>
+          </form>
+        }
+        vacio={
+          lista.isError
+            ? 'No se pudo cargar el listado.'
+            : filtro
+              ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
+              : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'
+        }
+      />
 
       {detalle && <DetalleProveedor proveedor={detalle} cerrar={() => setDetalle(null)} />}
 
-      {edicion && (
-        <Modal
-          amplio
-          titulo="Editar proveedor"
-          ocupado={actualizar.isPending}
-          alCerrar={() => {
-            limpiarAvisos();
-            setEdicion(null);
-          }}
-        >
-          <form className="flex flex-col gap-4" onSubmit={guardarEdicion} noValidate>
+      <FormSheet
+        abierto={edicion !== null}
+        titulo="Editar proveedor"
+        alCerrar={() => {
+          limpiarAvisos();
+          setEdicion(null);
+        }}
+        alEnviar={guardarEdicion}
+        etiquetaEnviar="Guardar"
+        ocupado={actualizar.isPending}
+      >
+        {edicion && (
+          <>
             <CamposProveedor
               edicion
               form={edicion.form}
@@ -298,25 +307,9 @@ export default function Proveedores() {
               cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
             />
             {errorEdicion && <Mensaje tono="error">{errorEdicion.mensaje}</Mensaje>}
-            <Acciones>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={actualizar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setEdicion(null);
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={actualizar.isPending}>
-                {actualizar.isPending ? 'Guardando…' : 'Guardar'}
-              </Button>
-            </Acciones>
-          </form>
-        </Modal>
-      )}
+          </>
+        )}
+      </FormSheet>
 
       {aEliminar && (
         <ConfirmarEliminacion

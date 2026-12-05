@@ -1,9 +1,10 @@
+import { ArrowDownToLine, ArrowUpFromLine, History, PackageSearch } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { Campo } from '@/componentes/Campo';
+import { Codigo, DosLineas } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { SEMAFORO } from '@/componentes/InventarioComun';
 import { Mensaje } from '@/componentes/Mensaje';
-import { TituloSeccion } from '@/componentes/Panel';
+import { RowActions } from '@/componentes/RowActions';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -35,17 +36,14 @@ export function ListadoProductos({
   errorListado, esAdmin, puedeSacar, panelAbierto, verKardex, abrirEntrada, abrirSalida,
 }: Props) {
   const columnas: Columna<Producto>[] = [
-    { id: 'codigo', header: 'Código', accessorFn: (p) => p.codigo },
+    { id: 'codigo', header: 'Código', accessorFn: (p) => p.codigo, cell: ({ row }) => <Codigo>{row.original.codigo}</Codigo> },
     {
       id: 'producto',
       header: 'Producto',
       accessorFn: (p) => p.nombre,
-      meta: { clase: 'min-w-60 whitespace-normal' },
+      meta: { clase: 'min-w-60' },
       cell: ({ row: { original: p } }) => (
-        <>
-          {p.nombre}
-          <span className="block text-xs text-muted-foreground">{p.tipoProducto === 'ACCESORIO' ? 'Accesorio' : 'Repuesto'}</span>
-        </>
+        <DosLineas principal={p.nombre} secundario={p.tipoProducto === 'ACCESORIO' ? 'Accesorio' : 'Repuesto'} />
       ),
     },
     { id: 'categoria', header: 'Categoría', accessorFn: (p) => p.categoria },
@@ -55,7 +53,7 @@ export function ListadoProductos({
       accessorFn: (p) => p.stockActual,
       sortingFn: 'basic',
       meta: { numerica: true },
-      cell: ({ row: { original: p } }) => <strong>{p.stockActual}</strong>,
+      cell: ({ row: { original: p } }) => <span className="font-medium">{p.stockActual}</span>,
     },
     {
       id: 'minimo',
@@ -79,67 +77,70 @@ export function ListadoProductos({
       accessorFn: (p) => SEMAFORO[p.semaforo],
       cell: ({ row: { original: p } }) => <StatusBadge estado={p.semaforo}>{SEMAFORO[p.semaforo]}</StatusBadge>,
     },
-    { id: 'codigoBarras', header: 'Cód. barras', accessorFn: (p) => p.codigoBarras ?? '—' },
+    { id: 'codigoBarras', header: 'Cód. barras', accessorFn: (p) => p.codigoBarras ?? '—',
+      cell: ({ row: { original: p } }) => (p.codigoBarras ? <Codigo>{p.codigoBarras}</Codigo> : '—') },
     {
       id: 'acciones',
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: p } }) => (
-        <div className="flex justify-end gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={() => verKardex(p)}>
-            Kardex
-          </Button>
-          {esAdmin && (
-            <Button type="button" variant="ghost" size="sm" disabled={panelAbierto} onClick={() => abrirEntrada(p.id)}>
-              Entrada
-            </Button>
-          )}
-          {puedeSacar && (
-            <Button type="button" variant="ghost" size="sm" disabled={panelAbierto || p.stockActual === 0} onClick={() => abrirSalida(p.id)}>
-              Salida
-            </Button>
-          )}
-        </div>
+        <RowActions
+          etiqueta={p.nombre}
+          acciones={[
+            { etiqueta: 'Ver kardex', Icono: History, alSeleccionar: () => verKardex(p) },
+            ...(esAdmin
+              ? [{ etiqueta: 'Registrar entrada', Icono: ArrowDownToLine, deshabilitada: panelAbierto, alSeleccionar: () => abrirEntrada(p.id) }]
+              : []),
+            ...(puedeSacar
+              ? [{ etiqueta: 'Registrar salida', Icono: ArrowUpFromLine, deshabilitada: panelAbierto || p.stockActual === 0, alSeleccionar: () => abrirSalida(p.id) }]
+              : []),
+          ]}
+        />
       ),
     },
   ];
 
   return (
-    <section className="flex flex-col gap-3">
-      <TituloSeccion>Existencias</TituloSeccion>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={buscar}>
-        <Campo etiqueta="Nombre, código o código de barras" className="w-full sm:w-72">
-          <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-        </Campo>
-        <Campo etiqueta="Categoría" className="w-full sm:w-56">
-          <NativeSelect value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}>
-            <option value="">Todas las categorías</option>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </NativeSelect>
-        </Campo>
-        <Button type="submit" variant="outline">
-          Buscar
-        </Button>
-        <Button type="button" variant="ghost" onClick={limpiar}>
-          Limpiar
-        </Button>
-      </form>
+    <div className="flex flex-col gap-3">
       {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
       <DataTable
         columnas={columnas}
         datos={productos}
         idDeFila={(p) => String(p.id)}
         cargando={!cargado && productos.length === 0}
+        IconoVacio={PackageSearch}
+        alAbrirFila={verKardex}
+        herramientas={
+          <form className="flex flex-wrap items-center gap-2" onSubmit={buscar}>
+            <Input
+              aria-label="Nombre, código o código de barras"
+              placeholder="Nombre, código o código de barras"
+              className="w-full sm:w-72"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <NativeSelect aria-label="Categoría" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}>
+              <option value="">Todas las categorías</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </NativeSelect>
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+            <Button type="button" variant="ghost" onClick={limpiar}>
+              Limpiar
+            </Button>
+          </form>
+        }
         vacio={
           busqueda || filtroCategoria
             ? 'MSG-171: No se encontraron productos que coincidan con la búsqueda.'
             : 'MSG-172: No hay productos registrados en el inventario.'
         }
       />
-    </section>
+    </div>
   );
 }

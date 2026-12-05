@@ -1,36 +1,30 @@
 import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Modal } from '@/componentes/Modal';
-import { Acciones, Ficha } from '@/componentes/Panel';
-import { Button } from '@/componentes/ui/button';
+import { Codigo } from '@/componentes/celdas';
+import { DetailList, DetailSheet } from '@/componentes/SidePanel';
 import type { Proveedor } from '../tipos';
 
 const soles = (n: number | null) => (n === null ? '—' : `S/ ${n.toFixed(2)}`);
 
-// ILA-0024: MOD-05 (modal) de solo lectura.
+// ILA-0024: MOD-05 de solo lectura.
 export function DetalleProveedor({ proveedor, cerrar }: { proveedor: Proveedor; cerrar: () => void }) {
   return (
-    <Modal soloLectura titulo="Detalle del proveedor" alCerrar={cerrar}>
-      <Ficha
-        filas={[
-          ['Código', proveedor.codigo],
-          ['Nombre', proveedor.nombre],
-          ['RUC', proveedor.ruc],
-          ['Dirección', proveedor.direccion],
-          ['Rubro', proveedor.rubro],
-          ['Nombre de Contacto', proveedor.contacto],
-          ['Teléfono', proveedor.telefono ?? '—'],
-          ['Correo Electrónico', proveedor.correo ?? '—'],
-          ['Precio de Costo', soles(proveedor.precioCosto)],
-          ['Precio de Venta', soles(proveedor.precioVenta)],
+    <DetailSheet abierto titulo="Detalle del proveedor" alCerrar={cerrar}>
+      <DetailList
+        datos={[
+          { etiqueta: 'Código', valor: <Codigo>{proveedor.codigo}</Codigo> },
+          { etiqueta: 'Nombre', valor: proveedor.nombre },
+          { etiqueta: 'RUC', valor: <Codigo>{proveedor.ruc}</Codigo> },
+          { etiqueta: 'Dirección', valor: proveedor.direccion },
+          { etiqueta: 'Rubro', valor: proveedor.rubro },
+          { etiqueta: 'Nombre de Contacto', valor: proveedor.contacto },
+          { etiqueta: 'Teléfono', valor: proveedor.telefono ?? '—' },
+          { etiqueta: 'Correo Electrónico', valor: proveedor.correo ?? '—' },
+          { etiqueta: 'Precio de Costo', valor: soles(proveedor.precioCosto) },
+          { etiqueta: 'Precio de Venta', valor: soles(proveedor.precioVenta) },
         ]}
       />
-      <Acciones>
-        <Button type="button" onClick={cerrar}>
-          Cerrar
-        </Button>
-      </Acciones>
-    </Modal>
+    </DetailSheet>
   );
 }
 

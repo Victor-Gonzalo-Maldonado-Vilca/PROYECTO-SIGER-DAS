@@ -1,7 +1,6 @@
-import { Campo as Etiquetado, REJILLA } from '@/componentes/Campo';
+import { Campo as Etiquetado } from '@/componentes/Campo';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { cn } from '@/lib/utils';
 import type { ErrorApi } from '../api/cliente';
 import type { Rubro } from '../tipos';
 
@@ -30,7 +29,7 @@ interface Props {
 
 const SOLO_LECTURA = 'read-only:bg-muted read-only:text-muted-foreground';
 
-// INP-40 a INP-48 y SEL-15, compartidos por el registro y MOD-06 (modal).
+// INP-40 a INP-48 y SEL-15, compartidos por el registro y MOD-06 (panel lateral).
 export function CamposProveedor({ form, rubros, error, edicion = false, cambiar }: Props) {
   const control = (campo: Campo) => ({
     value: form[campo],
@@ -40,8 +39,8 @@ export function CamposProveedor({ form, rubros, error, edicion = false, cambiar 
   const opcional = <span className="font-normal text-muted-foreground">(opcional)</span>;
 
   return (
-    // En el modal de edición caben como máximo tres columnas.
-    <div className={cn(REJILLA, edicion && 'xl:grid-cols-3')}>
+    // En el panel lateral caben dos columnas.
+    <div className="grid items-start gap-field sm:grid-cols-2">
       <Etiquetado etiqueta="Nombre del Proveedor">
         <Input maxLength={150} readOnly={edicion} className={SOLO_LECTURA} {...control('nombre')} />
       </Etiquetado>

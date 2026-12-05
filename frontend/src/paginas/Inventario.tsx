@@ -16,8 +16,9 @@ import {
 import { ListadoProductos } from "@/componentes/InventarioProductos";
 import { Mensaje } from "@/componentes/Mensaje";
 import { PageHeader } from "@/componentes/PageHeader";
+import { PageTabs } from "@/componentes/PageTabs";
+import { FormSheet } from "@/componentes/SidePanel";
 import { Button } from "@/componentes/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/componentes/ui/tabs";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
 import AlertasStockPanel from "./AlertasStock";
 import VentaRepuestos from "../componentes/VentaRepuestos";
@@ -28,14 +29,7 @@ import type {
   Usuario,
 } from "../tipos";
 
-/**
- * MOD-03 Inventario y Repuestos.
- *  - INT-055 / TBL-47: inventario con INP-96, SEL-42, BTN-13 Buscar, BTN-16 Limpiar y semáforo LBL-33 (CU-INV-06).
- *  - MOD-23 / TBL-48: kardex del producto (BTN-96 Ver historial).
- *  - INT-053: entrada de producto existente o nuevo con CHK-02 (CU-INV-04, solo administrador).
- *  - INT-054: salida hacia mecánico o cliente (CU-INV-05, administrador o vendedor).
- *  - INT-035 / TBL-27: categorías (CU-INV-01 a CU-INV-03, solo administrador).
- */
+// MOD-03 Inventario y repuestos: existencias, kardex, entradas y salidas, categorías, alertas y venta de repuestos.
 
 type Vista = "productos" | "categorias" | "alertas" | "ventas";
 type Panel = null | "entrada" | "salida";
@@ -135,7 +129,6 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
     });
     setDestinatarios([]);
     setPanel(p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const cerrarPanel = () => {
@@ -299,121 +292,128 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
       </Button>
     ) : null;
 
-  const pestanas: Array<[Vista, string]> = [
-    ["productos", "Productos"],
-    ["categorias", "Categorías"],
-    ["alertas", "Alertas de stock"],
+  const pestanas: Array<{ valor: Vista; etiqueta: string }> = [
+    { valor: "productos", etiqueta: "Productos" },
+    { valor: "categorias", etiqueta: "Categorías" },
+    { valor: "alertas", etiqueta: "Alertas de stock" },
   ];
-  if (puedeSacar) pestanas.push(["ventas", "Venta de repuestos"]);
+  if (puedeSacar) pestanas.push({ valor: "ventas", etiqueta: "Venta de repuestos" });
 
   return (
     <section className="flex flex-col gap-section">
       <PageHeader titulo="Inventario y repuestos" acciones={acciones} />
 
-      <Tabs value={vista} onValueChange={cambiarVista}>
-        <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
-          {pestanas.map(([valor, titulo]) => (
-            // Pulsar la pestaña activa también descarta los mensajes.
-            <TabsTrigger key={valor} value={valor} onClick={limpiarMensajes}>
-              {titulo}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {/* Pulsar la pestaña activa también descarta los mensajes. */}
+      <div
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('[role="tab"]')) limpiarMensajes();
+        }}
+      >
+        <PageTabs etiqueta="Secciones de inventario" pestanas={pestanas} valor={vista} alCambiar={cambiarVista}>
+          <div className="flex flex-col gap-section">
+            {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+            {aviso && <Mensaje tono="alerta">{aviso}</Mensaje>}
 
-      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
-      {aviso && <Mensaje tono="alerta">{aviso}</Mensaje>}
+            {vista === "productos" && (
+              <ListadoProductos
+                productos={productos}
+                categorias={categoriasProducto}
+                busqueda={busqueda}
+                setBusqueda={setBusqueda}
+                filtroCategoria={filtroCategoria}
+                setFiltroCategoria={setFiltroCategoria}
+                buscar={(e) => {
+                  e.preventDefault();
+                  void cargarProductos(busqueda.trim(), filtroCategoria);
+                }}
+                limpiar={() => {
+                  setBusqueda("");
+                  setFiltroCategoria("");
+                  void cargarProductos("", "");
+                }}
+                cargado={cargado}
+                errorListado={errorListado}
+                esAdmin={esAdmin}
+                puedeSacar={puedeSacar}
+                panelAbierto={panel !== null}
+                verKardex={(p) => void verKardex(p)}
+                abrirEntrada={(id) => abrirPanel("entrada", id)}
+                abrirSalida={(id) => abrirPanel("salida", id)}
+              />
+            )}
 
-      {vista === "productos" && (
-        <>
-          {panel === "entrada" && (
-            <FormularioEntrada
-              entrada={entrada}
-              setEntrada={setEntrada}
-              categorias={categoriasProducto}
-              productos={productos}
-              error={error}
-              guardando={guardando}
-              registrar={registrar}
-              cancelar={cerrarPanel}
-            />
-          )}
+            {vista === "alertas" && <AlertasStockPanel esAdmin={esAdmin} />}
 
-          {panel === "salida" && (
-            <FormularioSalida
-              salida={salida}
-              setSalida={setSalida}
-              destinatarios={destinatarios}
-              elegirDestino={elegirDestino}
-              productos={productos}
-              error={error}
-              guardando={guardando}
-              registrar={registrar}
-              cancelar={cerrarPanel}
-            />
-          )}
+            {vista === "ventas" && <VentaRepuestos alVender={recargar} />}
 
-          <ListadoProductos
-            productos={productos}
-            categorias={categoriasProducto}
-            busqueda={busqueda}
-            setBusqueda={setBusqueda}
-            filtroCategoria={filtroCategoria}
-            setFiltroCategoria={setFiltroCategoria}
-            buscar={(e) => {
-              e.preventDefault();
-              void cargarProductos(busqueda.trim(), filtroCategoria);
-            }}
-            limpiar={() => {
-              setBusqueda("");
-              setFiltroCategoria("");
-              void cargarProductos("", "");
-            }}
-            cargado={cargado}
-            errorListado={errorListado}
-            esAdmin={esAdmin}
-            puedeSacar={puedeSacar}
-            panelAbierto={panel !== null}
-            verKardex={(p) => void verKardex(p)}
-            abrirEntrada={(id) => abrirPanel("entrada", id)}
-            abrirSalida={(id) => abrirPanel("salida", id)}
-          />
-        </>
-      )}
+            {vista === "categorias" && (
+              <ListadoCategorias
+                categorias={categorias}
+                esAdmin={esAdmin}
+                formularioAbierto={mostrarCategoria}
+                editar={abrirCategoria}
+                crear={() => abrirCategoria(null)}
+                eliminar={(c) => {
+                  setError(null);
+                  setEliminando(c);
+                }}
+              />
+            )}
+          </div>
+        </PageTabs>
+      </div>
 
-      {vista === "alertas" && <AlertasStockPanel esAdmin={esAdmin} />}
+      <FormSheet
+        abierto={panel === "entrada"}
+        titulo="Entrada de producto al almacén"
+        alCerrar={cerrarPanel}
+        alEnviar={(e) => void registrar(e)}
+        etiquetaEnviar="Registrar entrada"
+        etiquetaOcupado="Registrando…"
+        ocupado={guardando}
+      >
+        <FormularioEntrada
+          entrada={entrada}
+          setEntrada={setEntrada}
+          categorias={categoriasProducto}
+          productos={productos}
+          error={error}
+        />
+      </FormSheet>
 
-      {vista === "ventas" && <VentaRepuestos alVender={recargar} />}
+      <FormSheet
+        abierto={panel === "salida"}
+        titulo="Salida de producto del almacén"
+        alCerrar={cerrarPanel}
+        alEnviar={(e) => void registrar(e)}
+        etiquetaEnviar="Registrar salida"
+        etiquetaOcupado="Registrando…"
+        ocupado={guardando}
+      >
+        <FormularioSalida
+          salida={salida}
+          setSalida={setSalida}
+          destinatarios={destinatarios}
+          elegirDestino={elegirDestino}
+          productos={productos}
+          error={error}
+        />
+      </FormSheet>
 
-      {vista === "categorias" && (
-        <>
-          {mostrarCategoria && (
-            <FormularioCategoria
-              editando={editandoCategoria}
-              form={formCategoria}
-              setForm={setFormCategoria}
-              error={error}
-              guardando={guardando}
-              guardar={guardarCategoria}
-              cancelar={() => {
-                setMostrarCategoria(false);
-                setError(null);
-              }}
-            />
-          )}
-
-          <ListadoCategorias
-            categorias={categorias}
-            esAdmin={esAdmin}
-            formularioAbierto={mostrarCategoria}
-            editar={abrirCategoria}
-            eliminar={(c) => {
-              setError(null);
-              setEliminando(c);
-            }}
-          />
-        </>
-      )}
+      <FormSheet
+        abierto={mostrarCategoria}
+        titulo={editandoCategoria ? `Editar categoría ${editandoCategoria.nombre}` : "Nueva categoría"}
+        ancho="md"
+        alCerrar={() => {
+          setMostrarCategoria(false);
+          setError(null);
+        }}
+        alEnviar={(e) => void guardarCategoria(e)}
+        etiquetaEnviar="Guardar"
+        ocupado={guardando}
+      >
+        <FormularioCategoria form={formCategoria} setForm={setFormCategoria} error={error} />
+      </FormSheet>
 
       {kardex && (
         <ModalKardex

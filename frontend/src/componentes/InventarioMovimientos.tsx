@@ -1,8 +1,6 @@
-import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import { Campo, REJILLA } from '@/componentes/Campo';
+import type { Dispatch, SetStateAction } from 'react';
+import { Campo } from '@/componentes/Campo';
 import { MensajeError, Opcional } from '@/componentes/InventarioComun';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
-import { Button } from '@/componentes/ui/button';
 import { Checkbox } from '@/componentes/ui/checkbox';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -32,27 +30,11 @@ export const SALIDA_VACIA = {
 interface Comun {
   productos: Producto[];
   error: ErrorApi | null;
-  guardando: boolean;
-  registrar: (e: FormEvent) => void;
-  cancelar: () => void;
 }
 
-function Botones({ guardando, cancelar, texto }: { guardando: boolean; cancelar: () => void; texto: string }) {
-  return (
-    <Acciones>
-      <Button type="button" variant="outline" onClick={cancelar} disabled={guardando}>
-        Cancelar
-      </Button>
-      <Button type="submit" disabled={guardando}>
-        {guardando ? 'Registrando…' : texto}
-      </Button>
-    </Acciones>
-  );
-}
-
-// INT-053: entrada de producto existente o nuevo (CHK-02).
+// INT-053: campos de entrada de producto existente o nuevo (CHK-02).
 export function FormularioEntrada({
-  entrada, setEntrada, categorias, productos, error, guardando, registrar, cancelar,
+  entrada, setEntrada, categorias, productos, error,
 }: Comun & {
   entrada: typeof ENTRADA_VACIA;
   setEntrada: Dispatch<SetStateAction<typeof ENTRADA_VACIA>>;
@@ -61,13 +43,12 @@ export function FormularioEntrada({
   const invalido = (campo: string) => error?.campo === campo;
 
   return (
-    <form className={SUPERFICIE} onSubmit={registrar} noValidate>
-      <TituloSeccion>Entrada de producto al almacén</TituloSeccion>
+    <>
       <label data-slot="campo-casilla" className="flex items-center gap-2 text-sm font-medium">
         <Checkbox checked={entrada.esNuevo} onCheckedChange={(v) => setEntrada({ ...entrada, esNuevo: v === true })} />
         Es producto nuevo (CHK-02)
       </label>
-      <div className={REJILLA}>
+      <div className="flex flex-col gap-field">
         {!entrada.esNuevo ? (
           <Campo etiqueta="Producto">
             <NativeSelect
@@ -78,7 +59,7 @@ export function FormularioEntrada({
               <option value="">Seleccione…</option>
               {productos.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.codigo} · {p.nombre} (stock {p.stockActual})
+                  {p.codigo} - {p.nombre} (stock {p.stockActual})
                 </option>
               ))}
             </NativeSelect>
@@ -160,14 +141,13 @@ export function FormularioEntrada({
         </Campo>
       </div>
       <MensajeError error={error} />
-      <Botones guardando={guardando} cancelar={cancelar} texto="Registrar entrada" />
-    </form>
+    </>
   );
 }
 
-// INT-054: salida hacia mecánico o cliente.
+// INT-054: campos de salida hacia mecánico o cliente.
 export function FormularioSalida({
-  salida, setSalida, destinatarios, elegirDestino, productos, error, guardando, registrar, cancelar,
+  salida, setSalida, destinatarios, elegirDestino, productos, error,
 }: Comun & {
   salida: typeof SALIDA_VACIA;
   setSalida: Dispatch<SetStateAction<typeof SALIDA_VACIA>>;
@@ -178,9 +158,8 @@ export function FormularioSalida({
   const productoSalida = productos.find((p) => String(p.id) === salida.productoId);
 
   return (
-    <form className={SUPERFICIE} onSubmit={registrar} noValidate>
-      <TituloSeccion>Salida de producto del almacén</TituloSeccion>
-      <div className={REJILLA}>
+    <>
+      <div className="flex flex-col gap-field">
         <Campo etiqueta="Producto">
           <NativeSelect
             value={salida.productoId}
@@ -190,7 +169,7 @@ export function FormularioSalida({
             <option value="">Seleccione…</option>
             {productos.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.codigo} · {p.nombre}
+                {p.codigo} - {p.nombre}
               </option>
             ))}
           </NativeSelect>
@@ -237,7 +216,6 @@ export function FormularioSalida({
         </Campo>
       </div>
       <MensajeError error={error} />
-      <Botones guardando={guardando} cancelar={cancelar} texto="Registrar salida" />
-    </form>
+    </>
   );
 }

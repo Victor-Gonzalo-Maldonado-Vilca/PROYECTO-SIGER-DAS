@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Campo, REJILLA } from "@/componentes/Campo";
+import { BellRing, Pencil } from "lucide-react";
+import { Campo } from "@/componentes/Campo";
+import { Codigo, DosLineas } from "@/componentes/celdas";
 import { DataTable, type Columna } from "@/componentes/DataTable";
 import { MensajeError } from "@/componentes/InventarioComun";
 import { Mensaje } from "@/componentes/Mensaje";
-import { Acciones, SUPERFICIE, TituloSeccion } from "@/componentes/Panel";
+import { TituloSeccion } from "@/componentes/Panel";
+import { RowActions } from "@/componentes/RowActions";
+import { FormSheet } from "@/componentes/SidePanel";
 import { StatusBadge } from "@/componentes/StatusBadge";
 import { Button } from "@/componentes/ui/button";
 import { Input } from "@/componentes/ui/input";
@@ -11,12 +15,7 @@ import { NativeSelect } from "@/componentes/ui/native-select";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
 import type { AlertaStock, NivelSemaforo, Producto } from "../tipos";
 
-/**
- * MOD-03 EDU-0012: umbral de stock, semáforo y alertas.
- *  - INT-049: configuración del umbral (SEL-27, INP-74; solo administrador).
- *  - INT-051: TBL-35 con SEL-28, BTN-13 Buscar y BTN-16 Limpiar.
- *  - INT-050 / INT-052: TBL-36 con las alertas generadas y resueltas por el sistema.
- */
+// MOD-03 EDU-0012: umbral de stock (INT-049), semáforo (INT-051) y alertas generadas o resueltas (INT-050 / INT-052).
 
 const SEMAFORO: Record<NivelSemaforo, string> = {
   VERDE: "Verde",
@@ -121,8 +120,11 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
     {
       id: "producto",
       header: "Producto",
-      accessorFn: (p) => `${p.codigo} · ${p.nombre}`,
-      meta: { clase: "min-w-60 whitespace-normal" },
+      accessorFn: (p) => `${p.codigo} ${p.nombre}`,
+      meta: { clase: "min-w-60" },
+      cell: ({ row: { original: p } }) => (
+        <DosLineas principal={p.nombre} secundario={<Codigo>{p.codigo}</Codigo>} />
+      ),
     },
     {
       id: "stock",
@@ -154,11 +156,10 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: p } }) => (
-        <div className="flex justify-end">
-          <Button type="button" variant="ghost" size="sm" onClick={() => abrir(p)}>
-            Editar
-          </Button>
-        </div>
+        <RowActions
+          etiqueta={p.nombre}
+          acciones={[{ etiqueta: "Editar umbral", Icono: Pencil, alSeleccionar: () => abrir(p) }]}
+        />
       ),
     });
   }
@@ -196,7 +197,16 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
       accessorFn: (a) => a.fechaResolucion ?? "",
       cell: ({ row }) => fecha(row.original.fechaResolucion),
     },
-    { id: "estado", header: "Estado", accessorFn: (a) => ESTADO_ALERTA[a.estado] },
+    {
+      id: "estado",
+      header: "Estado",
+      accessorFn: (a) => ESTADO_ALERTA[a.estado],
+      cell: ({ row: { original: a } }) => (
+        <StatusBadge estado={a.estado === "RESUELTA" ? "ACTIVO" : a.estado === "ACTIVA" ? "AMBAR" : "NEUTRO"}>
+          {ESTADO_ALERTA[a.estado]}
+        </StatusBadge>
+      ),
+    },
   ];
 
   return (
@@ -204,76 +214,43 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {aviso && <Mensaje tono="alerta">{aviso}</Mensaje>}
 
+      <FormSheet
+        abierto={editando}
+        titulo="Configurar umbral de stock"
+        ancho="md"
+        alCerrar={() => setEditando(false)}
+        alEnviar={(e) => void guardar(e)}
+        etiquetaEnviar="Guardar"
+        ocupado={guardando}
+      >
+        <Campo etiqueta="Producto">
+          <NativeSelect
+            value={form.productoId}
+            disabled={bloqueado}
+            onChange={(e) => setForm({ ...form, productoId: e.target.value })}
+            aria-invalid={error?.campo === "productoId"}
+          >
+            <option value="">Seleccione…</option>
+            {filas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.codigo} - {p.nombre}
+              </option>
+            ))}
+          </NativeSelect>
+        </Campo>
+        <Campo etiqueta="Umbral mínimo">
+          <Input
+            inputMode="numeric"
+            value={form.umbral}
+            onChange={(e) => setForm({ ...form, umbral: e.target.value })}
+            aria-invalid={error?.campo === "umbral"}
+          />
+        </Campo>
+        <MensajeError error={error} />
+      </FormSheet>
+
       <section className="flex flex-col gap-3">
         <TituloSeccion>Estado de stock</TituloSeccion>
-        <div className="flex flex-wrap items-end gap-3">
-          <Campo etiqueta="Nivel de stock" className="w-full sm:w-44">
-            <NativeSelect value={color} onChange={(e) => setColor(e.target.value)}>
-              <option value="">Todos</option>
-              <option value="VERDE">Verde</option>
-              <option value="AMBAR">Ámbar</option>
-              <option value="ROJO">Rojo</option>
-            </NativeSelect>
-          </Campo>
-          <Button type="button" variant="outline" onClick={() => void cargar(color)}>
-            Buscar
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setColor("");
-              void cargar("");
-            }}
-          >
-            Limpiar filtros
-          </Button>
-          {esAdmin && !editando && (
-            <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => abrir(null)}>
-              Configurar umbral
-            </Button>
-          )}
-        </div>
-
-        {editando && (
-          <form className={SUPERFICIE} onSubmit={guardar} noValidate>
-            <div className={REJILLA}>
-              <Campo etiqueta="Producto">
-                <NativeSelect
-                  value={form.productoId}
-                  disabled={bloqueado}
-                  onChange={(e) => setForm({ ...form, productoId: e.target.value })}
-                  aria-invalid={error?.campo === "productoId"}
-                >
-                  <option value="">Seleccione…</option>
-                  {filas.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.codigo} · {p.nombre}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Campo>
-              <Campo etiqueta="Umbral mínimo">
-                <Input
-                  inputMode="numeric"
-                  value={form.umbral}
-                  onChange={(e) => setForm({ ...form, umbral: e.target.value })}
-                  aria-invalid={error?.campo === "umbral"}
-                />
-              </Campo>
-            </div>
-            <MensajeError error={error} />
-            <Acciones className="justify-start">
-              <Button type="submit" disabled={guardando}>
-                {guardando ? "Guardando…" : "Guardar"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setEditando(false)}>
-                Cancelar
-              </Button>
-            </Acciones>
-          </form>
-        )}
-
         {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
         <DataTable
           columnas={columnasEstado}
@@ -281,6 +258,35 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
           idDeFila={(p) => String(p.id)}
           cargando={!cargado}
           vacio={vacio ?? "No hay productos registrados."}
+          IconoVacio={BellRing}
+          herramientas={
+            <div className="flex flex-wrap items-center gap-2">
+              <NativeSelect aria-label="Nivel de stock" value={color} onChange={(e) => setColor(e.target.value)}>
+                <option value="">Todos</option>
+                <option value="VERDE">Verde</option>
+                <option value="AMBAR">Ámbar</option>
+                <option value="ROJO">Rojo</option>
+              </NativeSelect>
+              <Button type="button" variant="outline" onClick={() => void cargar(color)}>
+                Buscar
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setColor("");
+                  void cargar("");
+                }}
+              >
+                Limpiar filtros
+              </Button>
+              {esAdmin && (
+                <Button type="button" variant="outline" onClick={() => abrir(null)}>
+                  Configurar umbral
+                </Button>
+              )}
+            </div>
+          }
         />
       </section>
 
@@ -292,6 +298,7 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
           idDeFila={(a) => String(a.id)}
           cargando={!cargado}
           vacio="Aún no se generó ninguna alerta."
+          IconoVacio={BellRing}
         />
       </section>
     </>

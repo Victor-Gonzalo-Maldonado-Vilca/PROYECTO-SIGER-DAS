@@ -1,8 +1,6 @@
-import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import { Campo, REJILLA } from '@/componentes/Campo';
+import type { Dispatch, SetStateAction } from 'react';
+import { Campo } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
-import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import type { ErrorApi } from '../api/cliente';
@@ -18,26 +16,22 @@ interface Props {
   form: Formulario;
   setForm: Dispatch<SetStateAction<Formulario>>;
   error: ErrorApi | null;
-  guardando: boolean;
-  guardar: (e: FormEvent) => void;
-  cancelar: () => void;
 }
 
-// INT-050 / INT-052: registro (CU-CLI-01) y edición (CU-CLI-03).
-export function FormularioCliente({ editando, form, setForm, error, guardando, guardar, cancelar }: Props) {
+// INT-050 / INT-052: campos de registro (CU-CLI-01) y edición (CU-CLI-03); el panel lateral aporta el envío.
+export function FormularioCliente({ editando, form, setForm, error }: Props) {
   const esRuc = form.tipoDocumento === 'RUC';
   const sinDocumentoPrevio = editando !== null && editando.numeroDocumento === null;
 
   return (
-    <form className={SUPERFICIE} onSubmit={guardar} noValidate>
-      <TituloSeccion>{editando ? `Editar cliente ${editando.nombre}` : 'Nuevo cliente'}</TituloSeccion>
+    <>
       {sinDocumentoPrevio && (
         <Mensaje tono="info">
           Este cliente se registró en el taller sin documento. Complete su DNI o RUC para poder venderle una moto o
           emitirle un comprobante.
         </Mensaje>
       )}
-      <div className={REJILLA}>
+      <div className="flex flex-col gap-field">
         <Campo etiqueta="Tipo de documento">
           <NativeSelect
             value={form.tipoDocumento}
@@ -99,14 +93,6 @@ export function FormularioCliente({ editando, form, setForm, error, guardando, g
           {error.mensaje}
         </Mensaje>
       )}
-      <Acciones>
-        <Button type="button" variant="outline" onClick={cancelar} disabled={guardando}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={guardando}>
-          {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar'}
-        </Button>
-      </Acciones>
-    </form>
+    </>
   );
 }

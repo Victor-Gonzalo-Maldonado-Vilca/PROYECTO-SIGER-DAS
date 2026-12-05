@@ -1,9 +1,8 @@
 import { DataTable, type Columna } from '@/componentes/DataTable';
+import { DosLineas } from '@/componentes/celdas';
 import { SEMAFORO } from '@/componentes/InventarioComun';
-import { Modal } from '@/componentes/Modal';
-import { Acciones } from '@/componentes/Panel';
+import { DetailSheet } from '@/componentes/SidePanel';
 import { StatusBadge } from '@/componentes/StatusBadge';
-import { Button } from '@/componentes/ui/button';
 import type { MovimientoKardex, Producto } from '../tipos';
 
 const fechaHora = (iso: string) => new Date(iso).toLocaleString('es-PE');
@@ -38,12 +37,9 @@ const COLUMNAS: Columna<MovimientoKardex>[] = [
     id: 'referencia',
     header: 'Destino / referencia',
     accessorFn: referencia,
-    meta: { clase: 'min-w-60 whitespace-normal' },
+    meta: { clase: 'min-w-60' },
     cell: ({ row: { original: m } }) => (
-      <>
-        {referencia(m)}
-        {m.destino && m.observacion && <span className="text-muted-foreground"> · {m.observacion}</span>}
-      </>
+      <DosLineas principal={referencia(m)} secundario={m.destino && m.observacion ? m.observacion : undefined} />
     ),
   },
   { id: 'responsable', header: 'Responsable', accessorFn: (m) => m.usuario },
@@ -58,18 +54,17 @@ export function ModalKardex({
   cerrar: () => void;
 }) {
   return (
-    <Modal
-      soloLectura
-      amplio
+    <DetailSheet
+      abierto
+      ancho="xl"
       alCerrar={cerrar}
       titulo={
         <>
           Kardex de {producto.nombre}{' '}
-          <StatusBadge estado={producto.semaforo}>
-            Stock {producto.stockActual} · {SEMAFORO[producto.semaforo]}
-          </StatusBadge>
+          <StatusBadge estado={producto.semaforo}>{SEMAFORO[producto.semaforo]}</StatusBadge>
         </>
       }
+      descripcion={`Stock actual: ${producto.stockActual}`}
     >
       {movimientos.length === 0 ? (
         <p data-slot="nota" className="text-sm text-muted-foreground">
@@ -78,11 +73,6 @@ export function ModalKardex({
       ) : (
         <DataTable columnas={COLUMNAS} datos={movimientos} idDeFila={(m) => String(m.id)} />
       )}
-      <Acciones>
-        <Button type="button" onClick={cerrar}>
-          Cerrar
-        </Button>
-      </Acciones>
-    </Modal>
+    </DetailSheet>
   );
 }

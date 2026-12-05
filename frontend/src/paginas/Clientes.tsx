@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Campo } from '@/componentes/Campo';
+import { Eye, History, Pencil, UserCheck, UserX } from 'lucide-react';
+import { Codigo, DosLineas } from '@/componentes/celdas';
 import { EstadoClienteBadge } from '@/componentes/ClientesComun';
 import { FormularioCliente, VACIO, type Formulario } from '@/componentes/ClientesFormulario';
 import { DetalleCliente, HistorialDelCliente } from '@/componentes/ClientesModales';
@@ -7,20 +8,15 @@ import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
 import { PageHeader } from '@/componentes/PageHeader';
-import { TituloSeccion } from '@/componentes/Panel';
+import { RowActions } from '@/componentes/RowActions';
+import { FormSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Cliente, EstadoCliente, HistorialCliente, Usuario } from '../tipos';
 
-/**
- * MOD-05 Clientes (EDU-0020).
- *  - INT-051 / TBL-12: padrón con INP-01 (DNI, RUC o nombre), SEL-01 (estado) y BTN-13 Buscar (CU-CLI-02).
- *  - INT-050 / INT-052: formulario de registro (CU-CLI-01) y edición (CU-CLI-03).
- *  - BTN-05 Ver detalle (solo lectura, RN-CLI-03), BTN-08 Ver historial (CU-CLI-05, INT-055).
- *  - BTN-04 Inhabilitar con confirmación LBL-04 (CU-CLI-04, solo Gerente).
- */
+// MOD-05 Clientes (EDU-0020): padrón CU-CLI-02, registro CU-CLI-01, edición CU-CLI-03, detalle, historial CU-CLI-05 y baja CU-CLI-04 (solo Gerente).
 
 export default function Clientes({ usuario }: { usuario?: Usuario }) {
   const esGerente = usuario?.rol === 'GERENTE';
@@ -92,7 +88,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
       direccion: c.direccion ?? '',
     });
     setMostrarFormulario(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // BTN-02 Cancelar: descarta los datos sin tocar la base de datos.
@@ -161,54 +156,59 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
 
   const columnas: Columna<Cliente>[] = [
     {
-      id: 'documento',
-      header: 'Documento',
-      accessorFn: (c) => c.numeroDocumento ?? '',
-      cell: ({ row: { original: c } }) =>
-        c.numeroDocumento ? (
-          <>
-            <span className="text-muted-foreground">{c.tipoDocumento}</span> {c.numeroDocumento}
-          </>
-        ) : (
-          <span className="text-muted-foreground" title="Registrado en el taller sin documento">
-            Sin documento
-          </span>
-        ),
+      id: 'nombre',
+      header: 'Cliente',
+      accessorFn: (c) => c.nombre,
+      meta: { clase: 'min-w-56' },
+      cell: ({ row: { original: c } }) => (
+        <DosLineas
+          principal={c.nombre}
+          secundario={
+            c.numeroDocumento ? (
+              <>
+                {c.tipoDocumento} <Codigo>{c.numeroDocumento}</Codigo>
+              </>
+            ) : (
+              <span title="Registrado en el taller sin documento">Sin documento</span>
+            )
+          }
+        />
+      ),
     },
-    { id: 'nombre', header: 'Nombres / Razón social', accessorFn: (c) => c.nombre, meta: { clase: 'min-w-48 whitespace-normal' } },
-    { id: 'telefono', header: 'Teléfono', accessorFn: (c) => c.telefono ?? '—' },
-    { id: 'correo', header: 'Correo', accessorFn: (c) => c.correo ?? '—' },
+    {
+      id: 'contacto',
+      header: 'Contacto',
+      accessorFn: (c) => c.telefono ?? c.correo ?? '',
+      cell: ({ row: { original: c } }) =>
+        c.telefono || c.correo ? <DosLineas principal={c.telefono ?? c.correo} secundario={c.telefono ? c.correo : undefined} /> : <span className="text-muted-foreground">—</span>,
+    },
     { id: 'estado', header: 'Estado', accessorFn: (c) => c.estado, cell: ({ row }) => <EstadoClienteBadge estado={row.original.estado} /> },
     {
       id: 'acciones',
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: c } }) => (
-        <div className="flex justify-end gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={() => void verDetalle(c)}>
-            Ver detalle
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => void verHistorial(c)}>
-            Historial
-          </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={mostrarFormulario} onClick={() => abrirEdicion(c)}>
-            Editar
-          </Button>
-          {esGerente && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={c.estado === 'ACTIVO' ? 'text-destructive-strong' : undefined}
-              onClick={() => {
-                setErrorAccion(null);
-                setConfirmando({ cliente: c, accion: c.estado === 'ACTIVO' ? 'inhabilitar' : 'reactivar' });
-              }}
-            >
-              {c.estado === 'ACTIVO' ? 'Inhabilitar' : 'Reactivar'}
-            </Button>
-          )}
-        </div>
+        <RowActions
+          etiqueta={c.nombre}
+          acciones={[
+            { etiqueta: 'Ver detalle', Icono: Eye, alSeleccionar: () => void verDetalle(c) },
+            { etiqueta: 'Ver historial', Icono: History, alSeleccionar: () => void verHistorial(c) },
+            { etiqueta: 'Editar', Icono: Pencil, deshabilitada: mostrarFormulario, alSeleccionar: () => abrirEdicion(c) },
+            ...(esGerente
+              ? [
+                  {
+                    etiqueta: c.estado === 'ACTIVO' ? 'Inhabilitar' : 'Reactivar',
+                    Icono: c.estado === 'ACTIVO' ? UserX : UserCheck,
+                    destructiva: c.estado === 'ACTIVO',
+                    alSeleccionar: () => {
+                      setErrorAccion(null);
+                      setConfirmando({ cliente: c, accion: c.estado === 'ACTIVO' ? ('inhabilitar' as const) : ('reactivar' as const) });
+                    },
+                  },
+                ]
+              : []),
+          ]}
+        />
       ),
     },
   ];
@@ -220,60 +220,59 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
       <PageHeader
         titulo="Clientes"
         acciones={
-          !mostrarFormulario && (
-            <Button type="button" onClick={abrirRegistro}>
-              Registrar cliente
-            </Button>
-          )
+          <Button type="button" onClick={abrirRegistro}>
+            Registrar cliente
+          </Button>
         }
       />
 
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+      {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
 
-      {mostrarFormulario && (
-        <FormularioCliente
-          editando={editando}
-          form={form}
-          setForm={setForm}
-          error={error}
-          guardando={guardando}
-          guardar={guardar}
-          cancelar={cancelar}
-        />
-      )}
+      <FormSheet
+        abierto={mostrarFormulario}
+        titulo={editando ? `Editar cliente ${editando.nombre}` : 'Nuevo cliente'}
+        alCerrar={cancelar}
+        alEnviar={(e) => void guardar(e)}
+        etiquetaEnviar={editando ? 'Guardar cambios' : 'Guardar'}
+        ocupado={guardando}
+      >
+        <FormularioCliente editando={editando} form={form} setForm={setForm} error={error} />
+      </FormSheet>
 
-      <section className="flex flex-col gap-3">
-        <TituloSeccion>Padrón de clientes</TituloSeccion>
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void recargar();
-          }}
-        >
-          <Campo etiqueta="DNI, RUC, nombre o teléfono" className="w-full sm:w-72">
-            <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-          </Campo>
-          <Campo etiqueta="Estado" className="w-full sm:w-44">
-            <NativeSelect value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as '' | EstadoCliente)}>
+      <DataTable
+        columnas={columnas}
+        datos={clientes}
+        idDeFila={(c) => String(c.id)}
+        cargando={!cargado && clientes.length === 0}
+        vacio="MSG-103: No se encontraron clientes que coincidan con la búsqueda."
+        alAbrirFila={(c) => void verDetalle(c)}
+        herramientas={
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void recargar();
+            }}
+          >
+            <Input
+              aria-label="DNI, RUC, nombre o teléfono"
+              placeholder="DNI, RUC, nombre o teléfono"
+              className="w-full sm:w-72"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+            <NativeSelect aria-label="Estado" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as '' | EstadoCliente)}>
               <option value="ACTIVO">Activos</option>
               <option value="INACTIVO">Inactivos</option>
               <option value="">Todos</option>
             </NativeSelect>
-          </Campo>
-          <Button type="submit" variant="outline">
-            Buscar
-          </Button>
-        </form>
-        {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
-        <DataTable
-          columnas={columnas}
-          datos={clientes}
-          idDeFila={(c) => String(c.id)}
-          cargando={!cargado && clientes.length === 0}
-          vacio="MSG-103: No se encontraron clientes que coincidan con la búsqueda."
-        />
-      </section>
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+          </form>
+        }
+      />
 
       {detalle && <DetalleCliente cliente={detalle} cerrar={() => setDetalle(null)} />}
 

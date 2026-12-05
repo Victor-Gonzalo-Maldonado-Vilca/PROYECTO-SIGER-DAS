@@ -1,8 +1,9 @@
-import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { Pencil, Tags, Trash2 } from 'lucide-react';
+import type { Dispatch, SetStateAction } from 'react';
+import { Campo } from '@/componentes/Campo';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { conSub, MensajeError, Opcional, TIPOS } from '@/componentes/InventarioComun';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { RowActions } from '@/componentes/RowActions';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -16,24 +17,19 @@ export const CATEGORIA_VACIA = {
   descripcion: '',
 };
 
-// INT-035: alta y edición de categorías (CU-INV-01 y CU-INV-02).
+// INT-035: campos de alta y edición de categorías (CU-INV-01 y CU-INV-02); el panel lateral aporta el envío.
 export function FormularioCategoria({
-  editando, form, setForm, error, guardando, guardar, cancelar,
+  form, setForm, error,
 }: {
-  editando: Categoria | null;
   form: typeof CATEGORIA_VACIA;
   setForm: Dispatch<SetStateAction<typeof CATEGORIA_VACIA>>;
   error: ErrorApi | null;
-  guardando: boolean;
-  guardar: (e: FormEvent) => void;
-  cancelar: () => void;
 }) {
   const invalido = (campo: string) => error?.campo === campo;
 
   return (
-    <form className={SUPERFICIE} onSubmit={guardar} noValidate>
-      <TituloSeccion>{editando ? `Editar categoría ${editando.nombre}` : 'Nueva categoría'}</TituloSeccion>
-      <div className={REJILLA}>
+    <>
+      <div className="flex flex-col gap-field">
         <Campo etiqueta="Nombre">
           <Input
             maxLength={80}
@@ -77,26 +73,19 @@ export function FormularioCategoria({
         </Campo>
       </div>
       <MensajeError error={error} />
-      <Acciones>
-        <Button type="button" variant="outline" disabled={guardando} onClick={cancelar}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Button>
-      </Acciones>
-    </form>
+    </>
   );
 }
 
 export function ListadoCategorias({
-  categorias, esAdmin, formularioAbierto, editar, eliminar,
+  categorias, esAdmin, formularioAbierto, editar, eliminar, crear,
 }: {
   categorias: Categoria[];
   esAdmin: boolean;
   formularioAbierto: boolean;
   editar: (c: Categoria) => void;
   eliminar: (c: Categoria) => void;
+  crear: () => void;
 }) {
   const columnas: Columna<Categoria>[] = [
     { id: 'nombre', header: 'Nombre', accessorFn: (c) => c.nombre },
@@ -115,22 +104,31 @@ export function ListadoCategorias({
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: c } }) => (
-        <div className="flex justify-end gap-1">
-          <Button type="button" variant="ghost" size="sm" disabled={formularioAbierto} onClick={() => editar(c)}>
-            Editar
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="text-destructive-strong" onClick={() => eliminar(c)}>
-            Eliminar
-          </Button>
-        </div>
+        <RowActions
+          etiqueta={c.nombre}
+          acciones={[
+            { etiqueta: 'Editar', Icono: Pencil, deshabilitada: formularioAbierto, alSeleccionar: () => editar(c) },
+            { etiqueta: 'Eliminar', Icono: Trash2, destructiva: true, alSeleccionar: () => eliminar(c) },
+          ]}
+        />
       ),
     });
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <TituloSeccion>Categorías de productos y servicios</TituloSeccion>
-      <DataTable columnas={columnas} datos={categorias} idDeFila={(c) => String(c.id)} vacio="No hay categorías registradas." />
-    </section>
+    <DataTable
+      columnas={columnas}
+      datos={categorias}
+      idDeFila={(c) => String(c.id)}
+      vacio="No hay categorías registradas."
+      IconoVacio={Tags}
+      accionVacia={
+        esAdmin ? (
+          <Button type="button" onClick={crear}>
+            Nueva categoría
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }

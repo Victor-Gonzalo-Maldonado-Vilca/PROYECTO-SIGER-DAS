@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { EstadoClienteBadge, fecha } from '@/componentes/ClientesComun';
+import { Codigo } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
-import { Modal } from '@/componentes/Modal';
-import { Acciones, Ficha } from '@/componentes/Panel';
+import { PageTabs } from '@/componentes/PageTabs';
+import { DetailList, DetailSheet } from '@/componentes/SidePanel';
 import { StatusBadge } from '@/componentes/StatusBadge';
-import { Button } from '@/componentes/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import type { Cliente, HistorialCliente } from '../tipos';
 
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -19,33 +18,22 @@ const PESTANAS: Array<{ clave: Pestana; titulo: string }> = [
   { clave: 'comprobantes', titulo: 'Comprobantes' },
 ];
 
-function Cerrar({ cerrar }: { cerrar: () => void }) {
-  return (
-    <Acciones>
-      <Button type="button" onClick={cerrar}>
-        Cerrar
-      </Button>
-    </Acciones>
-  );
-}
-
 // INT_051_DETALLE: solo lectura (RN-CLI-03).
 export function DetalleCliente({ cliente, cerrar }: { cliente: Cliente; cerrar: () => void }) {
   return (
-    <Modal soloLectura titulo="Ficha del cliente" alCerrar={cerrar}>
-      <Ficha
-        filas={[
-          ['Documento', cliente.numeroDocumento ? `${cliente.tipoDocumento} ${cliente.numeroDocumento}` : 'Sin documento'],
-          [cliente.tipoDocumento === 'RUC' ? 'Razón social' : 'Nombres y apellidos', cliente.nombre],
-          ['Teléfono', cliente.telefono ?? '—'],
-          ['Correo', cliente.correo ?? '—'],
-          ['Dirección', cliente.direccion ?? '—'],
-          ['Estado', <EstadoClienteBadge estado={cliente.estado} />],
-          ['Registrado el', fecha(cliente.fechaRegistro)],
+    <DetailSheet abierto titulo="Ficha del cliente" alCerrar={cerrar}>
+      <DetailList
+        datos={[
+          { etiqueta: 'Documento', valor: cliente.numeroDocumento ? `${cliente.tipoDocumento} ${cliente.numeroDocumento}` : 'Sin documento' },
+          { etiqueta: cliente.tipoDocumento === 'RUC' ? 'Razón social' : 'Nombres y apellidos', valor: cliente.nombre },
+          { etiqueta: 'Teléfono', valor: cliente.telefono ?? '—' },
+          { etiqueta: 'Correo', valor: cliente.correo ?? '—' },
+          { etiqueta: 'Dirección', valor: cliente.direccion ?? '—' },
+          { etiqueta: 'Estado', valor: <EstadoClienteBadge estado={cliente.estado} /> },
+          { etiqueta: 'Registrado el', valor: fecha(cliente.fechaRegistro) },
         ]}
       />
-      <Cerrar cerrar={cerrar} />
-    </Modal>
+    </DetailSheet>
   );
 }
 
@@ -55,9 +43,9 @@ export function HistorialDelCliente({ historial, cerrar }: { historial: Historia
   const [pestana, setPestana] = useState<Pestana>('vehiculos');
 
   return (
-    <Modal
-      soloLectura
-      amplio
+    <DetailSheet
+      abierto
+      ancho="xl"
       alCerrar={cerrar}
       titulo={
         <>
@@ -65,18 +53,15 @@ export function HistorialDelCliente({ historial, cerrar }: { historial: Historia
         </>
       }
     >
-      <Tabs value={pestana} onValueChange={(v) => setPestana(v as Pestana)}>
-        <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
-          {PESTANAS.map((p) => (
-            <TabsTrigger key={p.clave} value={p.clave}>
-              {p.titulo} ({historial[p.clave].length})
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <TablaHistorial historial={historial} pestana={pestana} />
-      <Cerrar cerrar={cerrar} />
-    </Modal>
+      <PageTabs
+        etiqueta="Secciones del historial"
+        pestanas={PESTANAS.map((p) => ({ valor: p.clave, etiqueta: p.titulo, contador: historial[p.clave].length }))}
+        valor={pestana}
+        alCambiar={(v) => setPestana(v as Pestana)}
+      >
+        <TablaHistorial historial={historial} pestana={pestana} />
+      </PageTabs>
+    </DetailSheet>
   );
 }
 
@@ -95,7 +80,7 @@ const VEHICULOS: Columna<Vehiculo>[] = [
     id: 'placa',
     header: 'Placa',
     accessorFn: (v) => v.placa ?? 'Sin placa',
-    cell: ({ row }) => row.original.placa ?? <span className="text-muted-foreground">Sin placa</span>,
+    cell: ({ row }) => (row.original.placa ? <Codigo>{row.original.placa}</Codigo> : <span className="text-muted-foreground">Sin placa</span>),
   },
   { id: 'moto', header: 'Marca / Modelo', accessorFn: (v) => [v.marca, v.modelo].filter(Boolean).join(' ') || '—' },
   { id: 'anio', header: 'Año', accessorFn: (v) => v.anio ?? '—', meta: { numerica: true } },
@@ -104,7 +89,7 @@ const VEHICULOS: Columna<Vehiculo>[] = [
 ];
 
 const ORDENES: Columna<Orden>[] = [
-  { id: 'nroOrden', header: 'N.° orden', accessorFn: (o) => o.nroOrden },
+  { id: 'nroOrden', header: 'N.° orden', accessorFn: (o) => o.nroOrden, cell: ({ row }) => <Codigo>{row.original.nroOrden}</Codigo> },
   { id: 'fecha', header: 'Fecha', accessorFn: (o) => o.fechaRecepcion, cell: ({ row }) => fecha(row.original.fechaRecepcion) },
   { id: 'placa', header: 'Placa', accessorFn: (o) => o.placa ?? '—' },
   { id: 'tipo', header: 'Tipo', accessorFn: (o) => legible(o.tipoServicio) },
@@ -118,7 +103,7 @@ const ORDENES: Columna<Orden>[] = [
 ];
 
 const PROFORMAS: Columna<Proforma>[] = [
-  { id: 'id', header: 'N.°', accessorFn: (p) => p.id },
+  { id: 'id', header: 'N.°', accessorFn: (p) => p.id, cell: ({ row }) => <Codigo>{row.original.id}</Codigo> },
   { id: 'fecha', header: 'Fecha', accessorFn: (p) => p.fecha, cell: ({ row }) => fecha(row.original.fecha) },
   { id: 'orden', header: 'Orden', accessorFn: (p) => p.nroOrden ?? '—' },
   {
