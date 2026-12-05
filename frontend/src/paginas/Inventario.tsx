@@ -311,7 +311,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
       <PageHeader titulo="Inventario y repuestos" acciones={acciones} />
 
       <Tabs value={vista} onValueChange={cambiarVista}>
-        <TabsList className="max-w-full justify-start overflow-x-auto">
+        <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
           {pestanas.map(([valor, titulo]) => (
             // Pulsar la pestaña activa también descarta los mensajes.
             <TabsTrigger key={valor} value={valor} onClick={limpiarMensajes}>

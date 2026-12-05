@@ -182,7 +182,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       />
 
       <Tabs value={pestana} onValueChange={(v) => setPestana(v as Pestana)}>
-        <TabsList className="max-w-full justify-start overflow-x-auto">
+        <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
           {PESTANAS.map((p) => (
             <TabsTrigger key={p.clave} value={p.clave}>
               {p.titulo}
