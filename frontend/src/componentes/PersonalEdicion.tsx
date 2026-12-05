@@ -6,6 +6,7 @@ import { Cargando, Sutil } from '@/componentes/PersonalSutil';
 import { FormSheet } from '@/componentes/SidePanel';
 import { Input } from '@/componentes/ui/input';
 import { api, leerErrorApi } from '../api/cliente';
+import { importe } from '@/lib/formato';
 
 export interface FilaEmpleado {
   id: number;
@@ -23,7 +24,7 @@ export interface DetalleEmpleado extends FilaEmpleado {
   version: number;
 }
 
-export const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const soles = (n: number) => `S/ ${importe(n)}`;
 
 export const ROLES: Record<string, string> = { GERENTE: 'Gerente', VENDEDOR: 'Vendedor', MECANICO: 'Mecánico' };
 

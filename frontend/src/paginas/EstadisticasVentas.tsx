@@ -13,6 +13,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
 import type { ModelosVendidos } from '../tipos';
+import { importe } from '@/lib/formato';
 
 // MOD-09 ILA-0065: SEL-35, INP-80, INP-81, BTN-81, BTN-82, TBL-43 y GRF-03.
 
@@ -26,7 +27,7 @@ const columnas: Columna<Modelo & { puesto: number }>[] = [
   { id: 'modelo', header: 'Marca y modelo', accessorFn: (m) => `${m.marca} ${m.modelo}` },
   { id: 'tipo', header: 'Tipo de vehículo', accessorFn: (m) => ETIQUETA_VEHICULO[m.tipoVehiculo] },
   { id: 'unidades', header: 'Unidades vendidas', accessorFn: (m) => m.unidades, meta: { numerica: true } },
-  { id: 'monto', header: 'Monto total', accessorFn: (m) => m.monto, cell: ({ row }) => `S/ ${row.original.monto.toFixed(2)}`, meta: { numerica: true } },
+  { id: 'monto', header: 'Monto total', accessorFn: (m) => m.monto, cell: ({ row }) => `S/ ${importe(row.original.monto)}`, meta: { numerica: true } },
 ];
 
 export default function EstadisticasVentas() {

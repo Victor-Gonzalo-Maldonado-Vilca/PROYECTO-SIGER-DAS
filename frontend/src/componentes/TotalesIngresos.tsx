@@ -10,12 +10,13 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { AreaNegocio, TotalesIngresos as Totales } from '../tipos';
 import { periodoActual } from './periodo';
+import { importe } from '@/lib/formato';
 
 // ILA-0059: SEL-22, INP-65, INP-66, SEL-23, TBL-29 y LBL-23.
 
 const columnas: Columna<Totales['areas'][number]>[] = [
   { id: 'area', header: 'Área', accessorFn: (a) => a.area },
-  { id: 'total', header: 'Total', accessorFn: (a) => a.total, cell: ({ row }) => `S/ ${row.original.total.toFixed(2)}`, meta: { numerica: true } },
+  { id: 'total', header: 'Total', accessorFn: (a) => a.total, cell: ({ row }) => `S/ ${importe(row.original.total)}`, meta: { numerica: true } },
 ];
 
 const inicial = () => ({ tipo: 'SEMANAL' as const, areaId: '', ...periodoActual('SEMANAL') });
@@ -82,7 +83,7 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
       {resultado && (
         <>
           <StatGroup>
-            <StatCard etiqueta="Total general de ingresos" valor={`S/ ${resultado.total.toFixed(2)}`} />
+            <StatCard etiqueta="Total general de ingresos" valor={`S/ ${importe(resultado.total)}`} />
           </StatGroup>
           <DataTable
             columnas={columnas}

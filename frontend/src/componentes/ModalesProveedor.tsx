@@ -3,8 +3,9 @@ import { Mensaje } from '@/componentes/Mensaje';
 import { Codigo } from '@/componentes/celdas';
 import { DetailList, DetailSheet } from '@/componentes/SidePanel';
 import type { Proveedor } from '../tipos';
+import { importe } from '@/lib/formato';
 
-const soles = (n: number | null) => (n === null ? '—' : `S/ ${n.toFixed(2)}`);
+const soles = (n: number | null) => (n === null ? '—' : `S/ ${importe(n)}`);
 
 // ILA-0024: MOD-05 de solo lectura.
 export function DetalleProveedor({ proveedor, cerrar }: { proveedor: Proveedor; cerrar: () => void }) {

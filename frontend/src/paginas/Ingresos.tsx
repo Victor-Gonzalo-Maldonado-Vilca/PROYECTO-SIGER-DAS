@@ -18,6 +18,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import { DesgloseMecanicos } from '../componentes/DesgloseMecanicos';
 import { TotalesIngresos } from '../componentes/TotalesIngresos';
 import type { AreaNegocio, Ingreso, Mecanico } from '../tipos';
+import { importe } from '@/lib/formato';
 
 // MOD-09 Ingresos (ILA-0056, ILA-0057, ILA-0059): INT-056, INT-057 e INT-059 en una pantalla.
 
@@ -89,7 +90,7 @@ export default function Ingresos() {
     { id: 'codigo', header: 'Código', accessorFn: (i) => i.codigo, cell: ({ row }) => <Codigo>{row.original.codigo}</Codigo> },
     { id: 'fecha', header: 'Fecha', accessorFn: (i) => i.fecha, cell: ({ row }) => dia(row.original.fecha) },
     { id: 'area', header: 'Área', accessorFn: (i) => i.area },
-    { id: 'monto', header: 'Monto', accessorFn: (i) => i.monto, cell: ({ row }) => `S/ ${row.original.monto.toFixed(2)}`, meta: { numerica: true } },
+    { id: 'monto', header: 'Monto', accessorFn: (i) => i.monto, cell: ({ row }) => `S/ ${importe(row.original.monto)}`, meta: { numerica: true } },
     { id: 'concepto', header: 'Concepto', accessorFn: (i) => i.concepto, meta: { clase: 'whitespace-normal' } },
     {
       id: 'acciones',
@@ -263,7 +264,7 @@ export default function Ingresos() {
           aEliminar && (
             <>
               <span className="block">
-                {aEliminar.codigo}, {aEliminar.concepto} (S/ {aEliminar.monto.toFixed(2)})
+                {aEliminar.codigo}, {aEliminar.concepto} (S/ {importe(aEliminar.monto)})
               </span>
               <span className="block">¿Está seguro de que desea eliminar el ingreso seleccionado? Esta acción es permanente e irreversible.</span>
             </>

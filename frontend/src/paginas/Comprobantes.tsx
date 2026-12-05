@@ -18,6 +18,7 @@ import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision';
 import { PanelSinNumerar } from '../componentes/PanelSinNumerar';
 import type { Usuario } from '../tipos';
+import { importe } from '@/lib/formato';
 
 /**
  * MOD-08 Gestión de Comprobantes de Pago (EDU-0005): una pestaña por pantalla.
@@ -63,7 +64,7 @@ interface Documento {
   descripcionRespuesta: string | null;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const ENVIO: Record<string, string> = {
   PENDIENTE: 'Pendiente',
   EN_PROCESO: 'En proceso',

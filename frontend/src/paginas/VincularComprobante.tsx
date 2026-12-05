@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { MensajeError, TituloBloque } from '../componentes/TallerComunes';
 import { ESTADO_ORDEN } from './EditarOrden';
+import { importe } from '@/lib/formato';
 
 /**
  * INT-007 — Vincular repuestos y servicios con el comprobante de pago
@@ -52,7 +53,7 @@ interface Detalle {
   comprobante: Comprobante | null;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const TIPO: Record<string, string> = { BOLETA: 'Boleta de venta electrónica', FACTURA: 'Factura electrónica' };
 
 export default function VincularComprobante() {

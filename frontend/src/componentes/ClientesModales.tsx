@@ -6,8 +6,9 @@ import { PageTabs } from '@/componentes/PageTabs';
 import { DetailList, DetailSheet } from '@/componentes/SidePanel';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import type { Cliente, HistorialCliente } from '../tipos';
+import { importe } from '@/lib/formato';
 
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const legible = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ');
 
 type Pestana = 'vehiculos' | 'ordenes' | 'proformas' | 'comprobantes';

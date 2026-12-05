@@ -3,10 +3,11 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { cn } from '@/lib/utils';
 import type { ReporteGenerado } from '../tipos';
 import { TablaMecanicos } from './TablaMecanicos';
+import { importe } from '@/lib/formato';
 
 // ILA-0060: TBL-37, GRF-01 y TBL-38.
 
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const tonoUtilidad = (n: number) => (n < 0 ? 'text-destructive' : n > 0 ? 'text-success' : undefined);
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {

@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import { importe } from '@/lib/formato';
 
 /**
  * INT-018 (boleta), INT-019 (factura) e INT-020 (comprobante según personería).
@@ -80,7 +81,7 @@ const CONFIG: Record<
   },
 };
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const TIPO: Record<string, string> = { VENTA_MOTO: 'Venta de moto', ORDEN_SERVICIO: 'Orden de servicio', VENTA_REPUESTO: 'Venta de repuestos' };
 
 interface Props {

@@ -2,6 +2,7 @@ import { Codigo } from '@/componentes/celdas';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { importe } from '@/lib/formato';
 
 export interface OpcionRepuesto {
   id: number;
@@ -42,7 +43,7 @@ export interface FilaGrilla {
   cantidad: string;
 }
 
-export const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+export const soles = (n: number) => `S/ ${importe(n)}`;
 export const enteroPositivo = (v: string) => /^\d+$/.test(v.trim()) && Number(v) > 0;
 
 

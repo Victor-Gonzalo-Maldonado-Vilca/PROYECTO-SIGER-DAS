@@ -10,6 +10,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import type { IngresoMecanico, Mecanico } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 import { TablaMecanicos } from './TablaMecanicos';
+import { importe } from '@/lib/formato';
 
 interface Desglose {
   mecanicos: IngresoMecanico[];
@@ -86,7 +87,7 @@ export function DesgloseMecanicos() {
       {resultado && (
         <>
           <StatGroup>
-            <StatCard etiqueta="Total del Área de Servicio" valor={`S/ ${resultado.total.toFixed(2)}`} />
+            <StatCard etiqueta="Total del Área de Servicio" valor={`S/ ${importe(resultado.total)}`} />
           </StatGroup>
           <TablaMecanicos filas={resultado.mecanicos} />
         </>

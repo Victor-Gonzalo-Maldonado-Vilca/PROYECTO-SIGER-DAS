@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { ResultadoEmision } from './PanelEmision';
+import { importe } from '@/lib/formato';
 
 /**
  * INT-022 Envío directo a SUNAT (TBL-23, BTN-33, BTN-34) e INT-021 Eliminación de comprobante
@@ -46,7 +47,7 @@ interface DatosEliminacion {
   cliente: string;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const NOMBRE_TIPO = { BOLETA: 'Boleta', FACTURA: 'Factura' } as const;
 
 const TEXTOS = {

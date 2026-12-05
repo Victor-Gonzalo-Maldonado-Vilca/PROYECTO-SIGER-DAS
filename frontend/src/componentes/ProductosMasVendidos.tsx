@@ -10,6 +10,7 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { CategoriaEstadistica, ProductosVendidos } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
+import { importe } from '@/lib/formato';
 
 // MOD-09 ILA-0064: SEL-33, SEL-34, INP-78, INP-79, BTN-79, BTN-80, TBL-42 y GRF-02.
 
@@ -20,7 +21,7 @@ const columnas: Columna<Producto>[] = [
   { id: 'nombre', header: 'Producto', accessorFn: (p) => p.nombre, meta: { clase: 'whitespace-normal' } },
   { id: 'categoria', header: 'Categoría', accessorFn: (p) => p.categoria },
   { id: 'cantidad', header: 'Cantidad vendida', accessorFn: (p) => p.cantidad, meta: { numerica: true } },
-  { id: 'monto', header: 'Monto total', accessorFn: (p) => p.monto, cell: ({ row }) => `S/ ${row.original.monto.toFixed(2)}`, meta: { numerica: true } },
+  { id: 'monto', header: 'Monto total', accessorFn: (p) => p.monto, cell: ({ row }) => `S/ ${importe(row.original.monto)}`, meta: { numerica: true } },
 ];
 
 const inicial = () => ({ tipo: 'MENSUAL' as TipoPeriodo, categoria: 'TODAS', ...periodoActual('MENSUAL') });

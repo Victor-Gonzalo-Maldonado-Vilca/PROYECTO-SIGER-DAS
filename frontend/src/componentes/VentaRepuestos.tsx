@@ -9,6 +9,7 @@ import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { api, leerErrorApi } from '../api/cliente';
 import type { Producto, ResultadoVentaRepuesto } from '../tipos';
+import { importe } from '@/lib/formato';
 
 // MOD-03 venta de repuestos (D4 de Docs/integrante-3.md): soporte sin ILA propia.
 
@@ -105,7 +106,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
                     value={p.id}
                     disabled={!(p.precioVenta > 0) || lineas.some((l, j) => j !== i && l.productoId === String(p.id))}
                   >
-                    {p.codigo} - {p.nombre} - S/ {p.precioVenta.toFixed(2)} - stock {p.stockActual}
+                    {p.codigo} - {p.nombre} - S/ {importe(p.precioVenta)} - stock {p.stockActual}
                   </option>
                 ))}
               </NativeSelect>
@@ -122,7 +123,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
         ))}
       </FormSection>
 
-      <p data-slot="total" className="text-right text-base font-semibold tabular-nums">Total: S/ {total.toFixed(2)}</p>
+      <p data-slot="total" className="text-right text-base font-semibold tabular-nums">Total: S/ {importe(total)}</p>
       <Acciones>
         <Button type="button" variant="outline" onClick={() => setLineas([...lineas, LINEA_VACIA])}>
           Agregar repuesto

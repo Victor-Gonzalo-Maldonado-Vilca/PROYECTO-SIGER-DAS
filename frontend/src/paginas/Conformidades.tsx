@@ -17,6 +17,7 @@ import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { MensajeError, TituloBloque } from '../componentes/TallerComunes';
 import HistorialConformidades from './HistorialConformidades';
 import { PanelFirma, type PanelFirmaRef } from '../componentes/PanelFirma';
+import { importe } from '@/lib/formato';
 
 /**
  * INT-075 — Registro de Conformidad de Servicio (ILA-0075, EDU-0019).
@@ -40,7 +41,7 @@ interface Resumen {
   precioTotal: number;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const ESTADO: Record<string, string> = { EN_PROCESO: 'En proceso', POR_ENTREGAR: 'Por entregar' };
 
 export default function Conformidades() {

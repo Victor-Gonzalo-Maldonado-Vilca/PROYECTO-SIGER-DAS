@@ -1,10 +1,11 @@
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import type { IngresoMecanico } from '../tipos';
+import { importe } from '@/lib/formato';
 
 const columnas: Columna<IngresoMecanico>[] = [
   { id: 'mecanico', header: 'Mecánico', accessorFn: (f) => f.mecanico },
   { id: 'servicios', header: 'Servicios atendidos', accessorFn: (f) => f.servicios, meta: { numerica: true } },
-  { id: 'total', header: 'Monto', accessorFn: (f) => f.total, cell: ({ row }) => `S/ ${row.original.total.toFixed(2)}`, meta: { numerica: true } },
+  { id: 'total', header: 'Monto', accessorFn: (f) => f.total, cell: ({ row }) => `S/ ${importe(row.original.total)}`, meta: { numerica: true } },
 ];
 
 // TBL-30 (ILA-0058) y TBL-38 (ILA-0060).

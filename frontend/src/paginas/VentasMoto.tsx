@@ -19,6 +19,7 @@ import { AsociarCliente } from '../componentes/AsociarCliente';
 import { ComprobanteVentaMoto } from '../componentes/ComprobanteVentaMoto';
 import { DetalleVenta, ModalEliminarVenta } from '../componentes/ModalesVentaMoto';
 import type { EstadoVenta, FilaVentaMoto, Usuario } from '../tipos';
+import { importe } from '@/lib/formato';
 
 /**
  * INT-012 — Gestión de Venta de Motos (EDU-0004).
@@ -52,7 +53,7 @@ interface ListadoVentas {
   mensaje: { codigo: string; texto: string } | null;
 }
 
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 
 const ETIQUETA_ESTADO: Record<EstadoVenta, string> = {
   SIN_CLIENTE: 'Sin cliente',

@@ -2,6 +2,7 @@ import { Codigo } from '@/componentes/celdas';
 import { Mensaje } from '@/componentes/Mensaje';
 import { TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import type { ErrorApi } from '../api/cliente';
+import { importe } from '@/lib/formato';
 
 export type Estado = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 export const ESTADO: Record<Estado, string> = { PENDIENTE: 'Pendiente', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada' };
@@ -70,7 +71,7 @@ export interface FilaTBL13 {
   costo: string;
 }
 
-export const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+export const soles = (n: number) => `S/ ${importe(n)}`;
 const numero = (v: string) => {
   const n = Number(v.replace(',', '.'));
   return Number.isFinite(n) ? n : 0;

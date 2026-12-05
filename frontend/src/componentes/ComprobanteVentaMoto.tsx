@@ -9,6 +9,7 @@ import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi } from '../api/cliente';
+import { importe } from '@/lib/formato';
 
 /**
  * ILA-0016 / INT-016 — Generar el comprobante de una venta de moto.
@@ -37,7 +38,7 @@ interface VistaPrevia {
   total: number;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const MSG_54 = 'MSG-54: No existen ventas de motos pendientes de generación de comprobante.';
 
 export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {

@@ -10,6 +10,7 @@ import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import type { Categoria, Producto } from '../tipos';
+import { importe } from '@/lib/formato';
 
 interface Props {
   productos: Producto[];
@@ -69,7 +70,7 @@ export function ListadoProductos({
       accessorFn: (p) => p.precioVenta,
       sortingFn: 'basic',
       meta: { numerica: true },
-      cell: ({ row: { original: p } }) => `S/ ${p.precioVenta.toFixed(2)}`,
+      cell: ({ row: { original: p } }) => `S/ ${importe(p.precioVenta)}`,
     },
     {
       id: 'semaforo',

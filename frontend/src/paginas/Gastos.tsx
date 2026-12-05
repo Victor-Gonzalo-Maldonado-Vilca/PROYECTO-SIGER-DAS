@@ -15,13 +15,14 @@ import { api, leerErrorApi } from '../api/cliente';
 import { CamposGasto, type FormularioGasto } from '../componentes/CamposGasto';
 import { UtilidadPeriodo } from '../componentes/UtilidadPeriodo';
 import type { AreaNegocio, CategoriaGasto, Gasto } from '../tipos';
+import { importe } from '@/lib/formato';
 
 // MOD-09 Gastos operativos (ILA-0039 a ILA-0042): INT-039 a INT-042 en una pantalla.
 
 const VACIO: FormularioGasto = { concepto: '', monto: '', fecha: '', categoriaId: '', areaId: '' };
 const SIN_FILTRO = { categoriaId: '', desde: '', hasta: '' };
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
 interface Edicion {

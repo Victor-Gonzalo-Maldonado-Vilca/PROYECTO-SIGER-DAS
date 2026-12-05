@@ -13,6 +13,7 @@ import { Input } from '@/componentes/ui/input';
 import { Textarea } from '@/componentes/ui/textarea';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { MensajeError, PanelEspera } from '../componentes/TallerComunes';
+import { importe } from '@/lib/formato';
 
 /**
  * INT-076 / INT-077 / INT-078 — Historial, edición y eliminación de conformidades (ILA-0076 a ILA-0078).
@@ -49,7 +50,7 @@ interface Filtro {
 type Modo = 'ver' | 'editar' | 'eliminar';
 
 const VACIO: Filtro = { q: '', desde: '', hasta: '' };
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+const soles = (n: number) => `S/ ${importe(n)}`;
 const MSG_06 = 'No se encontraron conformidades con los criterios ingresados.';
 
 export default function HistorialConformidades() {

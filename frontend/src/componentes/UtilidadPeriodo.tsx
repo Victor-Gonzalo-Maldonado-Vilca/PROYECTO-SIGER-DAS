@@ -7,6 +7,7 @@ import { Input } from '@/componentes/ui/input';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import { importe } from '@/lib/formato';
 
 // ILA-0043: SEL-14, BTN-08, LBL-29, LBL-30 y LBL-31.
 
@@ -49,19 +50,19 @@ export function UtilidadPeriodo() {
         <>
           <Mensaje tono="exito">{r.mensaje}</Mensaje>
           <StatGroup>
-            <StatCard etiqueta="Total de ingresos" valor={`S/ ${r.ingresos.toFixed(2)}`} />
+            <StatCard etiqueta="Total de ingresos" valor={`S/ ${importe(r.ingresos)}`} />
             <StatCard
               etiqueta="Total de gastos"
-              valor={`S/ ${r.gastos.toFixed(2)}`}
-              detalle={`(operativos S/ ${r.gastosOperativos.toFixed(2)} + sueldos S/ ${r.sueldos.toFixed(2)})`}
+              valor={`S/ ${importe(r.gastos)}`}
+              detalle={`(operativos S/ ${importe(r.gastosOperativos)} + sueldos S/ ${importe(r.sueldos)})`}
             />
             <StatCard
               etiqueta="Utilidad del período"
               valor={
                 r.utilidad < 0 ? (
-                  <StatusBadge estado="RECHAZADO">Pérdida: S/ {r.utilidad.toFixed(2)}</StatusBadge>
+                  <StatusBadge estado="RECHAZADO">Pérdida: S/ {importe(r.utilidad)}</StatusBadge>
                 ) : (
-                  `S/ ${r.utilidad.toFixed(2)}`
+                  `S/ ${importe(r.utilidad)}`
                 )
               }
             />
