@@ -1,11 +1,10 @@
 import { DataTable, type Columna } from '@/componentes/DataTable';
-import { DosLineas } from '@/componentes/celdas';
+import { DosLineas, FechaHora } from '@/componentes/celdas';
 import { SEMAFORO } from '@/componentes/InventarioComun';
 import { DetailSheet } from '@/componentes/SidePanel';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import type { MovimientoKardex, Producto } from '../tipos';
 
-const fechaHora = (iso: string) => new Date(iso).toLocaleString('es-PE');
 
 const referencia = (m: MovimientoKardex) =>
   m.ordenServicio
@@ -17,7 +16,7 @@ const referencia = (m: MovimientoKardex) =>
       : (m.observacion ?? '—');
 
 const COLUMNAS: Columna<MovimientoKardex>[] = [
-  { id: 'fecha', header: 'Fecha', accessorFn: (m) => m.fecha, cell: ({ row }) => fechaHora(row.original.fecha) },
+  { id: 'fecha', header: 'Fecha', accessorFn: (m) => m.fecha, cell: ({ row }) => <FechaHora iso={row.original.fecha} /> },
   {
     id: 'movimiento',
     header: 'Movimiento',

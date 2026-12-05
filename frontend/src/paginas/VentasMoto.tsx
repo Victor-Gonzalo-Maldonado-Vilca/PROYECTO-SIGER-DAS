@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { Bike, Eye, Pencil, Receipt, Trash2 } from 'lucide-react';
 import { Campo } from '@/componentes/Campo';
-import { Codigo, DosLineas } from '@/componentes/celdas';
+import { Codigo, DosLineas, FechaHora } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { FormSection } from '@/componentes/FormSection';
 import { Mensaje } from '@/componentes/Mensaje';
@@ -197,18 +197,30 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
 
   const columnas: Columna<FilaVentaMoto>[] = [
     { id: 'nroVenta', header: 'N.° venta', accessorFn: (v) => v.nroVenta, cell: ({ row }) => <Codigo>{row.original.nroVenta}</Codigo> },
-    { id: 'fecha', header: 'Fecha', accessorFn: (v) => v.fecha, cell: ({ row }) => new Date(row.original.fecha).toLocaleString('es-PE') },
+    { id: 'fecha', header: 'Fecha', accessorFn: (v) => v.fecha, cell: ({ row }) => <FechaHora iso={row.original.fecha} /> },
     {
       id: 'moto',
       header: 'Marca / Modelo',
       accessorFn: (v) => `${v.marca} ${v.modelo}`,
       cell: ({ row: { original: v } }) => (
-        <DosLineas principal={`${v.marca} ${v.modelo}`} secundario={v.tipoVehiculo === 'MOTOCARGUERO' ? `Motocarguero, ${v.color}` : v.color} />
+        <DosLineas
+          principal={`${v.marca} ${v.modelo}`}
+          secundario={[v.anio, v.tipoVehiculo === 'MOTOCARGUERO' ? 'Motocarguero' : null, v.color].filter(Boolean).join(', ')}
+        />
       ),
     },
-    { id: 'anio', header: 'Año', accessorFn: (v) => v.anio, meta: { numerica: true } },
-    { id: 'numeroMotor', header: 'N.° motor', accessorFn: (v) => v.numeroMotor, cell: ({ row }) => <Codigo>{row.original.numeroMotor}</Codigo> },
-    { id: 'numeroChasis', header: 'N.° chasis', accessorFn: (v) => v.numeroChasis, cell: ({ row }) => <Codigo>{row.original.numeroChasis}</Codigo> },
+    // D21: motor y chasis en una sola columna para evitar el desplazamiento horizontal.
+    {
+      id: 'motorChasis',
+      header: 'Motor / chasis',
+      accessorFn: (v) => v.numeroMotor,
+      cell: ({ row: { original: v } }) => (
+        <span className="flex flex-col">
+          <Codigo>{v.numeroMotor}</Codigo>
+          <Codigo className="font-normal text-muted-foreground">{v.numeroChasis}</Codigo>
+        </span>
+      ),
+    },
     {
       id: 'precio',
       header: 'Precio',
@@ -221,7 +233,13 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
           soles(v.precio)
         ),
     },
-    { id: 'cliente', header: 'Cliente', accessorFn: (v) => v.cliente ?? '—' },
+    {
+      id: 'cliente',
+      header: 'Cliente',
+      accessorFn: (v) => v.cliente ?? '—',
+      meta: { clase: 'max-w-52' },
+      cell: ({ row }) => <DosLineas principal={row.original.cliente ?? '—'} />,
+    },
     {
       id: 'estado',
       header: 'Estado',

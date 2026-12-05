@@ -1,6 +1,6 @@
 import { Eye, FileBarChart, Search, Trash2 } from 'lucide-react';
 import { Campo } from '@/componentes/Campo';
-import { Codigo } from '@/componentes/celdas';
+import { Codigo, FechaHora } from '@/componentes/celdas';
 import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
@@ -100,7 +100,7 @@ export function HistorialReportes() {
       id: 'generado',
       header: 'Generado',
       accessorFn: (r) => r.fechaGeneracion,
-      cell: ({ row }) => new Date(row.original.fechaGeneracion).toLocaleString('es-PE'),
+      cell: ({ row }) => <FechaHora iso={row.original.fechaGeneracion} />,
     },
     {
       id: 'acciones',

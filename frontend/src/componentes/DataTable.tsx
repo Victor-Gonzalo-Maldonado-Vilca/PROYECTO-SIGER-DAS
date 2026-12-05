@@ -60,7 +60,7 @@ const INTERACTIVO = 'button, a, input, select, textarea, label, [role="menuitem"
 const plural = (n: number) => `${n} ${n === 1 ? 'resultado' : 'resultados'}`;
 
 // Desde md las acciones quedan a la vista; en móvil taparían los datos.
-const FIJA = 'bg-card md:sticky md:right-0 md:border-l';
+const FIJA = 'bg-card md:sticky md:right-0';
 
 export function DataTable<T>({
   columnas, datos, idDeFila, porPagina = 10, cargando = false, vacio = 'No hay registros.', filtro = '', claseDeFila,
@@ -168,7 +168,7 @@ export function DataTable<T>({
                   return (
                     <TableHead
                       key={h.id}
-                      className={cn(meta?.numerica && 'text-right', h.column.id === 'acciones' && 'bg-muted md:sticky md:right-0', meta?.clase)}
+                      className={cn(meta?.numerica && 'text-right', h.column.id === 'acciones' && 'bg-card md:sticky md:right-0', meta?.clase)}
                       aria-sort={direccion ? (direccion === 'asc' ? 'ascending' : 'descending') : undefined}
                     >
                       {h.column.getCanSort() ? (
@@ -176,10 +176,11 @@ export function DataTable<T>({
                           type="button"
                           data-slot="data-table-sort"
                           onClick={h.column.getToggleSortingHandler()}
-                          className={cn('inline-flex cursor-pointer items-center gap-1 rounded-sm hover:text-foreground', meta?.numerica && 'flex-row-reverse')}
+                          className={cn('inline-flex cursor-pointer items-center gap-1 rounded-sm hover:text-foreground', direccion && 'text-foreground', meta?.numerica && 'flex-row-reverse')}
                         >
                           {contenido}
-                          <Icono aria-hidden="true" className={cn('size-3', !direccion && 'opacity-50')} />
+                          {/* D21: el icono solo aparece en la columna ordenada o al pasar el puntero o el foco. */}
+                          <Icono aria-hidden="true" className={cn('size-3 transition-opacity duration-fast', !direccion && 'opacity-0 group-hover/th:opacity-60 group-focus-within/th:opacity-60')} />
                         </button>
                       ) : (
                         contenido
