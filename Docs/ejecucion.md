@@ -106,3 +106,9 @@ pnpm test                  # pruebas unitarias de los casos de uso (no requieren
 pnpm test:integracion  # rollback y concurrencia contra PostgreSQL (requiere docker compose up -d)
 pnpm typecheck
 ```
+
+```bash
+cd frontend
+pnpm test                  # pruebas de componentes con jsdom (no requieren backend)
+pnpm build
+```
