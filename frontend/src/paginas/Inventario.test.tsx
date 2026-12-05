@@ -25,8 +25,8 @@ describe('Inventario: pestaña de venta de repuestos', () => {
     ['MECANICO', false],
   ])('para %s, visible: %s', async (rol, visible) => {
     montar(rol);
-    await screen.findByRole('button', { name: /Productos/ });
+    await screen.findByRole('tab', { name: /Productos/ });
 
-    expect(screen.queryByRole('button', { name: 'Venta de repuestos' }) !== null).toBe(visible);
+    expect(screen.queryByRole('tab', { name: 'Venta de repuestos' }) !== null).toBe(visible);
   });
 });

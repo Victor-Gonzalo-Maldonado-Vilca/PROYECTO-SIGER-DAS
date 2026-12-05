@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Campo, REJILLA } from "@/componentes/Campo";
+import { DataTable, type Columna } from "@/componentes/DataTable";
+import { MensajeError } from "@/componentes/InventarioComun";
+import { Mensaje } from "@/componentes/Mensaje";
+import { Acciones, SUPERFICIE, TituloSeccion } from "@/componentes/Panel";
+import { StatusBadge } from "@/componentes/StatusBadge";
+import { Button } from "@/componentes/ui/button";
+import { Input } from "@/componentes/ui/input";
+import { NativeSelect } from "@/componentes/ui/native-select";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
 import type { AlertaStock, NivelSemaforo, Producto } from "../tipos";
 
@@ -108,53 +117,133 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
     }
   };
 
+  const columnasEstado: Columna<Producto>[] = [
+    {
+      id: "producto",
+      header: "Producto",
+      accessorFn: (p) => `${p.codigo} · ${p.nombre}`,
+      meta: { clase: "min-w-60 whitespace-normal" },
+    },
+    {
+      id: "stock",
+      header: "Stock actual",
+      accessorFn: (p) => p.stockActual,
+      sortingFn: "basic",
+      meta: { numerica: true },
+    },
+    {
+      id: "minimo",
+      header: "Umbral mínimo",
+      accessorFn: (p) => p.stockMinimo ?? -1,
+      sortingFn: "basic",
+      meta: { numerica: true },
+      cell: ({ row }) => row.original.stockMinimo ?? "—",
+    },
+    {
+      id: "semaforo",
+      header: "Semáforo",
+      accessorFn: (p) => SEMAFORO[p.semaforo],
+      cell: ({ row: { original: p } }) => (
+        <StatusBadge estado={p.semaforo}>{SEMAFORO[p.semaforo]}</StatusBadge>
+      ),
+    },
+  ];
+  if (esAdmin) {
+    columnasEstado.push({
+      id: "acciones",
+      header: () => <span className="sr-only">Acciones</span>,
+      enableSorting: false,
+      cell: ({ row: { original: p } }) => (
+        <div className="flex justify-end">
+          <Button type="button" variant="ghost" size="sm" onClick={() => abrir(p)}>
+            Editar
+          </Button>
+        </div>
+      ),
+    });
+  }
+
+  const columnasAlertas: Columna<AlertaStock>[] = [
+    {
+      id: "producto",
+      header: "Producto",
+      accessorFn: (a) => a.producto,
+      meta: { clase: "min-w-60 whitespace-normal" },
+    },
+    {
+      id: "stock",
+      header: "Stock al alertar",
+      accessorFn: (a) => a.stock,
+      sortingFn: "basic",
+      meta: { numerica: true },
+    },
+    {
+      id: "umbral",
+      header: "Umbral",
+      accessorFn: (a) => a.umbral,
+      sortingFn: "basic",
+      meta: { numerica: true },
+    },
+    {
+      id: "generada",
+      header: "Generada",
+      accessorFn: (a) => a.fechaGeneracion,
+      cell: ({ row }) => fecha(row.original.fechaGeneracion),
+    },
+    {
+      id: "resuelta",
+      header: "Resuelta",
+      accessorFn: (a) => a.fechaResolucion ?? "",
+      cell: ({ row }) => fecha(row.original.fechaResolucion),
+    },
+    { id: "estado", header: "Estado", accessorFn: (a) => ESTADO_ALERTA[a.estado] },
+  ];
+
   return (
     <>
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {aviso && <p className="mensaje alerta">{aviso}</p>}
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+      {aviso && <Mensaje tono="alerta">{aviso}</Mensaje>}
 
-      <div className="tarjeta">
-        <h3>Estado de stock</h3>
-        <div className="acciones izquierda">
-          <label>
-            Nivel de stock
-            <select value={color} onChange={(e) => setColor(e.target.value)}>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>Estado de stock</TituloSeccion>
+        <div className="flex flex-wrap items-end gap-3">
+          <Campo etiqueta="Nivel de stock" className="w-full sm:w-44">
+            <NativeSelect value={color} onChange={(e) => setColor(e.target.value)}>
               <option value="">Todos</option>
               <option value="VERDE">Verde</option>
               <option value="AMBAR">Ámbar</option>
               <option value="ROJO">Rojo</option>
-            </select>
-          </label>
-          <button onClick={() => void cargar(color)}>Buscar</button>
-          <button
-            className="secundario"
+            </NativeSelect>
+          </Campo>
+          <Button type="button" variant="outline" onClick={() => void cargar(color)}>
+            Buscar
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
             onClick={() => {
               setColor("");
               void cargar("");
             }}
           >
             Limpiar filtros
-          </button>
+          </Button>
           {esAdmin && !editando && (
-            <button className="secundario" onClick={() => abrir(null)}>
+            <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => abrir(null)}>
               Configurar umbral
-            </button>
+            </Button>
           )}
         </div>
 
         {editando && (
-          <form onSubmit={guardar} noValidate>
-            <div className="rejilla">
-              <label
-                className={error?.campo === "productoId" ? "invalido" : ""}
-              >
-                Producto
-                <select
+          <form className={SUPERFICIE} onSubmit={guardar} noValidate>
+            <div className={REJILLA}>
+              <Campo etiqueta="Producto">
+                <NativeSelect
                   value={form.productoId}
                   disabled={bloqueado}
-                  onChange={(e) =>
-                    setForm({ ...form, productoId: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, productoId: e.target.value })}
+                  aria-invalid={error?.campo === "productoId"}
                 >
                   <option value="">Seleccione…</option>
                   {filas.map((p) => (
@@ -162,123 +251,49 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
                       {p.codigo} · {p.nombre}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className={error?.campo === "umbral" ? "invalido" : ""}>
-                Umbral mínimo
-                <input
+                </NativeSelect>
+              </Campo>
+              <Campo etiqueta="Umbral mínimo">
+                <Input
                   inputMode="numeric"
                   value={form.umbral}
                   onChange={(e) => setForm({ ...form, umbral: e.target.value })}
+                  aria-invalid={error?.campo === "umbral"}
                 />
-              </label>
+              </Campo>
             </div>
-            {error && (
-              <p className="mensaje error">
-                {error.codigo && <strong>{error.codigo}: </strong>}
-                {error.mensaje}
-              </p>
-            )}
-            <div className="acciones izquierda">
-              <button type="submit" disabled={guardando}>
+            <MensajeError error={error} />
+            <Acciones className="justify-start">
+              <Button type="submit" disabled={guardando}>
                 {guardando ? "Guardando…" : "Guardar"}
-              </button>
-              <button
-                type="button"
-                className="secundario"
-                onClick={() => setEditando(false)}
-              >
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setEditando(false)}>
                 Cancelar
-              </button>
-            </div>
+              </Button>
+            </Acciones>
           </form>
         )}
 
-        {errorListado && <p className="mensaje error">{errorListado}</p>}
-        <div className="tabla-contenedor">
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Stock actual</th>
-                <th>Umbral mínimo</th>
-                <th>Semáforo</th>
-                {esAdmin && <th></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {!cargado && (
-                <tr>
-                  <td colSpan={5}>Cargando…</td>
-                </tr>
-              )}
-              {cargado && filas.length === 0 && (
-                <tr>
-                  <td colSpan={5}>
-                    {vacio ?? "No hay productos registrados."}
-                  </td>
-                </tr>
-              )}
-              {filas.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    {p.codigo} · {p.nombre}
-                  </td>
-                  <td>{p.stockActual}</td>
-                  <td>{p.stockMinimo ?? "—"}</td>
-                  <td>
-                    <span className={`semaforo ${p.semaforo}`}>
-                      {SEMAFORO[p.semaforo]}
-                    </span>
-                  </td>
-                  {esAdmin && (
-                    <td>
-                      <button className="secundario" onClick={() => abrir(p)}>
-                        Editar
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
+        <DataTable
+          columnas={columnasEstado}
+          datos={filas}
+          idDeFila={(p) => String(p.id)}
+          cargando={!cargado}
+          vacio={vacio ?? "No hay productos registrados."}
+        />
+      </section>
 
-      <div className="tarjeta">
-        <h3>Alertas de stock mínimo</h3>
-        <div className="tabla-contenedor">
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Stock al alertar</th>
-                <th>Umbral</th>
-                <th>Generada</th>
-                <th>Resuelta</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cargado && alertas.length === 0 && (
-                <tr>
-                  <td colSpan={6}>Aún no se generó ninguna alerta.</td>
-                </tr>
-              )}
-              {alertas.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.producto}</td>
-                  <td>{a.stock}</td>
-                  <td>{a.umbral}</td>
-                  <td>{fecha(a.fechaGeneracion)}</td>
-                  <td>{fecha(a.fechaResolucion)}</td>
-                  <td>{ESTADO_ALERTA[a.estado]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>Alertas de stock mínimo</TituloSeccion>
+        <DataTable
+          columnas={columnasAlertas}
+          datos={alertas}
+          idDeFila={(a) => String(a.id)}
+          cargando={!cargado}
+          vacio="Aún no se generó ninguna alerta."
+        />
+      </section>
     </>
   );
 }
