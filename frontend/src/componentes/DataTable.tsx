@@ -12,7 +12,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Search, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EmptyState } from '@/componentes/EmptyState';
 import { Button } from '@/componentes/ui/button';
 import { Checkbox } from '@/componentes/ui/checkbox';
@@ -70,6 +70,13 @@ export function DataTable<T>({
   const [busqueda, setBusqueda] = useState('');
   const [pagina, setPagina] = useState<PaginationState>({ pageIndex: 0, pageSize: porPagina });
   const seleccionable = alSeleccionar !== undefined;
+  // Una carga rápida (cambio de pestaña) no debe parpadear: el esqueleto espera 300 ms.
+  const [esqueleto, setEsqueleto] = useState(false);
+  useEffect(() => {
+    if (!cargando) return setEsqueleto(false);
+    const espera = setTimeout(() => setEsqueleto(true), 300);
+    return () => clearTimeout(espera);
+  }, [cargando]);
 
   const columnaSeleccion: Columna<T> = {
     id: 'seleccion',
@@ -187,10 +194,15 @@ export function DataTable<T>({
             {cargando ? (
               <TableRow>
                 <TableCell colSpan={columnasVisibles}>
-                  <div role="status" className="flex flex-col gap-2">
+                  <div role="status" className="flex min-h-24 flex-col justify-center gap-3">
                     <span className="sr-only">Cargando…</span>
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
+                    {esqueleto && (
+                      <>
+                        <Skeleton className="h-3 w-full" />
+                        <Skeleton className="h-3 w-5/6" />
+                        <Skeleton className="h-3 w-2/3" />
+                      </>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

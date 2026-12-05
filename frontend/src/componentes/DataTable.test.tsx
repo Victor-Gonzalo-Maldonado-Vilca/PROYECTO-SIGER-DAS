@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DataTable, type Columna } from './DataTable';
 
@@ -90,6 +90,20 @@ describe('DataTable', () => {
     expect(screen.getByText('No hay productos.')).toBeDefined();
     rerender(tabla({ datos: [], cargando: true }));
     expect(screen.getByRole('status').textContent).toContain('Cargando');
+  });
+
+  it('en cargas rápidas no pinta el esqueleto, y si tarda lo pinta en tono neutro', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(tabla({ datos: [], cargando: true }));
+      expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
+      act(() => vi.advanceTimersByTime(400));
+      const barra = container.querySelector('[data-slot="skeleton"]');
+      expect(barra?.className).toContain('bg-muted');
+      expect(barra?.className).not.toContain('bg-accent');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('no queda en una página inexistente cuando se reducen los datos', () => {
