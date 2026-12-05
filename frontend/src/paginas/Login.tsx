@@ -37,7 +37,7 @@ export default function Login({ alIngresar }: { alIngresar: (u: Usuario) => void
         <AppBrand />
         <div className="flex max-w-md flex-col gap-6">
           <p className="text-3xl font-semibold text-balance">Ventas, taller, inventario y finanzas en un solo sistema.</p>
-          <ul aria-label="Áreas del sistema" className="grid grid-cols-2 gap-x-8 text-sm text-sidebar-muted">
+          <ul data-slot="areas-sistema" aria-label="Áreas del sistema" className="grid grid-cols-2 gap-x-8 text-sm text-sidebar-muted">
             {AREAS.map((area) => (
               <li key={area} className="border-t border-sidebar-border py-2.5">{area}</li>
             ))}

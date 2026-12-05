@@ -319,7 +319,6 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                 datos={ventas}
                 idDeFila={(v) => String(v.id)}
                 cargando={!cargado}
-                buscar="Buscar venta"
                 alAbrirFila={setVerDetalle}
                 IconoVacio={Bike}
                 accionVacia={
