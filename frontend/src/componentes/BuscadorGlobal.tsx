@@ -24,7 +24,9 @@ export function BuscadorGlobal({ pantallas, alNavegar }: Props) {
     const alPulsar = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      setAbierto((v) => !v);
+      // Con un modal abierto, navegar perdería el formulario en curso.
+      const hayModal = document.querySelector('.fondo-modal, [role="dialog"], [role="alertdialog"]') !== null;
+      setAbierto((v) => !v && !hayModal);
     };
     window.addEventListener('keydown', alPulsar);
     return () => window.removeEventListener('keydown', alPulsar);

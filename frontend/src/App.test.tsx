@@ -92,6 +92,15 @@ describe('App: contenedor principal', () => {
     expect(ruta()).toContain('Proformas');
   });
 
+  it('no abre la búsqueda mientras hay un modal abierto', async () => {
+    await abrirComo(vendedor);
+    const modal = document.body.appendChild(document.createElement('div'));
+    modal.className = 'fondo-modal';
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    modal.remove();
+  });
+
   it('cierra sesión desde el menú de usuario', async () => {
     await abrirComo(vendedor);
     fireEvent.keyDown(screen.getByRole('button', { name: /Ana Torres/ }), { key: 'Enter' });

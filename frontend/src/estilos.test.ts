@@ -71,6 +71,14 @@ describe('sistema de diseño', () => {
     expect(infractores).toEqual([]);
   });
 
+  it('el modal heredado queda por encima del encabezado y del menú', () => {
+    const modal = Number(leer('estilos.css').match(/\.fondo-modal \{[^}]*z-index: (\d+)/)?.[1]);
+    const capas = ['componentes/AppShell.tsx', 'componentes/ui/sidebar.tsx'].flatMap((a) =>
+      [...leer(a).matchAll(/\bz-(\d+)\b/g)].map((m) => Number(m[1])),
+    );
+    expect(modal).toBeGreaterThan(Math.max(...capas));
+  });
+
   it('cn conserva a la vez los tokens propios de tamaño y el color de texto', () => {
     expect(cn('text-aux', 'text-muted-foreground')).toBe('text-aux text-muted-foreground');
     expect(cn('p-page', 'p-4')).toBe('p-4');
