@@ -94,6 +94,8 @@ describe('sistema de diseño', () => {
   // S11: el menú compacto debe seguir alcanzando todas las pantallas.
   it('el menú compacto conserva el scroll vertical', () => {
     expect(leer('componentes/ui/sidebar.tsx')).not.toContain('group-data-[collapsible=icon]:overflow-hidden');
+    // La barra de scroll no debe comerse los 48 px del menú compacto.
+    expect(leer('componentes/ui/sidebar.tsx')).toContain('group-data-[collapsible=icon]:[scrollbar-width:none]');
   });
 
   it('cn conserva a la vez los tokens propios de tamaño y el color de texto', () => {
