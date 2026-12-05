@@ -22,18 +22,18 @@
   --secondary: #e8eff5;
   --secondary-foreground: #173b5e;
   --muted: #edf2f6;
-  --muted-foreground: #64748b;
-  --accent: #168aad;
+  --muted-foreground: #5e6d84;
+  --accent: #117391;
   --accent-foreground: #ffffff;
   --destructive: #c74646;
   --destructive-foreground: #ffffff;
   --border: #dce4ec;
   --input: #dce4ec;
-  --ring: #168aad;
+  --ring: #117391;
 
   --success: #21866b;
   --warning: #b7791f;
-  --information: #168aad;
+  --information: #117391;
   /* S16: fondo suave y texto oscuro para estados con contraste AA. */
   --success-soft: #e4f2ee;
   --success-strong: #17604d;
@@ -51,7 +51,7 @@
   --sidebar-accent: #e8eff5;
   --sidebar-accent-foreground: #173b5e;
   --sidebar-border: #dce4ec;
-  --sidebar-ring: #168aad;
+  --sidebar-ring: #117391;
 
   --overlay: rgb(27 40 56 / 0.5);
   --radius: 0.375rem;

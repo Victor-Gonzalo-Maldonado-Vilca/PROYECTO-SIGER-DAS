@@ -30,6 +30,34 @@ describe('sistema de diseño', () => {
     }
   });
 
+  // S16: texto AA (4.5) sobre todas las superficies donde aparece.
+  it('el texto atenuado y el cian cumplen el contraste mínimo', () => {
+    const css = leer('index.css');
+    const token = (nombre: string) => {
+      const hex = css.match(new RegExp(`--${nombre}:\\s*(#[0-9a-f]{6})`, 'i'))?.[1];
+      expect(hex, nombre).toBeDefined();
+      return hex as string;
+    };
+    const luz = (hex: string) =>
+      [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+        .reduce((suma, c, i) => suma + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const contraste = (a: string, b: string) => {
+      const [claro, oscuro] = [luz(token(a)), luz(token(b))].sort((x, y) => y - x);
+      return (claro + 0.05) / (oscuro + 0.05);
+    };
+    const superficies = ['card', 'background', 'muted', 'secondary'];
+    const pares = [
+      ...['muted-foreground', 'accent'].flatMap((texto) => superficies.map((fondo) => [texto, fondo])),
+      ['accent-foreground', 'accent'],
+    ];
+    for (const [texto, fondo] of pares) {
+      expect(contraste(texto, fondo), `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect([token('ring'), token('information'), token('sidebar-ring')]).toEqual(Array(3).fill(token('accent')));
+  });
+
   it('no usa colores fuera de index.css', () => {
     const infractores = archivos
       .filter((a) => !PERMITIDOS.includes(relative(raiz, join(raiz, a))))
