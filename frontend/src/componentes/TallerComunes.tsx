@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Mensaje } from '@/componentes/Mensaje';
-import { SUPERFICIE } from '@/componentes/Panel';
-import { Button } from '@/componentes/ui/button';
+import { DetailSheet } from '@/componentes/SidePanel';
 import type { ErrorApi } from '../api/cliente';
 
 // Piezas de presentación compartidas por las pantallas de taller (MOD-06).
@@ -23,18 +22,15 @@ export function MensajeError({ error, children }: { error: ErrorApi; children?: 
   );
 }
 
-// Panel mientras se carga el registro o cuando la carga falla.
-export function PanelEspera({ error, texto, alVolver }: { error: ErrorApi | null; texto: string; alVolver: () => void }) {
+// Panel lateral mientras se carga el registro o cuando la carga falla.
+export function PanelEspera({ error, texto, titulo, alVolver }: { error: ErrorApi | null; texto: string; titulo: string; alVolver: () => void }) {
   return (
-    <div className={SUPERFICIE}>
+    <DetailSheet abierto titulo={titulo} alCerrar={alVolver}>
       {error ? (
         <Mensaje tono="error">{error.mensaje}</Mensaje>
       ) : (
         <p data-slot="texto" role="status" className="text-sm text-muted-foreground">{texto}</p>
       )}
-      <Button type="button" variant="outline" className="self-start" onClick={alVolver}>
-        Volver
-      </Button>
-    </div>
+    </DetailSheet>
   );
 }

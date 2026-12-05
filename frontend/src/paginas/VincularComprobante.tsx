@@ -2,21 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { Campo } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
 import { PageHeader } from '@/componentes/PageHeader';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Codigo } from '@/componentes/celdas';
+import { Acciones } from '@/componentes/Panel';
+import { DetailList } from '@/componentes/SidePanel';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import { Button } from '@/componentes/ui/button';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
-import { MensajeError, Sutil, TituloBloque } from '../componentes/TallerComunes';
+import { MensajeError, TituloBloque } from '../componentes/TallerComunes';
 import { ESTADO_ORDEN } from './EditarOrden';
 
 /**
  * INT-007 — Vincular repuestos y servicios con el comprobante de pago
  * (ILA-0007, EDU-0002, CU-TAL-08). Solo el Administrador (ACT-0001).
- * SEL-04 orden Finalizado · TBL-05 cliente · TBL-06 vehículo · TBL-07 servicios
- * · TBL-02 repuestos · BTN-10 Vincular comprobante · LBL-05 comprobante
- * · BTN-11 Confirmar vinculación · BTN-02 Cancelar vinculación · LBL-01 / LBL-02.
+ * SEL-04 orden Finalizado, TBL-05 cliente, TBL-06 vehículo, TBL-07 servicios, TBL-02 repuestos,
+ * BTN-10 Vincular comprobante, LBL-05 comprobante, BTN-11 Confirmar vinculación,
+ * BTN-02 Cancelar vinculación y LBL-01 / LBL-02. Pantalla de un solo flujo: sin panel lateral.
  */
 
 interface OrdenPorVincular {
@@ -140,12 +142,12 @@ export default function VincularComprobante() {
       <PageHeader titulo="Vincular comprobante de pago" />
 
       <div className="flex flex-col gap-3">
-        <Campo className="max-w-xl" etiqueta={<>Orden de servicio Finalizada <Sutil>(SEL-04)</Sutil></>}>
+        <Campo className="max-w-xl" etiqueta="Orden de servicio finalizada">
           <NativeSelect value={ordenId} onChange={(e) => seleccionar(e.target.value)}>
             <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes finalizadas por vincular'}</option>
             {ordenes.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.nroOrden} · {o.cliente} · {o.placa ?? 'sin placa'} ·{' '}
+                {o.nroOrden} - {o.cliente} - {o.placa ?? 'sin placa'} -{' '}
                 {o.comprobanteEmitido ? 'Comprobante emitido' : 'Pendiente de Facturación'}
               </option>
             ))}
@@ -156,42 +158,41 @@ export default function VincularComprobante() {
       </div>
 
       {detalle && (
-        <div className={SUPERFICIE}>
-          <TituloSeccion
-            acciones={
-              <StatusBadge estado={detalle.orden.estado}>{ESTADO_ORDEN[detalle.orden.estado] ?? detalle.orden.estado}</StatusBadge>
-            }
-          >
-            Orden {detalle.orden.nroOrden}
-          </TituloSeccion>
+        <div className="flex flex-col gap-section border-t pt-section">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 data-slot="seccion-titulo" className="text-lg font-semibold">
+              Orden {detalle.orden.nroOrden}
+            </h2>
+            <StatusBadge estado={detalle.orden.estado}>{ESTADO_ORDEN[detalle.orden.estado] ?? detalle.orden.estado}</StatusBadge>
+          </div>
 
-          <div className="grid gap-4 text-sm sm:grid-cols-2">
+          <div className="grid gap-section sm:grid-cols-2">
             <div className="flex flex-col gap-1">
-              <TituloBloque>Cliente (TBL-05)</TituloBloque>
-              <p data-slot="texto">
-                {detalle.cliente.nombre}
-                <br />
-                <Sutil>
-                  {detalle.cliente.tipoDocumento
-                    ? `${detalle.cliente.tipoDocumento} ${detalle.cliente.numeroDocumento}`
-                    : 'Sin documento'}{' '}
-                  · Celular {detalle.cliente.telefono ?? '—'}
-                </Sutil>
-              </p>
+              <TituloBloque>Cliente</TituloBloque>
+              <DetailList
+                datos={[
+                  { etiqueta: 'Nombre', valor: detalle.cliente.nombre },
+                  {
+                    etiqueta: 'Documento',
+                    valor: detalle.cliente.tipoDocumento ? `${detalle.cliente.tipoDocumento} ${detalle.cliente.numeroDocumento}` : 'Sin documento',
+                  },
+                  { etiqueta: 'Celular', valor: detalle.cliente.telefono },
+                ]}
+              />
             </div>
             <div className="flex flex-col gap-1">
-              <TituloBloque>Vehículo (TBL-06)</TituloBloque>
-              <p data-slot="texto">
-                Placa {detalle.vehiculo.placa ?? '—'}
-                <br />
-                <Sutil>
-                  {detalle.vehiculo.modelo ?? 'Modelo —'} · {detalle.vehiculo.color ?? 'Color —'}
-                </Sutil>
-              </p>
+              <TituloBloque>Vehículo</TituloBloque>
+              <DetailList
+                datos={[
+                  { etiqueta: 'Placa', valor: detalle.vehiculo.placa ? <Codigo>{detalle.vehiculo.placa}</Codigo> : null },
+                  { etiqueta: 'Modelo', valor: detalle.vehiculo.modelo },
+                  { etiqueta: 'Color', valor: detalle.vehiculo.color },
+                ]}
+              />
             </div>
           </div>
 
-          <TituloBloque>Servicios realizados (TBL-07)</TituloBloque>
+          <TituloBloque>Servicios realizados</TituloBloque>
           <Table>
             <TableHeader>
               <TableRow>
@@ -211,8 +212,8 @@ export default function VincularComprobante() {
                 detalle.servicios.map((s, k) => (
                   <TableRow key={k}>
                     <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
-                    <TableCell className="text-right">{s.cantidad}</TableCell>
-                    <TableCell className="text-right">{soles(s.subtotal)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{s.cantidad}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(s.subtotal)}</TableCell>
                   </TableRow>
                 ))
               )}
@@ -221,13 +222,13 @@ export default function VincularComprobante() {
               <TableFooter>
                 <TableRow className="font-semibold">
                   <TableCell colSpan={2}>Total servicios</TableCell>
-                  <TableCell className="text-right">{soles(totalServicios)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{soles(totalServicios)}</TableCell>
                 </TableRow>
               </TableFooter>
             )}
           </Table>
 
-          <TituloBloque>Repuestos utilizados (TBL-02)</TituloBloque>
+          <TituloBloque>Repuestos utilizados</TituloBloque>
           <Table>
             <TableHeader>
               <TableRow>
@@ -248,11 +249,13 @@ export default function VincularComprobante() {
               ) : (
                 detalle.repuestos.map((r) => (
                   <TableRow key={r.productoId}>
-                    <TableCell>{r.codigo}</TableCell>
+                    <TableCell>
+                      <Codigo>{r.codigo}</Codigo>
+                    </TableCell>
                     <TableCell className="whitespace-normal">{r.nombre}</TableCell>
-                    <TableCell className="text-right">{r.cantidad}</TableCell>
-                    <TableCell className="text-right">{soles(r.precioUnitario)}</TableCell>
-                    <TableCell className="text-right">{soles(r.subtotal)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.cantidad}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(r.precioUnitario)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(r.subtotal)}</TableCell>
                   </TableRow>
                 ))
               )}
@@ -261,7 +264,7 @@ export default function VincularComprobante() {
               <TableFooter>
                 <TableRow className="font-semibold">
                   <TableCell colSpan={4}>Total repuestos</TableCell>
-                  <TableCell className="text-right">{soles(totalRepuestos)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{soles(totalRepuestos)}</TableCell>
                 </TableRow>
               </TableFooter>
             )}
@@ -273,17 +276,14 @@ export default function VincularComprobante() {
           {documento && (
             // LBL-05
             <div className="flex flex-col gap-2 border-t pt-4 text-sm">
-              <TituloBloque>
-                {vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'} (LBL-05)
-              </TituloBloque>
-              <p data-slot="texto">
-                <strong>{TIPO[documento.tipo] ?? documento.tipo}</strong> {documento.numeroCompleto} ·{' '}
-                {new Date(documento.fechaEmision).toLocaleString('es-PE')}
-                <br />
-                <Sutil>
-                  {documento.cliente.nombre} · {documento.cliente.tipoDocumento} {documento.cliente.numeroDocumento}
-                </Sutil>
-              </p>
+              <TituloBloque>{vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'}</TituloBloque>
+              <DetailList
+                datos={[
+                  { etiqueta: 'Documento', valor: `${TIPO[documento.tipo] ?? documento.tipo} ${documento.numeroCompleto}` },
+                  { etiqueta: 'Emisión', valor: new Date(documento.fechaEmision).toLocaleString('es-PE') },
+                  { etiqueta: 'Cliente', valor: `${documento.cliente.nombre}, ${documento.cliente.tipoDocumento} ${documento.cliente.numeroDocumento}` },
+                ]}
+              />
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -296,30 +296,29 @@ export default function VincularComprobante() {
                   {documento.items.map((i, k) => (
                     <TableRow key={k}>
                       <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
-                      <TableCell className="text-right">{i.cantidad}</TableCell>
-                      <TableCell className="text-right">{soles(i.importe)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{i.cantidad}</TableCell>
+                      <TableCell className="text-right tabular-nums">{soles(i.importe)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
                 <TableFooter>
                   <TableRow>
                     <TableCell colSpan={2}>Op. gravada</TableCell>
-                    <TableCell className="text-right">{soles(documento.subtotal)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(documento.subtotal)}</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell colSpan={2}>IGV (18 %)</TableCell>
-                    <TableCell className="text-right">{soles(documento.igv)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(documento.igv)}</TableCell>
                   </TableRow>
                   <TableRow className="font-semibold">
                     <TableCell colSpan={2}>Total facturado</TableCell>
-                    <TableCell className="text-right">{soles(documento.total)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(documento.total)}</TableCell>
                   </TableRow>
                 </TableFooter>
               </Table>
               {vinculada && detalle.orden.fechaVinculacion && (
                 <p data-slot="texto" className="text-muted-foreground">
-                  Vinculado el {new Date(detalle.orden.fechaVinculacion).toLocaleString('es-PE')} · La orden es de
-                  solo lectura.
+                  Vinculado el {new Date(detalle.orden.fechaVinculacion).toLocaleString('es-PE')}. La orden es de solo lectura.
                 </p>
               )}
             </div>

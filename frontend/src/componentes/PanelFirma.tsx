@@ -78,19 +78,19 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
     }));
 
     return (
-      <div className="panel-firma relative select-none">
+      <div className="relative select-none">
         <canvas
           className="block h-45 w-full cursor-crosshair touch-none rounded-lg border-2 border-dashed bg-card text-foreground aria-invalid:border-destructive"
           aria-invalid={invalido}
           ref={canvas}
-          aria-label="Panel de firma del cliente (PAD-01)"
+          aria-label="Panel de firma del cliente"
           onPointerDown={iniciar}
           onPointerMove={mover}
           onPointerUp={terminar}
           onPointerLeave={terminar}
         />
         {!tieneTrazo && (
-          <span className="indicacion pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">Firme aquí</span>
+          <span className="pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">Firme aquí</span>
         )}
       </div>
     );

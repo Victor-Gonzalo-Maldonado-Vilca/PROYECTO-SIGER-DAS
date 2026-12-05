@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { Campo } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { FormSection } from '@/componentes/FormSection';
+import { Acciones } from '@/componentes/Panel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -60,8 +61,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
   if (cargando) return <p data-slot="texto" role="status" className="text-sm text-muted-foreground">Cargando…</p>;
 
   return (
-    <form className={SUPERFICIE} onSubmit={enviar} noValidate>
-      <TituloSeccion>Venta de repuestos</TituloSeccion>
+    <form className="flex max-w-4xl flex-col gap-section" onSubmit={enviar} noValidate>
       {vender.data && <Mensaje tono="exito">{vender.data.mensaje}</Mensaje>}
       {vender.data?.notificaciones.map((n) => (
         <Mensaje key={n.mensaje} tono="alerta">
@@ -72,7 +72,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
       {clientes.data?.length === 0 && <p data-slot="texto" className="text-sm text-muted-foreground">No hay clientes activos registrados.</p>}
       {productos.data?.length === 0 && <p data-slot="texto" className="text-sm text-muted-foreground">No hay repuestos registrados.</p>}
 
-      <div className={REJILLA}>
+      <FormSection titulo="Cliente" className="lg:grid-cols-2">
         <Campo etiqueta="Cliente">
           <NativeSelect
             value={clienteId}
@@ -87,38 +87,40 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
             ))}
           </NativeSelect>
         </Campo>
-      </div>
+      </FormSection>
 
-      {lineas.map((linea, i) => (
-        <div className="grid items-end gap-field sm:grid-cols-[minmax(0,1fr)_8rem_auto]" key={i}>
-          <Campo etiqueta={`Repuesto ${i + 1}`}>
-            <NativeSelect
-              value={linea.productoId}
-              aria-invalid={detalleError?.campo === 'items'}
-              onChange={(e) => cambiar(i, { productoId: e.target.value })}
-            >
-              <option value="">Seleccione…</option>
-              {productos.data?.map((p) => (
-                <option
-                  key={p.id}
-                  value={p.id}
-                  disabled={!(p.precioVenta > 0) || lineas.some((l, j) => j !== i && l.productoId === String(p.id))}
-                >
-                  {p.codigo} · {p.nombre} · S/ {p.precioVenta.toFixed(2)} · stock {p.stockActual}
-                </option>
-              ))}
-            </NativeSelect>
-          </Campo>
-          <Campo etiqueta={`Cantidad ${i + 1}`}>
-            <Input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
-          </Campo>
-          {lineas.length > 1 && (
-            <Button type="button" variant="ghost" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
-              Quitar
-            </Button>
-          )}
-        </div>
-      ))}
+      <FormSection titulo="Repuestos" className="grid-cols-1 sm:grid-cols-1 lg:grid-cols-1">
+        {lineas.map((linea, i) => (
+          <div className="grid items-end gap-field sm:grid-cols-[minmax(0,1fr)_8rem_auto]" key={i}>
+            <Campo etiqueta={`Repuesto ${i + 1}`}>
+              <NativeSelect
+                value={linea.productoId}
+                aria-invalid={detalleError?.campo === 'items'}
+                onChange={(e) => cambiar(i, { productoId: e.target.value })}
+              >
+                <option value="">Seleccione…</option>
+                {productos.data?.map((p) => (
+                  <option
+                    key={p.id}
+                    value={p.id}
+                    disabled={!(p.precioVenta > 0) || lineas.some((l, j) => j !== i && l.productoId === String(p.id))}
+                  >
+                    {p.codigo} - {p.nombre} - S/ {p.precioVenta.toFixed(2)} - stock {p.stockActual}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo etiqueta={`Cantidad ${i + 1}`}>
+              <Input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
+            </Campo>
+            {lineas.length > 1 && (
+              <Button type="button" variant="ghost" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
+                Quitar
+              </Button>
+            )}
+          </div>
+        ))}
+      </FormSection>
 
       <p data-slot="total" className="text-right text-base font-semibold tabular-nums">Total: S/ {total.toFixed(2)}</p>
       <Acciones>

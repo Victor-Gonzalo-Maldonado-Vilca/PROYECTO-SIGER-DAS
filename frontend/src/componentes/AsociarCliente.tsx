@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { DosLineas } from '@/componentes/celdas';
+import { FormSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
@@ -36,8 +37,7 @@ export function AsociarCliente({
   const [procesando, setProcesando] = useState(false);
 
   // BTN-28 Buscar
-  const buscar = async (e: FormEvent) => {
-    e.preventDefault();
+  const buscar = async () => {
     setError(null);
     setElegido(null);
     if (criterio.trim().length < 2) {
@@ -72,41 +72,51 @@ export function AsociarCliente({
   const noFiscal = (c: ClienteEncontrado) => !c.tipoDocumento || c.estado !== 'ACTIVO';
 
   return (
-    <section className={`${SUPERFICIE} border-primary`}>
-      <TituloSeccion>Asociar cliente a la venta {venta.nroVenta}</TituloSeccion>
-      <p data-slot="texto" className="text-aux text-muted-foreground">
-        {venta.marca} {venta.modelo} {venta.anio} · Motor {venta.numeroMotor} · Chasis {venta.numeroChasis}
-      </p>
-
-      <form className="flex flex-wrap gap-2" onSubmit={buscar}>
+    <FormSheet
+      abierto
+      ancho="xl"
+      titulo={`Asociar cliente a la venta ${venta.nroVenta}`}
+      descripcion={`${venta.marca} ${venta.modelo} ${venta.anio}, motor ${venta.numeroMotor}, chasis ${venta.numeroChasis}`}
+      alCerrar={() => alTerminar()}
+      alEnviar={() => void confirmar()}
+      etiquetaEnviar="Confirmar asociación"
+      etiquetaOcupado="Asociando…"
+      ocupado={procesando}
+      enviarDeshabilitado={!elegido}
+    >
+      {/* La búsqueda no es un <form> propio: ya estamos dentro del formulario del panel. */}
+      <div className="flex gap-2">
         <Input
           autoFocus
-          className="max-w-md"
-          aria-label="DNI, RUC o nombres del cliente (INP-01)"
-          placeholder="DNI, RUC o nombres del cliente (INP-01)"
+          aria-label="DNI, RUC o nombres del cliente"
+          placeholder="DNI, RUC o nombres del cliente"
           value={criterio}
           onChange={(e) => setCriterio(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void buscar();
+            }
+          }}
         />
-        <Button type="submit" variant="outline">
+        <Button type="button" variant="outline" onClick={() => void buscar()}>
           Buscar
         </Button>
-      </form>
+      </div>
 
       {resultados && (
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-10"><span className="sr-only">Elegir</span></TableHead>
-              <TableHead>Documento</TableHead>
-              <TableHead>Nombre / razón social</TableHead>
+              <TableHead>Cliente</TableHead>
               <TableHead>Teléfono</TableHead>
-              <TableHead><span className="sr-only">Observación</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {resultados.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="whitespace-normal text-muted-foreground">
+                <TableCell colSpan={3} className="whitespace-normal text-muted-foreground">
                   MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en
                   Clientes (MOD-05).
                 </TableCell>
@@ -128,12 +138,19 @@ export function AsociarCliente({
                       aria-label={c.nombre}
                     />
                   </TableCell>
-                  <TableCell>{c.tipoDocumento ? `${c.tipoDocumento} ${c.numeroDocumento}` : '—'}</TableCell>
-                  <TableCell>{c.nombre}</TableCell>
-                  <TableCell>{c.telefono ?? '—'}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {!c.tipoDocumento ? 'Sin DNI/RUC: no se puede facturar' : c.estado !== 'ACTIVO' ? 'Dado de baja' : ''}
+                  <TableCell className="whitespace-normal">
+                    <DosLineas
+                      principal={c.nombre}
+                      secundario={
+                        !c.tipoDocumento
+                          ? 'Sin DNI/RUC: no se puede facturar'
+                          : c.estado !== 'ACTIVO'
+                            ? `Dado de baja, ${c.tipoDocumento} ${c.numeroDocumento}`
+                            : `${c.tipoDocumento} ${c.numeroDocumento}`
+                      }
+                    />
                   </TableCell>
+                  <TableCell>{c.telefono ?? '—'}</TableCell>
                 </TableRow>
               ))
             )}
@@ -147,15 +164,6 @@ export function AsociarCliente({
           {error.mensaje}
         </Mensaje>
       )}
-
-      <Acciones>
-        <Button type="button" variant="outline" onClick={() => alTerminar()} disabled={procesando}>
-          Cancelar
-        </Button>
-        <Button type="button" onClick={() => void confirmar()} disabled={!elegido || procesando}>
-          {procesando ? 'Asociando…' : 'Confirmar asociación'}
-        </Button>
-      </Acciones>
-    </section>
+    </FormSheet>
   );
 }

@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Codigo, DosLineas } from '@/componentes/celdas';
+import { FormSheet } from '@/componentes/SidePanel';
+import { Receipt } from 'lucide-react';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
@@ -10,7 +12,7 @@ import { api, leerErrorApi } from '../api/cliente';
 
 /**
  * ILA-0016 / INT-016 — Generar el comprobante de una venta de moto.
- * TBL-18 (ventas sin comprobante) · BTN-30 Generar Comprobante · vista previa · BTN-21 Emitir · MSG-54 y MSG-55.
+ * TBL-18 (ventas sin comprobante), BTN-30 Generar Comprobante, vista previa en panel lateral, BTN-21 Emitir, MSG-54 y MSG-55.
  * El comprobante queda «Listo para emisión»; el envío a SUNAT es la ILA-0022 (pestaña Comprobantes).
  */
 
@@ -81,9 +83,13 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
   const error = falla ? leerErrorApi(falla) : null;
 
   const columnas: Columna<Pendiente>[] = [
-    { id: 'referencia', header: 'N.° venta', accessorFn: (p) => p.referencia },
-    { id: 'cliente', header: 'Cliente', accessorFn: (p) => p.cliente },
-    { id: 'documento', header: 'Documento', accessorFn: (p) => `${p.tipoDocumento} ${p.documento}` },
+    { id: 'referencia', header: 'N.° venta', accessorFn: (p) => p.referencia, cell: ({ row }) => <Codigo>{row.original.referencia}</Codigo> },
+    {
+      id: 'cliente',
+      header: 'Cliente',
+      accessorFn: (p) => p.cliente,
+      cell: ({ row: { original: p } }) => <DosLineas principal={p.cliente} secundario={`${p.tipoDocumento} ${p.documento}`} />,
+    },
     { id: 'total', header: 'Monto total', accessorFn: (p) => p.total, cell: ({ row }) => soles(row.original.total), meta: { numerica: true } },
     { id: 'fecha', header: 'Fecha', accessorFn: (p) => p.fecha, cell: ({ row }) => new Date(row.original.fecha).toLocaleDateString('es-PE') },
     {
@@ -91,9 +97,11 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row }) => (
-        <Button type="button" variant="ghost" size="sm" disabled={!!vista || previa.isPending} onClick={() => previa.mutate(row.original.id)}>
-          Generar comprobante
-        </Button>
+        <div className="flex justify-end">
+          <Button type="button" variant="outline" size="sm" disabled={!!vista || previa.isPending} onClick={() => previa.mutate(row.original.id)}>
+            Generar comprobante
+          </Button>
+        </div>
       ),
     },
   ];
@@ -113,79 +121,74 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
         </Mensaje>
       )}
 
-      {vista && (
-        <section className={`${SUPERFICIE} border-primary`}>
-          <TituloSeccion>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</TituloSeccion>
-          <p data-slot="texto" className="text-aux text-muted-foreground">
-            Venta {vista.transaccion.referencia} · {new Date(vista.fecha).toLocaleString('es-PE')} · el número oficial se asigna al enviar a SUNAT
-          </p>
-          <p data-slot="texto" className="text-sm">
-            <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
-          </p>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Descripción</TableHead>
-                <TableHead className="text-right">Cant.</TableHead>
-                <TableHead className="text-right">Importe</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {vista.items.map((i, k) => (
-                <TableRow key={k}>
-                  <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
-                  <TableCell className="text-right">{i.cantidad}</TableCell>
-                  <TableCell className="text-right">{soles(i.importe)}</TableCell>
+      <FormSheet
+        abierto={!!vista}
+        ancho="lg"
+        titulo={vista?.tipo === 'FACTURA' ? 'Vista previa de factura' : 'Vista previa de boleta de venta'}
+        descripcion={vista && `Venta ${vista.transaccion.referencia}, ${new Date(vista.fecha).toLocaleString('es-PE')}. El número oficial se asigna al enviar a SUNAT.`}
+        alCerrar={() => setVista(null)}
+        alEnviar={() => vista && emitir.mutate(vista.transaccion.id)}
+        etiquetaEnviar="Emitir comprobante"
+        etiquetaOcupado="Generando…"
+        ocupado={emitir.isPending}
+      >
+        {vista && (
+          <>
+            <p data-slot="texto" className="text-sm">
+              <strong>Cliente:</strong> {vista.cliente.nombre}, {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
+            </p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Descripción</TableHead>
+                  <TableHead className="text-right">Cant.</TableHead>
+                  <TableHead className="text-right">Importe</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={2}>Op. gravada</TableCell>
-                <TableCell className="text-right">{soles(vista.subtotal)}</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell colSpan={2}>IGV (18 %)</TableCell>
-                <TableCell className="text-right">{soles(vista.igv)}</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell colSpan={2} className="font-semibold">Importe total</TableCell>
-                <TableCell className="text-right font-semibold">{soles(vista.total)}</TableCell>
-              </TableRow>
-            </TableFooter>
-          </Table>
-          <Acciones>
-            <Button type="button" variant="outline" onClick={() => setVista(null)} disabled={emitir.isPending}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={() => emitir.mutate(vista.transaccion.id)} disabled={emitir.isPending}>
-              {emitir.isPending ? 'Generando…' : 'Emitir comprobante'}
-            </Button>
-          </Acciones>
-        </section>
-      )}
+              </TableHeader>
+              <TableBody>
+                {vista.items.map((i, k) => (
+                  <TableRow key={k}>
+                    <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                    <TableCell className="text-right tabular-nums">{i.cantidad}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(i.importe)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={2}>Op. gravada</TableCell>
+                  <TableCell className="text-right tabular-nums">{soles(vista.subtotal)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                  <TableCell className="text-right tabular-nums">{soles(vista.igv)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell colSpan={2} className="font-semibold">Importe total</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{soles(vista.total)}</TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </>
+        )}
+      </FormSheet>
 
-      <section className="flex flex-col gap-3">
-        <TituloSeccion
-          acciones={
-            <form onSubmit={buscar} className="flex flex-wrap gap-2">
-              <Input className="w-64" aria-label="Búsqueda" placeholder="N.° de venta o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} />
-              <Button type="submit" variant="outline">
-                Buscar
-              </Button>
-            </form>
-          }
-        >
-          Ventas sin comprobante
-        </TituloSeccion>
-        <DataTable
-          columnas={columnas}
-          datos={filas}
-          idDeFila={(p) => String(p.id)}
-          cargando={lista.isLoading}
-          vacio={filtro ? 'No se encontraron ventas que coincidan con el criterio de búsqueda ingresado.' : MSG_54}
-        />
-      </section>
+      <DataTable
+        columnas={columnas}
+        datos={filas}
+        idDeFila={(p) => String(p.id)}
+        cargando={lista.isLoading}
+        IconoVacio={Receipt}
+        herramientas={
+          <form onSubmit={buscar} className="flex flex-wrap items-center gap-2">
+            <Input className="w-64" aria-label="Búsqueda" placeholder="N.° de venta o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+          </form>
+        }
+        vacio={filtro ? 'No se encontraron ventas que coincidan con el criterio de búsqueda ingresado.' : MSG_54}
+      />
     </>
   );
 }

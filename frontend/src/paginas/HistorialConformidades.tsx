@@ -1,20 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { FileSignature, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Campo } from '@/componentes/Campo';
+import { Codigo, DosLineas } from '@/componentes/celdas';
 import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { RowActions } from '@/componentes/RowActions';
+import { DetailList, DetailSheet, FormSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Textarea } from '@/componentes/ui/textarea';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
-import { MensajeError, PanelEspera, Sutil } from '../componentes/TallerComunes';
+import { MensajeError, PanelEspera } from '../componentes/TallerComunes';
 
 /**
  * INT-076 / INT-077 / INT-078 — Historial, edición y eliminación de conformidades (ILA-0076 a ILA-0078).
- * INP-18 búsqueda · INP-19 / INP-20 rango · BTN-13 Buscar · BTN-16 Limpiar · TBL-11 listado
- * · LBL-06 total · BTN-05 Ver detalle · BTN-03 Editar · BTN-04 Eliminar · LBL-04 · MSG-06 a MSG-08.
+ * INP-18 búsqueda, INP-19 / INP-20 rango, BTN-13 Buscar, BTN-16 Limpiar, TBL-11 listado, BTN-05 Ver detalle,
+ * BTN-03 Editar, BTN-04 Eliminar, LBL-04 y MSG-06 a MSG-08; el detalle y la edición van en panel lateral.
  */
 
 interface Fila {
@@ -43,6 +46,8 @@ interface Filtro {
   hasta: string;
 }
 
+type Modo = 'ver' | 'editar' | 'eliminar';
+
 const VACIO: Filtro = { q: '', desde: '', hasta: '' };
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const MSG_06 = 'No se encontraron conformidades con los criterios ingresados.';
@@ -50,7 +55,7 @@ const MSG_06 = 'No se encontraron conformidades con los criterios ingresados.';
 export default function HistorialConformidades() {
   const [borrador, setBorrador] = useState<Filtro>(VACIO);
   const [filtro, setFiltro] = useState<Filtro>(VACIO);
-  const [detalleId, setDetalleId] = useState<number | null>(null);
+  const [abierta, setAbierta] = useState<{ id: number; modo: Modo } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const consultas = useQueryClient();
 
@@ -74,17 +79,31 @@ export default function HistorialConformidades() {
     setFiltro(VACIO);
   };
 
+  const abrir = (id: number, modo: Modo) => {
+    setAviso(null);
+    setAbierta({ id, modo });
+  };
+
   const columnas: Columna<Fila>[] = [
-    { id: 'nroConformidad', header: 'N.° conformidad', accessorFn: (c) => c.nroConformidad },
+    { id: 'nroConformidad', header: 'N.° conformidad', accessorFn: (c) => c.nroConformidad, cell: ({ row }) => <Codigo>{row.original.nroConformidad}</Codigo> },
     {
       id: 'fecha',
       header: 'Fecha de emisión',
       accessorFn: (c) => c.fechaEmision,
       cell: ({ row }) => new Date(row.original.fechaEmision).toLocaleString('es-PE'),
     },
-    { id: 'nroOrden', header: 'Orden', accessorFn: (c) => c.nroOrden },
-    { id: 'placa', header: 'Placa', accessorFn: (c) => c.placa ?? '—' },
-    { id: 'cliente', header: 'Cliente', accessorFn: (c) => c.cliente },
+    {
+      id: 'cliente',
+      header: 'Cliente',
+      accessorFn: (c) => c.cliente,
+      cell: ({ row: { original: c } }) => <DosLineas principal={c.cliente} secundario={`Orden ${c.nroOrden}`} />,
+    },
+    {
+      id: 'placa',
+      header: 'Placa',
+      accessorFn: (c) => c.placa ?? '—',
+      cell: ({ row: { original: c } }) => (c.placa ? <Codigo>{c.placa}</Codigo> : <span className="text-muted-foreground">—</span>),
+    },
     {
       id: 'kilometraje',
       header: 'Km',
@@ -98,71 +117,77 @@ export default function HistorialConformidades() {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: c } }) => (
-        <div className="flex justify-end">
-          <Button type="button" variant="ghost" size="sm" onClick={() => { setAviso(null); setDetalleId(c.id); }}>
-            Ver detalle
-          </Button>
-        </div>
+        <RowActions
+          etiqueta={c.nroConformidad}
+          acciones={[
+            { etiqueta: 'Ver detalle', Icono: Eye, alSeleccionar: () => abrir(c.id, 'ver') },
+            { etiqueta: 'Editar', Icono: Pencil, alSeleccionar: () => abrir(c.id, 'editar') },
+            { etiqueta: 'Eliminar', Icono: Trash2, destructiva: true, alSeleccionar: () => abrir(c.id, 'eliminar') },
+          ]}
+        />
       ),
     },
   ];
 
   return (
-    <section className="flex flex-col gap-3">
-      <TituloSeccion>Historial de conformidades</TituloSeccion>
+    <section className="flex flex-col gap-section">
       {aviso && <Mensaje tono="exito">{aviso}</Mensaje>}
-
-      <form className={REJILLA} onSubmit={buscar} noValidate>
-        <Campo etiqueta={<>Orden, placa o cliente <Sutil>(INP-18)</Sutil></>}>
-          <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} />
-        </Campo>
-        <Campo etiqueta={<>Fecha inicio <Sutil>(INP-19)</Sutil></>}>
-          <Input
-            type="date"
-            value={borrador.desde}
-            aria-invalid={error?.campo === 'desde'}
-            onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })}
-          />
-        </Campo>
-        <Campo etiqueta={<>Fecha fin <Sutil>(INP-20)</Sutil></>}>
-          <Input
-            type="date"
-            value={borrador.hasta}
-            aria-invalid={error?.campo === 'hasta'}
-            onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })}
-          />
-        </Campo>
-        <div className="flex flex-wrap gap-2 self-end">
-          <Button type="submit" variant="outline">
-            Buscar
-          </Button>
-          <Button type="button" variant="ghost" onClick={limpiar}>
-            Limpiar filtro
-          </Button>
-        </div>
-      </form>
-
       {error && <MensajeError error={error} />}
-      {!error && !lista.isPending && (
-        <p data-slot="texto" className="text-aux text-muted-foreground">
-          Total de registros encontrados: {lista.data?.total ?? 0} (LBL-06)
-        </p>
-      )}
 
       <DataTable
         columnas={columnas}
         datos={filas}
         idDeFila={(c) => String(c.id)}
         cargando={lista.isPending}
+        alAbrirFila={(c) => abrir(c.id, 'ver')}
+        IconoVacio={FileSignature}
+        herramientas={
+          <form className="flex flex-wrap items-center gap-2" onSubmit={buscar} noValidate>
+            <Input
+              className="w-56"
+              aria-label="Orden, placa o cliente"
+              placeholder="Orden, placa o cliente"
+              value={borrador.q}
+              onChange={(e) => setBorrador({ ...borrador, q: e.target.value })}
+            />
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Desde
+              <Input
+                type="date"
+                className="w-40"
+                value={borrador.desde}
+                aria-invalid={error?.campo === 'desde'}
+                onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Hasta
+              <Input
+                type="date"
+                className="w-40"
+                value={borrador.hasta}
+                aria-invalid={error?.campo === 'hasta'}
+                onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })}
+              />
+            </label>
+            <Button type="submit" variant="outline">
+              Buscar
+            </Button>
+            <Button type="button" variant="ghost" onClick={limpiar}>
+              Limpiar filtro
+            </Button>
+          </form>
+        }
         vacio={hayFiltro ? MSG_06 : 'Aún no hay conformidades.'}
       />
 
-      {detalleId !== null && (
+      {abierta && (
         <DetalleConformidad
-          key={detalleId}
-          id={detalleId}
+          key={`${abierta.id}-${abierta.modo}`}
+          id={abierta.id}
+          modo={abierta.modo}
           alCerrar={(mensaje) => {
-            setDetalleId(null);
+            setAbierta(null);
             if (mensaje) {
               setAviso(mensaje);
               void consultas.invalidateQueries({ queryKey: ['conformidades'] });
@@ -174,11 +199,12 @@ export default function HistorialConformidades() {
   );
 }
 
-function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?: string) => void }) {
+function DetalleConformidad({ id, modo, alCerrar }: { id: number; modo: Modo; alCerrar: (mensaje?: string) => void }) {
   const consultas = useQueryClient();
-  const [editando, setEditando] = useState(false);
-  const [kilometraje, setKilometraje] = useState('');
-  const [observaciones, setObservaciones] = useState('');
+  const [editando, setEditando] = useState(modo === 'editar');
+  // null = sin tocar: se muestra el valor guardado
+  const [kmEditado, setKmEditado] = useState<string | null>(null);
+  const [obsEditadas, setObsEditadas] = useState<string | null>(null);
   const [firmaUrl, setFirmaUrl] = useState<string | null>(null);
   const [confirmacion, setConfirmacion] = useState<string | null>(null);
 
@@ -188,6 +214,8 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
     gcTime: 0,
   });
   const d = detalle.data;
+  const kilometraje = kmEditado ?? String(d?.kilometraje ?? '');
+  const observaciones = obsEditadas ?? d?.observaciones ?? '';
 
   // La firma se pide con el token de sesión, por eso se descarga como imagen y no con <img src>.
   useEffect(() => {
@@ -206,14 +234,6 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
       if (url) URL.revokeObjectURL(url);
     };
   }, [id]);
-
-  // BTN-03 Editar: habilita solo kilometraje y observaciones
-  const abrirEdicion = () => {
-    if (!d) return;
-    setKilometraje(String(d.kilometraje));
-    setObservaciones(d.observaciones ?? '');
-    setEditando(true);
-  };
 
   // BTN-01 Guardar
   const guardar = useMutation({
@@ -237,115 +257,119 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
     onError: () => setConfirmacion(null),
   });
 
+  // La opción «Eliminar» de la fila abre el panel y pide la confirmación una sola vez.
+  useEffect(() => {
+    if (modo === 'eliminar') pedirEliminacion.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const fallo = guardar.error ?? pedirEliminacion.error ?? eliminar.error ?? detalle.error;
   const error: ErrorApi | null = fallo ? leerErrorApi(fallo) : null;
   const ocupado = guardar.isPending || eliminar.isPending;
 
   if (!d) {
-    return <PanelEspera error={error} texto="Cargando la conformidad…" alVolver={() => alCerrar()} />;
+    return <PanelEspera titulo="Detalle de conformidad" error={error} texto="Cargando la conformidad…" alVolver={() => alCerrar()} />;
+  }
+
+  const titulo = `Conformidad ${d.nroConformidad}`;
+  const descripcion = `Orden ${d.nroOrden}, ${d.cliente}, ${d.placa ?? 'sin placa'}`;
+
+  const firma = (
+    <div className="flex flex-col items-start gap-2 text-sm">
+      <strong>Firma del cliente</strong>
+      {firmaUrl ? (
+        <img src={firmaUrl} alt="Firma del cliente" className="max-w-80 rounded-md border bg-card" />
+      ) : (
+        <span className="text-muted-foreground">Cargando firma…</span>
+      )}
+    </div>
+  );
+
+  const confirmar = (
+    // LBL-04: confirmación antes de eliminar
+    <ConfirmDialog
+      abierto={confirmacion !== null}
+      titulo={titulo}
+      descripcion={
+        <>
+          <strong>LBL-04: </strong>
+          {confirmacion}
+        </>
+      }
+      textoConfirmar="Confirmar eliminación"
+      textoOcupado="Eliminando…"
+      ocupado={eliminar.isPending}
+      destructivo
+      alConfirmar={() => eliminar.mutate()}
+      alCancelar={() => (modo === 'eliminar' ? alCerrar() : setConfirmacion(null))}
+    />
+  );
+
+  if (editando) {
+    return (
+      <>
+        <FormSheet
+          abierto
+          titulo={titulo}
+          descripcion={descripcion}
+          alCerrar={() => {
+            // Cancelar descarta los cambios y vuelve al detalle, como antes.
+            setEditando(false);
+            setKmEditado(null);
+            setObsEditadas(null);
+            guardar.reset();
+          }}
+          alEnviar={() => guardar.mutate()}
+          etiquetaEnviar="Guardar cambios"
+          ocupado={ocupado}
+        >
+          <Campo etiqueta="Kilometraje">
+            <Input type="number" min={0} step={1} value={kilometraje} aria-invalid={error?.campo === 'kilometraje'} onChange={(e) => setKmEditado(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Observaciones">
+            <Textarea rows={3} maxLength={500} value={observaciones} aria-invalid={error?.campo === 'observaciones'} onChange={(e) => setObsEditadas(e.target.value)} />
+          </Campo>
+          {firma}
+          {error && <MensajeError error={error} />}
+        </FormSheet>
+        {confirmar}
+      </>
+    );
   }
 
   return (
-    <div className={SUPERFICIE}>
-      <TituloSeccion
+    <>
+      <DetailSheet
+        abierto
+        titulo={titulo}
+        descripcion={descripcion}
+        alCerrar={() => alCerrar()}
         acciones={
-          <span className="text-aux text-muted-foreground">
-            Orden {d.nroOrden} · {d.cliente} · {d.placa ?? 'sin placa'} · {new Date(d.fechaEmision).toLocaleString('es-PE')} · {d.usuario}
-          </span>
-        }
-      >
-        Conformidad {d.nroConformidad}
-      </TituloSeccion>
-
-      <div className="flex flex-col gap-2 text-sm">
-        <p data-slot="texto"><strong>Trabajos realizados:</strong> {d.trabajosRealizados}</p>
-        <p data-slot="texto"><strong>Insumos empleados:</strong> {d.insumosEmpleados}</p>
-        <p data-slot="texto"><strong>Precio total:</strong> {soles(d.precioTotal)}</p>
-      </div>
-
-      <div className={REJILLA}>
-        <Campo etiqueta="Kilometraje">
-          <Input
-            type="number"
-            min={0}
-            step={1}
-            value={editando ? kilometraje : d.kilometraje}
-            disabled={!editando || ocupado}
-            aria-invalid={error?.campo === 'kilometraje'}
-            onChange={(e) => setKilometraje(e.target.value)}
-          />
-        </Campo>
-      </div>
-      <Campo etiqueta={<>Observaciones <Sutil>(INP-94)</Sutil></>}>
-        <Textarea
-          rows={2}
-          maxLength={500}
-          value={editando ? observaciones : (d.observaciones ?? '')}
-          disabled={!editando || ocupado}
-          aria-invalid={error?.campo === 'observaciones'}
-          onChange={(e) => setObservaciones(e.target.value)}
-        />
-      </Campo>
-
-      <div className="flex flex-col items-start gap-2 text-sm">
-        <strong>Firma del cliente</strong>
-        {firmaUrl ? (
-          <img src={firmaUrl} alt="Firma del cliente" className="max-w-80 rounded-md border bg-card" />
-        ) : (
-          <span className="text-muted-foreground">Cargando firma…</span>
-        )}
-      </div>
-
-      {error && <MensajeError error={error} />}
-
-      <Acciones>
-        {editando ? (
           <>
-            <Button type="button" variant="outline" onClick={() => { setEditando(false); guardar.reset(); }} disabled={ocupado}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={() => guardar.mutate()} disabled={ocupado}>
-              {guardar.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button type="button" variant="outline" onClick={() => alCerrar()}>
-              Cerrar
-            </Button>
-            <Button type="button" variant="outline" onClick={abrirEdicion}>
+            <Button type="button" variant="outline" onClick={() => setEditando(true)}>
               Editar
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-destructive-strong"
-              onClick={() => pedirEliminacion.mutate()}
-              disabled={pedirEliminacion.isPending}
-            >
+            <Button type="button" variant="outline" onClick={() => pedirEliminacion.mutate()} disabled={pedirEliminacion.isPending}>
               Eliminar
             </Button>
           </>
-        )}
-      </Acciones>
-
-      {/* LBL-04: confirmación antes de eliminar */}
-      <ConfirmDialog
-        abierto={confirmacion !== null}
-        titulo={`Conformidad ${d.nroConformidad}`}
-        descripcion={
-          <>
-            <strong>LBL-04: </strong>
-            {confirmacion}
-          </>
         }
-        textoConfirmar="Confirmar eliminación"
-        textoOcupado="Eliminando…"
-        ocupado={eliminar.isPending}
-        destructivo
-        alConfirmar={() => eliminar.mutate()}
-        alCancelar={() => setConfirmacion(null)}
-      />
-    </div>
+      >
+        <DetailList
+          datos={[
+            { etiqueta: 'Emisión', valor: new Date(d.fechaEmision).toLocaleString('es-PE') },
+            { etiqueta: 'Registrada por', valor: d.usuario },
+            { etiqueta: 'Trabajos realizados', valor: d.trabajosRealizados },
+            { etiqueta: 'Insumos empleados', valor: d.insumosEmpleados },
+            { etiqueta: 'Precio total', valor: soles(d.precioTotal) },
+            { etiqueta: 'Kilometraje', valor: d.kilometraje.toLocaleString('es-PE') },
+            { etiqueta: 'Observaciones', valor: d.observaciones },
+          ]}
+        />
+        {firma}
+        {error && <MensajeError error={error} />}
+      </DetailSheet>
+      {confirmar}
+    </>
   );
 }

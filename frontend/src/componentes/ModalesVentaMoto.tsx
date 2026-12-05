@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Modal } from '@/componentes/Modal';
-import { Acciones, Ficha } from '@/componentes/Panel';
-import { Button } from '@/componentes/ui/button';
+import { Codigo } from '@/componentes/celdas';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { DetailList, DetailSheet } from '@/componentes/SidePanel';
+import { StatusBadge } from '@/componentes/StatusBadge';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { EstadoVenta, FilaVentaMoto } from '../tipos';
 
@@ -12,27 +13,25 @@ const ETIQUETA_ESTADO: Record<EstadoVenta, string> = {
   COMPROBANTE_EMITIDO: 'Comprobante emitido',
 };
 
-// ILA-0013: MOD-02 (modal) de solo lectura; BTN-02 Cerrar.
-export function ModalDetalleVenta({ venta, cerrar }: { venta: FilaVentaMoto; cerrar: () => void }) {
-  const filas: Array<[string, string]> = [
-    ['N.° de venta', venta.nroVenta],
-    ['Marca', venta.marca],
-    ['Modelo', venta.modelo],
-    ['Año', String(venta.anio)],
-    ['Color', venta.color],
-    ['N.° de motor', venta.numeroMotor],
-    ['N.° de chasis', venta.numeroChasis],
-    ['Cliente', venta.cliente ?? '—'],
-    ['Fecha de venta', new Date(venta.fecha).toLocaleString('es-PE')],
-    ['Estado', ETIQUETA_ESTADO[venta.estado]],
-  ];
+// ILA-0013: detalle de solo lectura en panel lateral (BTN-27 Ver detalle).
+export function DetalleVenta({ venta, alCerrar }: { venta: FilaVentaMoto; alCerrar: () => void }) {
   return (
-    <Modal titulo="Detalle de venta de moto" alCerrar={cerrar} soloLectura>
-      <Ficha filas={filas} />
-      <Acciones>
-        <Button type="button" onClick={cerrar}>Cerrar</Button>
-      </Acciones>
-    </Modal>
+    <DetailSheet abierto titulo="Detalle de venta de moto" descripcion={venta.nroVenta} alCerrar={alCerrar}>
+      <DetailList
+        datos={[
+          { etiqueta: 'N.° de venta', valor: <Codigo>{venta.nroVenta}</Codigo> },
+          { etiqueta: 'Marca', valor: venta.marca },
+          { etiqueta: 'Modelo', valor: venta.modelo },
+          { etiqueta: 'Año', valor: String(venta.anio) },
+          { etiqueta: 'Color', valor: venta.color },
+          { etiqueta: 'N.° de motor', valor: <Codigo>{venta.numeroMotor}</Codigo> },
+          { etiqueta: 'N.° de chasis', valor: <Codigo>{venta.numeroChasis}</Codigo> },
+          { etiqueta: 'Cliente', valor: venta.cliente ?? '—' },
+          { etiqueta: 'Fecha de venta', valor: new Date(venta.fecha).toLocaleString('es-PE') },
+          { etiqueta: 'Estado', valor: <StatusBadge estado={venta.estado}>{ETIQUETA_ESTADO[venta.estado]}</StatusBadge> },
+        ]}
+      />
+    </DetailSheet>
   );
 }
 
@@ -64,24 +63,23 @@ export function ModalEliminarVenta({
   };
 
   return (
-    <Modal titulo="Confirmar eliminación" alCerrar={cancelar} ocupado={eliminando}>
-      <p data-slot="texto" className="text-sm">{advertencia}</p>
+    <ConfirmDialog
+      abierto
+      titulo="Confirmar eliminación"
+      descripcion={advertencia}
+      textoConfirmar="Confirmar"
+      textoOcupado="Eliminando…"
+      ocupado={eliminando}
+      destructivo
+      alConfirmar={() => void confirmar()}
+      alCancelar={cancelar}
+    >
       {error && (
         <Mensaje tono="error">
           {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </Mensaje>
       )}
-      <Acciones>
-        <Button type="button" variant="outline" onClick={cancelar} disabled={eliminando}>
-          {error ? 'Cerrar' : 'Cancelar'}
-        </Button>
-        {!error && (
-          <Button type="button" variant="destructive" onClick={() => void confirmar()} disabled={eliminando}>
-            {eliminando ? 'Eliminando…' : 'Confirmar'}
-          </Button>
-        )}
-      </Acciones>
-    </Modal>
+    </ConfirmDialog>
   );
 }

@@ -1,17 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { useEffect, useState } from 'react';
+import { Campo } from '@/componentes/Campo';
 import { ConfirmDialog } from '@/componentes/ConfirmDialog';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
-import { Button } from '@/componentes/ui/button';
+import { FormSheet } from '@/componentes/SidePanel';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Textarea } from '@/componentes/ui/textarea';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
-import { MensajeError, Sutil } from '../componentes/TallerComunes';
+import { MensajeError } from '../componentes/TallerComunes';
 
 /**
  * INT-004 — Eliminación de órdenes de servicio (ILA-0004).
- * LBL-03 resumen · SEL-03 motivo · INP-08 observaciones · LBL-04 confirmación
- * · BTN-04 Eliminar · BTN-02 Cancelar · MSG-31 a MSG-34.
+ * LBL-03 resumen, SEL-03 motivo, INP-08 observaciones, LBL-04 confirmación,
+ * BTN-04 Eliminar, BTN-02 Cancelar y MSG-31 a MSG-34, en panel lateral.
  */
 
 interface Confirmacion {
@@ -43,8 +42,7 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
   }, [ordenId]);
 
   // Paso 5: BTN-04 muestra LBL-04; el motivo se valida al confirmar (MSG-32).
-  const pedirConfirmacion = (e: FormEvent) => {
-    e.preventDefault();
+  const pedirConfirmacion = () => {
     setError(null);
     if (!motivo) {
       setError({ codigo: 'MSG-32', mensaje: 'Motivo de Eliminación no seleccionado', campo: 'motivo' });
@@ -68,29 +66,28 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
   };
 
   return (
-    <form className={SUPERFICIE} onSubmit={pedirConfirmacion} noValidate>
-      <TituloSeccion>Eliminar orden de servicio</TituloSeccion>
+    <>
+      <FormSheet
+        abierto
+        titulo="Eliminar orden de servicio"
+        descripcion={datos?.resumen}
+        alCerrar={() => alCerrar()}
+        alEnviar={pedirConfirmacion}
+        etiquetaEnviar="Eliminar orden"
+        ocupado={eliminando}
+        enviarDeshabilitado={!datos}
+      >
+        {!datos &&
+          (error ? (
+            <MensajeError error={error} />
+          ) : (
+            <p data-slot="texto" role="status" className="text-sm text-muted-foreground">Verificando la orden…</p>
+          ))}
 
-      {!datos &&
-        (error ? (
-          <MensajeError error={error} />
-        ) : (
-          <p data-slot="texto" role="status" className="text-sm text-muted-foreground">Verificando la orden…</p>
-        ))}
-
-      {datos && (
-        <>
-          <p data-slot="texto" className="text-sm">
-            <strong>{datos.resumen}</strong> <Sutil>(LBL-03)</Sutil>
-          </p>
-          <div className={REJILLA}>
-            <Campo etiqueta={<>Motivo de eliminación <Sutil>(SEL-03)</Sutil></>}>
-              <NativeSelect
-                value={motivo}
-                disabled={confirmando}
-                aria-invalid={error?.campo === 'motivo'}
-                onChange={(e) => setMotivo(e.target.value)}
-              >
+        {datos && (
+          <>
+            <Campo etiqueta="Motivo de eliminación">
+              <NativeSelect value={motivo} disabled={confirmando} aria-invalid={error?.campo === 'motivo'} onChange={(e) => setMotivo(e.target.value)}>
                 <option value="">Seleccione…</option>
                 {datos.motivos.map((m) => (
                   <option key={m.codigo} value={m.codigo}>
@@ -99,48 +96,34 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
                 ))}
               </NativeSelect>
             </Campo>
-          </div>
-          <Campo etiqueta={<>Observaciones (opcional) <Sutil>(INP-08)</Sutil></>}>
-            <Textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
-          </Campo>
+            <Campo etiqueta="Observaciones (opcional)">
+              <Textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
+            </Campo>
 
-          {error && <MensajeError error={error} />}
+            {error && <MensajeError error={error} />}
+          </>
+        )}
+      </FormSheet>
 
-          <Acciones>
-            <Button type="button" variant="outline" onClick={() => alCerrar()} disabled={eliminando}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="destructive">
-              Eliminar
-            </Button>
-          </Acciones>
-
-          {/* LBL-04: confirmación antes de eliminar */}
-          <ConfirmDialog
-            abierto={confirmando}
-            titulo="Eliminar orden de servicio"
-            descripcion={
-              <>
-                <strong>LBL-04: </strong>
-                {datos.advertencia}
-              </>
-            }
-            textoConfirmar="Confirmar eliminación"
-            textoOcupado="Eliminando…"
-            ocupado={eliminando}
-            destructivo
-            alConfirmar={() => void eliminar()}
-            alCancelar={() => alCerrar()}
-          />
-        </>
+      {/* LBL-04: confirmación antes de eliminar */}
+      {datos && (
+        <ConfirmDialog
+          abierto={confirmando}
+          titulo="Eliminar orden de servicio"
+          descripcion={
+            <>
+              <strong>LBL-04: </strong>
+              {datos.advertencia}
+            </>
+          }
+          textoConfirmar="Confirmar eliminación"
+          textoOcupado="Eliminando…"
+          ocupado={eliminando}
+          destructivo
+          alConfirmar={() => void eliminar()}
+          alCancelar={() => alCerrar()}
+        />
       )}
-      {!datos && (
-        <Acciones>
-          <Button type="button" variant="outline" onClick={() => alCerrar()}>
-            Volver
-          </Button>
-        </Acciones>
-      )}
-    </form>
+    </>
   );
 }
