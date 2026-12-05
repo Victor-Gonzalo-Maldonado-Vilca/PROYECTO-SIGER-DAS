@@ -55,6 +55,20 @@ describe('DataTable', () => {
     expect(nombres()).toEqual(['Casco']);
   });
 
+  it('al filtrar desde una página posterior muestra las coincidencias', () => {
+    const { rerender } = render(tabla());
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    rerender(tabla({ filtro: 'casco' }));
+    expect(nombres()).toEqual(['Casco']);
+  });
+
+  it('ordena el texto según el español, con tildes en su sitio', () => {
+    const datos = ['Zapata', 'Álabe', 'Casco'].map((nombre, id) => ({ id, nombre, precio: 1 }));
+    render(tabla({ datos, porPagina: 5 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Nombre' }));
+    expect(nombres()).toEqual(['Álabe', 'Casco', 'Zapata']);
+  });
+
   it('selecciona filas cuando se pide', () => {
     const alSeleccionar = vi.fn();
     render(tabla({ seleccion: {}, alSeleccionar }));

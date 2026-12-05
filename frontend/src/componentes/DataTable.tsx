@@ -68,20 +68,22 @@ export function DataTable<T>({
     ),
   };
 
-  // La página se recorta en el render para no quedar fuera de rango al cambiar los datos.
-  const ultima = Math.max(0, Math.ceil(datos.length / pagina.pageSize) - 1);
   const tabla = useReactTable({
     columns: seleccionable ? [columnaSeleccion, ...columnas] : columnas,
     data: datos,
     getRowId: idDeFila,
     state: {
       sorting: orden,
-      pagination: { ...pagina, pageIndex: Math.min(pagina.pageIndex, ultima) },
+      pagination: pagina,
       globalFilter: filtro,
       rowSelection: seleccion ?? {},
     },
     autoResetPageIndex: false,
     sortDescFirst: false,
+    // Texto ordenado con las reglas del español (tildes y ñ); los números, por valor.
+    defaultColumn: {
+      sortingFn: (a, b, id) => String(a.getValue(id) ?? '').localeCompare(String(b.getValue(id) ?? ''), 'es', { numeric: true }),
+    },
     onSortingChange: setOrden,
     onPaginationChange: setPagina,
     onRowSelectionChange: (cambio) => alSeleccionar?.(typeof cambio === 'function' ? cambio(seleccion ?? {}) : cambio),
@@ -95,6 +97,9 @@ export function DataTable<T>({
   const columnasVisibles = tabla.getAllLeafColumns().length;
   const total = tabla.getFilteredRowModel().rows.length;
   const paginas = tabla.getPageCount();
+  // Si los datos o el filtro dejan la página fuera de rango, se ajusta antes de pintar.
+  const ultima = Math.max(0, paginas - 1);
+  if (pagina.pageIndex > ultima) setPagina({ ...pagina, pageIndex: ultima });
 
   return (
     <div data-slot="data-table" className="flex flex-col gap-2">

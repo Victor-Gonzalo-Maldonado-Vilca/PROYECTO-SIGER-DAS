@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from './alert-dialog';
@@ -41,6 +41,12 @@ describe('componentes base en React 18', () => {
       </>,
     );
     expect([boton, entrada, texto, lista].map((r) => r.current?.tagName)).toEqual(['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT']);
+  });
+
+  // Sin data-slot, estilos.css heredado pintaría el botón de cerrar como un botón primario.
+  it('el botón de cerrar de Sheet queda fuera de los estilos heredados', () => {
+    render(<Sheet open><SheetContent><SheetTitle>t</SheetTitle><SheetDescription>d</SheetDescription></SheetContent></Sheet>);
+    expect(screen.getByRole('button', { name: 'Cerrar' }).getAttribute('data-slot')).toBe('sheet-close');
   });
 
   it.each([
