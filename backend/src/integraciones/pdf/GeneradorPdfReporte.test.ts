@@ -40,6 +40,31 @@ describe('ILA-0061 PDF del reporte', () => {
     expect(texto({ ...reporte, detalle: sinIngresos })).toContain('No hay ingresos en el período del reporte.');
   });
 
+  const conMecanicos = (nombres: string[]) =>
+    texto({ ...reporte, rendimiento: nombres.map((mecanico, i) => ({ empleadoId: i, mecanico, servicios: 1, total: 1 })) });
+  const columnaMecanico = (pdf: string) => [...pdf.matchAll(/ 50 \d+ Td \((.*)\) Tj/g)].map((m) => m[1]);
+
+  it('parte en líneas los nombres largos sin cortarlos ni invadir la columna siguiente', () => {
+    const largo = 'Maximiliano Wenceslao Fernández de la Torre Villanueva Quispe';
+    const sinEspacios = 'W'.repeat(70);
+    const lineas = columnaMecanico(conMecanicos([largo, sinEspacios]));
+    expect(lineas.join(' ')).toContain(largo);
+    expect(lineas.join('')).toContain(sinEspacios);
+    // 250 pt de columna: no entran más de 27 «W» de Helvetica de 10 pt.
+    expect(Math.max(...lineas.filter((l) => l.startsWith('W')).map((l) => l.length))).toBeLessThanOrEqual(27);
+  });
+
+  it('escribe las comillas tipográficas como comillas simples y dobles', () => {
+    expect(conMecanicos(['José “Pepe” O’Brien ‘Jr’'])).toContain(`José "Pepe" O'Brien 'Jr'`);
+  });
+
+  it('repite el encabezado de la tabla en las páginas siguientes', () => {
+    const pdf = conMecanicos(Array.from({ length: 80 }, (_, i) => `Mec-${i}`));
+    const conFilas = pdf.split('\nstream\n').slice(1).filter((p) => p.includes('(Mec-'));
+    expect(conFilas.length).toBeGreaterThan(1);
+    for (const pagina of conFilas) expect(pagina).toContain('(Servicios atendidos)');
+  });
+
   it('declara en xref la posición real de cada objeto', () => {
     const pdf = texto(reporte);
     const inicio = Number(/startxref\n(\d+)/.exec(pdf)![1]);

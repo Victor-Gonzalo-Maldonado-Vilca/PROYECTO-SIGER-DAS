@@ -14,8 +14,37 @@ const sumar = (valores: number[]) => valores.reduce((s, v) => s + Math.round(v *
 const literal = (t: string) =>
   t
     .replace(/[–—]/g, '-')
+    .replace(/[‘’‚‛]/g, "'")
+    .replace(/[“”„‟]/g, '"')
     .replace(/[^\x20-\x7e\xa0-\xff]/g, '?')
     .replace(/[\\()]/g, '\\$&');
+
+// Cota superior del ancho en Helvetica, sin cargar las métricas de la fuente.
+const ancho = (t: string, tam: number) =>
+  [...t].reduce((s, c) => s + (/[WMm@%]/.test(c) ? 0.95 : /[A-ZÀ-Þw]/.test(c) ? 0.75 : 0.56), 0) * tam;
+
+// Parte por palabras; una palabra más ancha que la columna se divide.
+function partir(t: string, maximo: number, tam: number): string[] {
+  const lineas: string[] = [];
+  let linea = '';
+  for (const palabra of t.split(' ')) {
+    const junta = linea ? `${linea} ${palabra}` : palabra;
+    if (ancho(junta, tam) <= maximo) {
+      linea = junta;
+      continue;
+    }
+    if (linea) lineas.push(linea);
+    linea = '';
+    for (const c of palabra) {
+      if (linea && ancho(linea + c, tam) > maximo) {
+        lineas.push(linea);
+        linea = '';
+      }
+      linea += c;
+    }
+  }
+  return [...lineas, linea];
+}
 
 class Documento {
   readonly paginas: string[] = [];
@@ -41,10 +70,18 @@ class Documento {
     this.texto(t, MARGEN, this.avanzar(32), 12, true);
   }
 
-  fila(celdas: string[], columnas: number[], negrita = false) {
-    const y = this.avanzar(16);
-    // Solo se recorta en tablas, para no invadir la columna siguiente.
-    celdas.forEach((celda, i) => this.texto(celdas.length > 1 ? celda.slice(0, 40) : celda, columnas[i], y, 10, negrita));
+  fila(celdas: string[], columnas: number[], negrita = false, encabezado?: string[]) {
+    // Solo las tablas se parten, para no invadir la columna siguiente.
+    const partes = celdas.map((celda, i) =>
+      celdas.length > 1 ? partir(celda, (columnas[i + 1] ?? ANCHO - MARGEN) - columnas[i] - 6, 10) : [celda],
+    );
+    const alto = 16 + 12 * (Math.max(...partes.map((p) => p.length)) - 1);
+    if (encabezado && this.y - alto < MARGEN) {
+      this.cerrarPagina();
+      this.fila(encabezado, columnas, true);
+    }
+    const base = this.avanzar(alto) + alto - 16;
+    partes.forEach((lineas, i) => lineas.forEach((linea, j) => this.texto(linea, columnas[i], base - 12 * j, 10, negrita)));
   }
 
   cerrarPagina() {
@@ -61,10 +98,11 @@ function dibujar(r: ReporteExportable): string[] {
 
   const columnas = [MARGEN, 270, 360, 450];
   doc.titulo('Resumen por área');
-  doc.fila(['Área', 'Ingresos', 'Egresos', 'Utilidad'], columnas, true);
-  for (const f of r.detalle) doc.fila([f.area, soles(f.ingresos), soles(f.egresos), soles(f.utilidad)], columnas);
+  const resumen = ['Área', 'Ingresos', 'Egresos', 'Utilidad'];
+  doc.fila(resumen, columnas, true);
+  for (const f of r.detalle) doc.fila([f.area, soles(f.ingresos), soles(f.egresos), soles(f.utilidad)], columnas, false, resumen);
   const total = (campo: 'ingresos' | 'egresos' | 'utilidad') => soles(sumar(r.detalle.map((f) => f[campo])));
-  doc.fila(['Total', total('ingresos'), total('egresos'), total('utilidad')], columnas, true);
+  doc.fila(['Total', total('ingresos'), total('egresos'), total('utilidad')], columnas, true, resumen);
 
   doc.titulo('Comparativo de ingresos por área');
   const areas = r.detalle.filter((f) => f.areaId !== null);
@@ -86,8 +124,9 @@ function dibujar(r: ReporteExportable): string[] {
       doc.fila(['No hay ingresos de taller en el período.'], [MARGEN]);
     } else {
       const col = [MARGEN, 300, 450];
-      doc.fila(['Mecánico', 'Servicios atendidos', 'Monto'], col, true);
-      for (const m of r.rendimiento) doc.fila([m.mecanico, String(m.servicios), soles(m.total)], col);
+      const encabezado = ['Mecánico', 'Servicios atendidos', 'Monto'];
+      doc.fila(encabezado, col, true);
+      for (const m of r.rendimiento) doc.fila([m.mecanico, String(m.servicios), soles(m.total)], col, false, encabezado);
     }
   }
   doc.cerrarPagina();
