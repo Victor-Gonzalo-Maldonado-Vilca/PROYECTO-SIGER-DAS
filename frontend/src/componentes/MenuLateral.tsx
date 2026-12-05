@@ -31,7 +31,7 @@ export function MenuLateral({ pantallas, actual, alNavegar }: Props) {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-3 text-sidebar-foreground group-data-[collapsible=icon]:px-2">
+      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-3 text-sidebar-primary group-data-[collapsible=icon]:px-2">
         <AppBrand variante={compacta ? 'compacta' : 'completa'} />
       </SidebarHeader>
       <SidebarContent className="overscroll-contain">
@@ -48,7 +48,7 @@ export function MenuLateral({ pantallas, actual, alNavegar }: Props) {
                         tooltip={titulo}
                         isActive={clave === actual}
                         aria-current={clave === actual ? 'page' : undefined}
-                        className="data-[active=true]:before:absolute data-[active=true]:before:inset-y-1.5 data-[active=true]:before:left-0 data-[active=true]:before:w-0.5 data-[active=true]:before:rounded-full data-[active=true]:before:bg-sidebar-indicator data-[active=true]:font-medium"
+                        className="text-sidebar-foreground"
                         onClick={() => abrir(clave)}
                       >
                         <Icono aria-hidden="true" strokeWidth={1.75} />

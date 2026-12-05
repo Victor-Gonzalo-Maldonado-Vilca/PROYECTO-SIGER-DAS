@@ -4,6 +4,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 @import './estilos.css' layer(heredado);
 
 /* El modo oscuro solo se activa con la clase .dark; todavía no existe. */
@@ -44,17 +46,18 @@
   --information-soft: #e2f1f6;
   --information-strong: #0f607a;
 
-  /* D15: menú lateral en azul marino; el cian claro marca la pantalla activa. */
-  --sidebar: #173b5e;
-  --sidebar-foreground: #e8eff5;
-  --sidebar-muted: #a9bccf;
-  --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #173b5e;
-  --sidebar-accent: #214b73;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2b5279;
-  --sidebar-ring: #5bc0de;
-  --sidebar-indicator: #5bc0de;
+  /* D20: menú lateral claro; el activo es una superficie blanca con texto marino. */
+  --sidebar: #f0f3f7;
+  --sidebar-foreground: #364559;
+  --sidebar-muted: #5e6d84;
+  --sidebar-primary: #173b5e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #173b5e;
+  --sidebar-hover: #e5eaf0;
+  --sidebar-border: #dce4ec;
+  --sidebar-ring: #117391;
+  --sidebar-indicator: #173b5e;
 
   /* D15: superficies del navegador tematizadas (scroll y selección). */
   --scrollbar: #b8c4d1;
@@ -106,6 +109,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-indicator: var(--sidebar-indicator);
+  --color-sidebar-hover: var(--sidebar-hover);
   --color-overlay: var(--overlay);
 
   --radius-sm: calc(var(--radius) - 2px);
@@ -150,6 +154,7 @@
   --shadow-sm: 0 1px 3px rgb(27 40 56 / 0.08);
   --shadow-md: 0 4px 12px rgb(27 40 56 / 0.1);
   --shadow-lg: 0 12px 32px rgb(27 40 56 / 0.14);
+  --shadow-item: 0 1px 2px rgb(27 40 56 / 0.06), 0 0 0 1px rgb(27 40 56 / 0.07);
 
   /* S14: interacción, componente y panel. */
   --transition-duration-fast: 120ms;
@@ -205,7 +210,7 @@
     background-color: var(--scrollbar-hover);
   }
   [data-slot='sidebar'] {
-    scrollbar-color: var(--sidebar-border) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   a {
     text-underline-offset: 3px;

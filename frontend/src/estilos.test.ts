@@ -65,16 +65,19 @@ describe('sistema de diseño', () => {
     const pares = [
       ...['muted-foreground', 'accent'].flatMap((texto) => superficies.map((fondo) => [texto, fondo])),
       ['accent-foreground', 'accent'],
-      // D15: texto del menú marino, en reposo y sobre el elemento activo.
-      ...['sidebar-foreground', 'sidebar-muted'].flatMap((texto) => ['sidebar', 'sidebar-accent'].map((fondo) => [texto, fondo])),
+      // D20: texto del menú claro, en reposo, al pasar el puntero y en el activo.
+      ...['sidebar', 'sidebar-hover', 'sidebar-accent'].map((fondo) => ['sidebar-foreground', fondo]),
+      ['sidebar-muted', 'sidebar'],
+      ['sidebar-accent-foreground', 'sidebar-accent'],
+      ['sidebar-accent-foreground', 'sidebar-hover'],
     ];
     for (const [texto, fondo] of pares) {
       expect(contraste(texto, fondo), `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
     }
     expect([token('ring'), token('information')]).toEqual(Array(2).fill(token('accent')));
-    // D15: el cian oscuro no se distingue sobre el marino; el menú usa su propio indicador.
-    expect(token('sidebar-ring')).toBe(token('sidebar-indicator'));
-    expect(contraste('sidebar-indicator', 'sidebar')).toBeGreaterThanOrEqual(3);
+    // D20: el foco del menú usa el mismo cian que el resto y se distingue del fondo claro.
+    expect(token('sidebar-ring')).toBe(token('ring'));
+    expect(contraste('sidebar-ring', 'sidebar')).toBeGreaterThanOrEqual(3);
     // S6/S16: el borde de un campo es contraste no textual (3:1).
     for (const fondo of ['card', 'background']) {
       expect(contraste('input', fondo), `input sobre ${fondo}`).toBeGreaterThanOrEqual(3);
