@@ -36,6 +36,13 @@ describe('DataTable', () => {
     expect(screen.getByRole('columnheader', { name: 'Nombre' }).getAttribute('aria-sort')).toBe('ascending');
   });
 
+  it('ordena los números por valor, con decimales y negativos', () => {
+    const datos = [10.5, -2, 10.25, -10].map((precio, i) => ({ id: i, nombre: String(precio), precio }));
+    render(tabla({ datos, porPagina: 10 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Precio' }));
+    expect(nombres()).toEqual(['-10', '-2', '10.25', '10.5']);
+  });
+
   it('alinea a la derecha las columnas numéricas', () => {
     render(tabla());
     expect(screen.getByRole('cell', { name: '90' }).className).toContain('text-right');

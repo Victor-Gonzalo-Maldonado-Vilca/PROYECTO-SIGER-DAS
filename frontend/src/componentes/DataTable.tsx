@@ -85,7 +85,11 @@ export function DataTable<T>({
     sortDescFirst: false,
     // Texto ordenado con las reglas del español (tildes y ñ); los números, por valor.
     defaultColumn: {
-      sortingFn: (a, b, id) => String(a.getValue(id) ?? '').localeCompare(String(b.getValue(id) ?? ''), 'es', { numeric: true }),
+      sortingFn: (a, b, id) => {
+        const [x, y] = [a.getValue(id), b.getValue(id)];
+        if (typeof x === 'number' && typeof y === 'number') return x - y;
+        return String(x ?? '').localeCompare(String(y ?? ''), 'es', { numeric: true });
+      },
     },
     onSortingChange: setOrden,
     onPaginationChange: setPagina,
