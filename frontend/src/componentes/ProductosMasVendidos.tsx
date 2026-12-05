@@ -29,7 +29,12 @@ export default function ProductosMasVendidos() {
 
   return (
     <div className="tarjeta">
-      <h3>Productos más vendidos</h3>
+      <h3>
+        Productos más vendidos <span className="sutil">ILA-0064</span>
+      </h3>
+      <p className="banner">
+        Ranking de repuestos vendidos en el período, de mayor a menor cantidad. Elija el rango y la categoría.
+      </p>
       <form className="busqueda" onSubmit={enviar} noValidate>
         <select
           aria-label="Tipo de período de productos"
