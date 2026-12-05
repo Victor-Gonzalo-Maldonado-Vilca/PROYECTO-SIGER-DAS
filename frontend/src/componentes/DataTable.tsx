@@ -54,6 +54,8 @@ interface Props<T> {
   accionVacia?: ReactNode;
 }
 
+// Se invoca como función: montarla como componente la remontaría cuando cambian las columnas.
+const pintar = <P,>(def: ((contexto: P) => ReactNode) | ReactNode, contexto: P) => (typeof def === 'function' ? def(contexto) : def);
 const TAMANOS = [10, 25, 50];
 // Clics en controles de la fila no abren el detalle.
 const INTERACTIVO = 'button, a, input, select, textarea, label, [role="menuitem"], [role="checkbox"]';
@@ -225,7 +227,7 @@ export function DataTable<T>({
                     const meta = celda.column.columnDef.meta;
                     return (
                       <TableCell key={celda.id} className={cn(meta?.numerica && 'text-right', celda.column.id === 'acciones' && FIJA, meta?.clase)}>
-                        {flexRender(celda.column.columnDef.cell, celda.getContext())}
+                        {pintar(celda.column.columnDef.cell, celda.getContext())}
                       </TableCell>
                     );
                   })}

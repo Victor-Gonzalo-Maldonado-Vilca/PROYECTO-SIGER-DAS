@@ -143,3 +143,15 @@ describe('DataTable', () => {
     expect(alSeleccionar).toHaveBeenCalledWith({ '1': true });
   });
 });
+
+describe('DataTable — celdas estables', () => {
+  // L36: columnas nuevas en cada render no deben remontar la celda (cerraba el menú «⋯»).
+  it('conserva el estado de una celda cuando la pantalla vuelve a renderizar', () => {
+    const conCampo = (): Columna<Fila>[] => [{ id: 'nota', header: 'Nota', cell: () => <input aria-label="Nota" /> }];
+    const { rerender } = render(tabla({ columnas: conCampo(), porPagina: 1 }));
+    const campo = screen.getByRole('textbox', { name: 'Nota' }) as HTMLInputElement;
+    fireEvent.change(campo, { target: { value: 'abierto' } });
+    rerender(tabla({ columnas: conCampo(), porPagina: 1 }));
+    expect(screen.getByRole('textbox', { name: 'Nota' })).toBe(campo);
+  });
+});
