@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
 import AlertasStockPanel from "./AlertasStock";
+import VentaRepuestos from "../componentes/VentaRepuestos";
 import type {
   Categoria,
   MovimientoKardex,
@@ -34,7 +35,7 @@ const SEMAFORO: Record<NivelSemaforo, string> = {
 const conSub = (t: string) => t === "REPUESTOS" || t === "ACCESORIOS";
 const fechaHora = (iso: string) => new Date(iso).toLocaleString("es-PE");
 
-type Vista = "productos" | "categorias" | "alertas";
+type Vista = "productos" | "categorias" | "alertas" | "ventas";
 type Panel = null | "entrada" | "salida";
 
 const ENTRADA_VACIA = {
@@ -339,6 +340,19 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
           >
             Alertas de stock
           </button>
+          {puedeSacar && (
+            <button
+              className={vista === "ventas" ? "" : "secundario"}
+              onClick={() => {
+                setVista("ventas");
+                setExito(null);
+                setAviso(null);
+                setError(null);
+              }}
+            >
+              Venta de repuestos
+            </button>
+          )}
         </div>
       </div>
 
@@ -798,6 +812,8 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
       )}
 
       {vista === "alertas" && <AlertasStockPanel esAdmin={esAdmin} />}
+
+      {vista === "ventas" && <VentaRepuestos alVender={recargar} />}
 
       {vista === "categorias" && (
         <>

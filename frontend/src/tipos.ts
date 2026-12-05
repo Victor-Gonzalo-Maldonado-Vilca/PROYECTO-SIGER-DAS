@@ -257,3 +257,8 @@ export interface AlertaStock {
   fechaResolucion: string | null;
   estado: 'ACTIVA' | 'RESUELTA' | 'DESACTIVADA';
 }
+
+export interface ResultadoVentaRepuesto {
+  mensaje: string;
+  notificaciones: { codigo: string; mensaje: string }[];
+}
