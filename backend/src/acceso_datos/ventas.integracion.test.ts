@@ -70,7 +70,7 @@ describe('ILA-0012 contra db_siger', () => {
   it('registra y devuelve el número de venta generado por la BD', async () => {
     const r = await new RegistrarVentaMoto(new UnidadDeTrabajoTypeORM(ds)).ejecutar(moto('001'), usuario);
     expect(r.nroVenta).toMatch(/^VM-\d{4}-\d{4,}$/);
-    const [aud] = await ds.query(`SELECT detalle FROM tab_auditoria WHERE entidad_id = $1`, [r.ventaId]);
+    const [aud] = await ds.query(`SELECT detalle FROM tab_auditoria WHERE entidad = 'Tab_venta_moto' AND entidad_id = $1`, [r.ventaId]);
     expect(aud.detalle).toMatchObject({ ilacion: 'ILA-0012', nroVenta: r.nroVenta });
   });
 
