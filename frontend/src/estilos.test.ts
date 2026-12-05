@@ -56,6 +56,11 @@ describe('sistema de diseño', () => {
       expect(contraste(texto, fondo), `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
     }
     expect([token('ring'), token('information'), token('sidebar-ring')]).toEqual(Array(3).fill(token('accent')));
+    // S6/S16: el borde de un campo es contraste no textual (3:1).
+    for (const fondo of ['card', 'background']) {
+      expect(contraste('input', fondo), `input sobre ${fondo}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(leer('estilos.css')).toMatch(/textarea:where\(:not\(\[data-slot\]\)\) \{\s*font: inherit;[^}]*border: 1px solid var\(--input\)/);
   });
 
   it('no usa colores fuera de index.css', () => {

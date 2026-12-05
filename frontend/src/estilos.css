@@ -55,7 +55,7 @@ textarea:where(:not([data-slot])) { resize: vertical; }
 .estado.FINALIZADO, .estado.ENTREGADO { background: var(--exito-fondo); color: var(--exito-texto); }
 
 input:where(:not([data-slot])), select:where(:not([data-slot])), textarea:where(:not([data-slot])) {
-  font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--borde); border-radius: 6px;
+  font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--input); border-radius: 6px;
   background: var(--superficie); color: var(--texto);
 }
 input:where(:not([data-slot])):focus, select:where(:not([data-slot])):focus { outline: 2px solid var(--ring); outline-offset: 1px; }
