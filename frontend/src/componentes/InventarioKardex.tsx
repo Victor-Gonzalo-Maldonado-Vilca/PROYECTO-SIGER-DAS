@@ -55,7 +55,7 @@ export function ModalKardex({
   return (
     <DetailSheet
       abierto
-      ancho="xl"
+      ancho="2xl"
       alCerrar={cerrar}
       titulo={
         <>

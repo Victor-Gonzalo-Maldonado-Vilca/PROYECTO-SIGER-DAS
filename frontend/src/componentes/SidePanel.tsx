@@ -3,7 +3,7 @@ import { Button } from '@/componentes/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/componentes/ui/sheet';
 import { cn } from '@/lib/utils';
 
-const ANCHOS = { md: 'sm:max-w-md', lg: 'sm:max-w-xl', xl: 'sm:max-w-3xl' } as const;
+const ANCHOS = { md: 'sm:max-w-md', lg: 'sm:max-w-xl', xl: 'sm:max-w-3xl', '2xl': 'sm:max-w-4xl' } as const;
 
 interface Base {
   abierto: boolean;
