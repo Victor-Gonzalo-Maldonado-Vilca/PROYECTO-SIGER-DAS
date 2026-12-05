@@ -34,7 +34,7 @@ export function MenuLateral({ pantallas, actual, alNavegar }: Props) {
       <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-3 text-primary group-data-[collapsible=icon]:px-2">
         <AppBrand variante={compacta ? 'compacta' : 'completa'} />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="overscroll-contain">
         <nav aria-label="Menú principal">
           {agruparPorArea(pantallas).map(({ area, pantallas: delArea }) => (
             <SidebarGroup key={area} className="py-1">

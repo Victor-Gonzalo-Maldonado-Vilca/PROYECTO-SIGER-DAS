@@ -39,14 +39,21 @@ export function BuscadorGlobal({ pantallas, alNavegar }: Props) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className="text-muted-foreground" onClick={() => setAbierto(true)}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="text-muted-foreground"
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={() => setAbierto(true)}
+      >
         <Search aria-hidden="true" />
         <span className="sr-only sm:not-sr-only">Buscar pantalla</span>
         <kbd className="hidden rounded-sm border bg-muted px-1 font-sans text-xs sm:inline">Ctrl K</kbd>
       </Button>
       <CommandDialog open={abierto} onOpenChange={setAbierto} showCloseButton={false}>
         <CommandInput placeholder="Buscar pantalla…" aria-label="Buscar pantalla" />
-        <CommandList>
+        <CommandList className="overscroll-contain">
           <CommandEmpty>Ninguna pantalla coincide con la búsqueda.</CommandEmpty>
           {agruparPorArea(pantallas).map(({ area, pantallas: delArea }) => (
             <CommandGroup key={area} heading={area}>

@@ -101,6 +101,28 @@ describe('App: contenedor principal', () => {
     modal.remove();
   });
 
+  it('permite saltar al contenido y deja el encabezado fuera de él', async () => {
+    await abrirComo(vendedor);
+    const principal = screen.getByRole('main');
+    expect(screen.getByRole('link', { name: 'Saltar al contenido' }).getAttribute('href')).toBe(`#${principal.id}`);
+    expect(principal.querySelector('header')).toBeNull();
+    expect(screen.getByRole('banner')).toBeTruthy();
+  });
+
+  it('anuncia el atajo, contiene el scroll y agrupa las acciones del usuario', async () => {
+    await abrirComo(vendedor);
+    expect(screen.getByRole('button', { name: /Buscar pantalla/ }).getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K');
+    expect(document.querySelector('[data-slot="sidebar-content"]')?.className).toContain('overscroll-contain');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    await screen.findByRole('dialog');
+    expect(document.querySelector('[data-slot="command-list"]')?.className).toContain('overscroll-contain');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.keyDown(screen.getByRole('button', { name: /Ana Torres/ }), { key: 'Enter' });
+    const salir = await screen.findByRole('menuitem', { name: 'Salir' });
+    expect(salir.closest('[data-slot="dropdown-menu-group"]')).toBeTruthy();
+  });
+
   it('cierra sesión desde el menú de usuario', async () => {
     await abrirComo(vendedor);
     fireEvent.keyDown(screen.getByRole('button', { name: /Ana Torres/ }), { key: 'Enter' });

@@ -9,7 +9,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/componentes/ui/breadcrumb';
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/componentes/ui/sidebar';
+import { SidebarProvider, SidebarTrigger } from '@/componentes/ui/sidebar';
 import type { ItemNavegacion } from '@/config/navegacion';
 import type { Usuario } from '@/tipos';
 
@@ -26,8 +26,14 @@ interface Props {
 export function AppShell({ usuario, pantallas, actual, alNavegar, alSalir, children }: Props) {
   return (
     <SidebarProvider>
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground print:hidden"
+      >
+        Saltar al contenido
+      </a>
       <MenuLateral pantallas={pantallas} actual={actual?.clave} alNavegar={alNavegar} />
-      <SidebarInset className="min-w-0 print:static">
+      <div className="relative flex w-full min-w-0 flex-1 flex-col bg-background print:static">
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 print:hidden">
           <SidebarTrigger />
           {actual && (
@@ -46,8 +52,10 @@ export function AppShell({ usuario, pantallas, actual, alNavegar, alSalir, child
             <MenuUsuario usuario={usuario} alSalir={alSalir} />
           </div>
         </header>
-        <div className="mx-auto w-full max-w-7xl p-4 md:p-page">{children}</div>
-      </SidebarInset>
+        <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-7xl p-4 md:p-page">
+          {children}
+        </main>
+      </div>
     </SidebarProvider>
   );
 }

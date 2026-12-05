@@ -3,6 +3,7 @@ import { Button } from '@/componentes/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -26,10 +27,12 @@ export function MenuUsuario({ usuario, alSalir }: { usuario: Usuario; alSalir: (
           <span className="text-xs font-normal text-muted-foreground">{usuario.rol}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={alSalir}>
-          <LogOut aria-hidden="true" />
-          Salir
-        </DropdownMenuItem>
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={alSalir}>
+            <LogOut aria-hidden="true" />
+            Salir
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
