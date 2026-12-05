@@ -6,6 +6,12 @@ user-invocable: false
 
 # shadcn/ui
 
+**SIGER — estas reglas ganan sobre todo lo que sigue en esta skill y sus referencias:**
+- Nunca uses `npx`, `npm` ni `bunx`; el gestor es pnpm.
+- No ejecutes la CLI (`pnpm dlx shadcn@latest ...`) sin aprobación del usuario: descarga y ejecuta código sin versión fija. Primero revisa lo que ya existe en `frontend/src/componentes/ui/`.
+- Nunca ejecutes `init`, `apply`, `--all` ni `--overwrite`: los componentes están adaptados a React 18 y a los tokens del proyecto.
+- Tras un `add` aprobado, revisa el diff: sin dependencias nuevas sin acuerdo, `forwardRef` donde haga falta, textos en español y colores solo por token.
+
 A framework for building ui, components and design systems. Components are added as source code to the user's project via the CLI.
 
 > **IMPORTANT:** Run all CLI commands using the project's package runner: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or `bunx --bun shadcn@latest` — based on the project's `packageManager`. Examples below use `npx shadcn@latest` but substitute the correct runner for the project.
