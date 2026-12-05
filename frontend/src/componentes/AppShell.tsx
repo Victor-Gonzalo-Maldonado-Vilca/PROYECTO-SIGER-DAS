@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BuscadorGlobal } from '@/componentes/BuscadorGlobal';
 import { MenuLateral } from '@/componentes/MenuLateral';
 import { MenuUsuario } from '@/componentes/MenuUsuario';
@@ -9,7 +9,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/componentes/ui/breadcrumb';
-import { SidebarProvider, SidebarTrigger } from '@/componentes/ui/sidebar';
+import { SIDEBAR_COOKIE_NAME, SidebarProvider, SidebarTrigger } from '@/componentes/ui/sidebar';
 import type { ItemNavegacion } from '@/config/navegacion';
 import type { Usuario } from '@/tipos';
 
@@ -22,10 +22,17 @@ interface Props {
   children: ReactNode;
 }
 
+// S11/S15: manda la última elección; sin ella, compacta por debajo de escritorio.
+function menuExpandido() {
+  const guardado = document.cookie.match(new RegExp(`(?:^|; )${SIDEBAR_COOKIE_NAME}=(true|false)`))?.[1];
+  return guardado ? guardado === 'true' : window.innerWidth >= 1024;
+}
+
 // S11: sidebar por áreas, header compacto y contenedor principal.
 export function AppShell({ usuario, pantallas, actual, alNavegar, alSalir, children }: Props) {
+  const [expandidoAlInicio] = useState(menuExpandido);
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={expandidoAlInicio}>
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground print:hidden"

@@ -28,6 +28,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   sesionGuardada.borrar();
+  document.cookie = 'sidebar_state=; path=/; max-age=0';
+  window.innerWidth = 1024;
   useSesion.setState({ usuario: null });
 });
 
@@ -130,6 +132,27 @@ describe('App: contenedor principal', () => {
     for (const parte of ['dialog-content', 'dialog-overlay']) {
       expect(document.querySelector(`[data-slot="${parte}"]`)?.className, parte).not.toMatch(/animate-|zoom-|fade-/);
     }
+  });
+
+  const estadoMenu = () => document.querySelector('[data-slot="sidebar"][data-state]')?.getAttribute('data-state');
+
+  it('usa el menú compacto por defecto en tablet y expandido en escritorio', async () => {
+    window.innerWidth = 900;
+    await abrirComo(vendedor);
+    expect(estadoMenu()).toBe('collapsed');
+    cleanup();
+    window.innerWidth = 1280;
+    await abrirComo(vendedor);
+    expect(estadoMenu()).toBe('expanded');
+  });
+
+  it('recuerda la última elección del menú por encima del tamaño de pantalla', async () => {
+    window.innerWidth = 1280;
+    await abrirComo(vendedor);
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    cleanup();
+    await abrirComo(vendedor);
+    expect(estadoMenu()).toBe('collapsed');
   });
 
   it('cierra sesión desde el menú de usuario', async () => {

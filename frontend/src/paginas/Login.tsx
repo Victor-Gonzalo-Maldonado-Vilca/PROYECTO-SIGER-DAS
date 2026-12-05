@@ -30,12 +30,12 @@ export default function Login({ alIngresar }: { alIngresar: (u: Usuario) => void
   };
 
   return (
-    <div className="flex min-h-svh flex-col lg:flex-row">
-      <header className="flex items-center bg-primary px-6 py-4 text-primary-foreground lg:w-2/5 lg:items-start lg:p-12">
-        <AppBrand />
-      </header>
-      <main data-slot="login" className="flex flex-1 items-start justify-center px-6 py-10 lg:items-center">
-        <form className="w-full max-w-sm" onSubmit={enviar}>
+    <main data-slot="login" className="flex min-h-svh flex-col items-center justify-center px-4 py-10">
+      <div className="flex w-full max-w-sm flex-col gap-section rounded-lg border bg-card p-6 shadow-sm sm:p-8">
+        <div className="text-primary">
+          <AppBrand />
+        </div>
+        <form onSubmit={enviar}>
           <FieldGroup className="gap-field">
             <h1 data-slot="login-title" className="text-2xl font-semibold">
               Iniciar sesión
@@ -70,7 +70,7 @@ export default function Login({ alIngresar }: { alIngresar: (u: Usuario) => void
             </Button>
           </FieldGroup>
         </form>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

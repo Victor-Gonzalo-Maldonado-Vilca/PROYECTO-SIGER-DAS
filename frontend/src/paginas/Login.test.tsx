@@ -24,6 +24,12 @@ describe('Login', () => {
     expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeTruthy();
   });
 
+  it('presenta la marca junto al formulario, sin panel aparte', () => {
+    render(<Login alIngresar={vi.fn()} />);
+    expect(screen.getByRole('main').querySelector('[data-slot="app-brand"]')).toBeTruthy();
+    expect(screen.queryByRole('banner')).toBeNull();
+  });
+
   it('bloquea el botón al enviar, guarda el token y entrega el usuario', async () => {
     let responder: (r: unknown) => void = () => {};
     vi.spyOn(api, 'post').mockReturnValue(new Promise((r) => (responder = r)));
