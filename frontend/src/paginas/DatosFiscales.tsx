@@ -1,3 +1,10 @@
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { Mensaje } from '@/componentes/Mensaje';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, Ficha, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
@@ -110,52 +117,44 @@ export default function DatosFiscales() {
   const mostrarFormulario = editando || (!consulta.isLoading && !datos && !errorLectura);
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Datos fiscales</h2>
-      </div>
+    <section className="flex flex-col gap-section">
+      <PageHeader titulo="Datos fiscales" />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{errorLectura.mensaje}</p>}
-      {consulta.isLoading && <p className="sutil">Cargando…</p>}
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+      {errorLectura && <Mensaje tono="error">{errorLectura.mensaje}</Mensaje>}
+      {consulta.isLoading && <p data-slot="texto" role="status" className="text-sm text-muted-foreground">Cargando…</p>}
       {/* MSG-02: sin datos se pasa al registro inicial */}
-      {!datos && consulta.data?.mensaje && !editando && <p className="mensaje">{consulta.data.mensaje}</p>}
+      {!datos && consulta.data?.mensaje && !editando && <Mensaje tono="info">{consulta.data.mensaje}</Mensaje>}
 
       {mostrarFormulario && (
-        <form className="tarjeta" onSubmit={enviar} noValidate>
-          <h3>{editando ? 'Editar datos fiscales' : 'Registrar datos fiscales'}</h3>
-          <div className="rejilla">
-            <label>
-              Razón social
-              <input maxLength={150} {...cambiar('razonSocial')} />
-            </label>
-            <label>
-              RUC
-              <input inputMode="numeric" maxLength={11} {...cambiar('ruc')} />
-            </label>
-            <label>
-              Dirección fiscal
-              <input maxLength={200} {...cambiar('direccionFiscal')} />
-            </label>
-            <label>
-              Nombres y apellidos del representante
-              <input maxLength={150} {...cambiar('nombres')} />
-            </label>
-            <label>
-              DNI del representante
-              <input inputMode="numeric" maxLength={8} {...cambiar('dni')} />
-            </label>
-            <label>
-              Cargo
-              <input maxLength={80} {...cambiar('cargo')} />
-            </label>
+        <form className={SUPERFICIE} onSubmit={enviar} noValidate>
+          <TituloSeccion>{editando ? 'Editar datos fiscales' : 'Registrar datos fiscales'}</TituloSeccion>
+          <div className={REJILLA}>
+            <Campo etiqueta="Razón social">
+              <Input maxLength={150} {...cambiar('razonSocial')} />
+            </Campo>
+            <Campo etiqueta="RUC">
+              <Input inputMode="numeric" maxLength={11} {...cambiar('ruc')} />
+            </Campo>
+            <Campo etiqueta="Dirección fiscal">
+              <Input maxLength={200} {...cambiar('direccionFiscal')} />
+            </Campo>
+            <Campo etiqueta="Nombres y apellidos del representante">
+              <Input maxLength={150} {...cambiar('nombres')} />
+            </Campo>
+            <Campo etiqueta="DNI del representante">
+              <Input inputMode="numeric" maxLength={8} {...cambiar('dni')} />
+            </Campo>
+            <Campo etiqueta="Cargo">
+              <Input maxLength={80} {...cambiar('cargo')} />
+            </Campo>
           </div>
-          {errorForm && <p className="mensaje error">{errorForm.mensaje}</p>}
-          <div className="acciones">
+          {errorForm && <Mensaje tono="error">{errorForm.mensaje}</Mensaje>}
+          <Acciones>
             {editando && (
-              <button
+              <Button
                 type="button"
-                className="secundario"
+                variant="outline"
                 disabled={guardando}
                 onClick={() => {
                   limpiarAvisos();
@@ -164,78 +163,68 @@ export default function DatosFiscales() {
                 }}
               >
                 Cancelar
-              </button>
+              </Button>
             )}
-            <button type="submit" disabled={guardando}>
+            <Button type="submit" disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
+            </Button>
+          </Acciones>
         </form>
       )}
 
       {datos && !editando && (
-        <div className="tarjeta">
-          <div className="encabezado">
-            <h3>Empresa y representante legal</h3>
-            <div className="acciones">
-              <button
-                className="secundario"
-                onClick={() => {
-                  limpiarAvisos();
-                  setForm(aFormulario(datos));
-                  setEditando(true);
-                }}
-              >
-                Editar
-              </button>
-              <button className="secundario" onClick={() => setConfirmando(true)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
-          <dl className="ficha">
-            <dt>Razón social</dt>
-            <dd>{datos.razonSocial}</dd>
-            <dt>RUC</dt>
-            <dd>{datos.ruc}</dd>
-            <dt>Dirección fiscal</dt>
-            <dd>{datos.direccionFiscal}</dd>
-            <dt>Representante</dt>
-            <dd>{datos.representante.nombres}</dd>
-            <dt>DNI</dt>
-            <dd>{datos.representante.dni}</dd>
-            <dt>Cargo</dt>
-            <dd>{datos.representante.cargo}</dd>
-          </dl>
-        </div>
+        <section className={SUPERFICIE}>
+          <TituloSeccion
+            acciones={
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    limpiarAvisos();
+                    setForm(aFormulario(datos));
+                    setEditando(true);
+                  }}
+                >
+                  Editar
+                </Button>
+                <Button type="button" variant="ghost" className="text-destructive-strong" onClick={() => setConfirmando(true)}>
+                  Eliminar
+                </Button>
+              </div>
+            }
+          >
+            Empresa y representante legal
+          </TituloSeccion>
+          <Ficha
+            filas={[
+              ['Razón social', datos.razonSocial],
+              ['RUC', datos.ruc],
+              ['Dirección fiscal', datos.direccionFiscal],
+              ['Representante', datos.representante.nombres],
+              ['DNI', datos.representante.dni],
+              ['Cargo', datos.representante.cargo],
+            ]}
+          />
+        </section>
       )}
 
-      {confirmando && (
-        <div className="fondo-modal">
-          <div className="modal" role="dialog" aria-label="Confirmación de eliminación">
-            <h3>Eliminar datos fiscales</h3>
-            <p>
-              Se dará de baja la empresa y su representante. Mientras no haya datos fiscales vigentes no se podrán
-              emitir comprobantes. ¿Desea continuar?
-            </p>
-            {eliminar.error && <p className="mensaje error">{leerErrorApi(eliminar.error).mensaje}</p>}
-            <div className="acciones">
-              <button className="secundario" disabled={eliminar.isPending} onClick={() => setConfirmando(false)}>
-                Cancelar
-              </button>
-              <button
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  eliminar.mutate();
-                }}
-              >
-                {eliminar.isPending ? 'Eliminando…' : 'Aceptar'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        abierto={confirmando}
+        titulo="Eliminar datos fiscales"
+        descripcion="Se dará de baja la empresa y su representante. Mientras no haya datos fiscales vigentes no se podrán emitir comprobantes. ¿Desea continuar?"
+        textoConfirmar="Aceptar"
+        textoOcupado="Eliminando…"
+        ocupado={eliminar.isPending}
+        destructivo
+        alConfirmar={() => {
+          limpiarAvisos();
+          eliminar.mutate();
+        }}
+        alCancelar={() => setConfirmando(false)}
+      >
+        {eliminar.error && <Mensaje tono="error">{leerErrorApi(eliminar.error).mensaje}</Mensaje>}
+      </ConfirmDialog>
     </section>
   );
 }

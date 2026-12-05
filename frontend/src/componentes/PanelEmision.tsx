@@ -1,3 +1,9 @@
+import { Campo } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -128,138 +134,145 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
   return (
     <>
       {resultado && (
-        <p className={`mensaje ${resultado.emitido ? 'exito' : 'error'}`}>
+        <Mensaje tono={resultado.emitido ? 'exito' : 'error'}>
           <strong>{resultado.codigo}: </strong>
           {resultado.mensaje} ({resultado.numeroCompleto})
-        </p>
+        </Mensaje>
       )}
       {error && (
-        <p className="mensaje error">
+        <Mensaje tono="error">
           {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
-        </p>
+        </Mensaje>
       )}
 
       {vista && (
-        <div className="tarjeta vista-previa">
-          <h3>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</h3>
-          <p className="sutil">
+        <section className={`${SUPERFICIE} border-primary`}>
+          <TituloSeccion>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</TituloSeccion>
+          <p data-slot="texto" className="text-aux text-muted-foreground">
             N.° {vista.numeroReferencial} (referencial: el número definitivo se asigna al confirmar) ·{' '}
             {new Date(vista.fecha).toLocaleString('es-PE')} · {TIPO[vista.transaccion.tipo]} {vista.transaccion.referencia}
           </p>
-          <p>
+          <p data-slot="texto" className="text-sm">
             <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Descripción</th>
-                <th>Cant.</th>
-                <th>Importe</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Descripción</TableHead>
+                <TableHead className="text-right">Cant.</TableHead>
+                <TableHead className="text-right">Importe</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {vista.items.map((i, k) => (
-                <tr key={k}>
-                  <td className="ajustar">{i.descripcion}</td>
-                  <td>{i.cantidad}</td>
-                  <td>{soles(i.importe)}</td>
-                </tr>
+                <TableRow key={k}>
+                  <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                  <TableCell className="text-right">{i.cantidad}</TableCell>
+                  <TableCell className="text-right">{soles(i.importe)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2}>Op. gravada</td>
-                <td>{soles(vista.subtotal)}</td>
-              </tr>
-              <tr>
-                <td colSpan={2}>IGV (18 %)</td>
-                <td>{soles(vista.igv)}</td>
-              </tr>
-              <tr>
-                <th colSpan={2}>Importe total</th>
-                <th>{soles(vista.total)}</th>
-              </tr>
-            </tfoot>
-          </table>
-          <div className="acciones">
-            <button className="secundario" onClick={() => setVista(null)} disabled={emitir.isPending}>
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={2}>Op. gravada</TableCell>
+                <TableCell className="text-right">{soles(vista.subtotal)}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                <TableCell className="text-right">{soles(vista.igv)}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell colSpan={2} className="font-semibold">Importe total</TableCell>
+                <TableCell className="text-right font-semibold">{soles(vista.total)}</TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
+          <Acciones>
+            <Button type="button" variant="outline" onClick={() => setVista(null)} disabled={emitir.isPending}>
               Cancelar
-            </button>
-            <button onClick={() => emitir.mutate(vista)} disabled={emitir.isPending}>
+            </Button>
+            <Button type="button" onClick={() => emitir.mutate(vista)} disabled={emitir.isPending}>
               {emitir.isPending ? 'Enviando a SUNAT…' : 'Confirmar emisión'}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Acciones>
+        </section>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>{cfg.titulo}</h3>
-          <form onSubmit={buscar} className="busqueda">
-            <input aria-label="Búsqueda" placeholder={cfg.placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
-            <button type="submit" className="secundario">
-              Buscar
-            </button>
-          </form>
-        </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th></th>
-                <th>N.° transacción</th>
-                <th>Tipo</th>
-                <th>{flujo === 'FACTURA' ? 'Razón social' : 'Cliente'}</th>
-                <th>{flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : 'Personería'}</th>
-                <th>Monto total</th>
-                <th>Fecha</th>
-              </tr>
-            </thead>
-            <tbody>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>{cfg.titulo}</TituloSeccion>
+        <form onSubmit={buscar} className="flex flex-wrap items-end gap-3">
+          <Campo etiqueta="Búsqueda" className="w-full sm:w-80">
+            <Input placeholder={cfg.placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          </Campo>
+          <Button type="submit" variant="outline">
+            Buscar
+          </Button>
+        </form>
+        <div className="overflow-hidden rounded-lg border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10"><span className="sr-only">Elegir</span></TableHead>
+                <TableHead>N.° transacción</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead>{flujo === 'FACTURA' ? 'Razón social' : 'Cliente'}</TableHead>
+                <TableHead>{flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : 'Personería'}</TableHead>
+                <TableHead className="text-right">Monto total</TableHead>
+                <TableHead>Fecha</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {lista.isLoading ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
+                <TableRow>
+                  <TableCell colSpan={7} className="text-muted-foreground">
                     Cargando…
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : filas.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
+                <TableRow>
+                  <TableCell colSpan={7} className="whitespace-normal text-muted-foreground">
                     {filtro ? cfg.sinResultados : cfg.sinDatos}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filas.map((p) => {
                   const marcada = seleccion?.tipo === p.tipo && seleccion.id === p.id;
                   return (
-                    <tr key={`${p.tipo}-${p.id}`} className={marcada ? 'seleccionada' : ''} onClick={() => setSeleccion(p)}>
-                      <td>
-                        <input type="radio" checked={marcada} onChange={() => setSeleccion(p)} aria-label={p.referencia} />
-                      </td>
-                      <td>{p.referencia}</td>
-                      <td>{TIPO[p.tipo] ?? p.tipo}</td>
-                      <td>{p.cliente}</td>
-                      <td>
+                    <TableRow key={`${p.tipo}-${p.id}`} data-state={marcada ? 'selected' : undefined} onClick={() => setSeleccion(p)}>
+                      <TableCell>
+                        <input
+                          type="radio"
+                          data-slot="radio"
+                          className="size-4 accent-primary"
+                          checked={marcada}
+                          onChange={() => setSeleccion(p)}
+                          aria-label={p.referencia}
+                        />
+                      </TableCell>
+                      <TableCell>{p.referencia}</TableCell>
+                      <TableCell>{TIPO[p.tipo] ?? p.tipo}</TableCell>
+                      <TableCell>{p.cliente}</TableCell>
+                      <TableCell>
                         {flujo === 'GENERAL'
                           ? `${p.tipoDocumento === 'RUC' ? 'Jurídica' : 'Natural'} · ${p.documento}`
                           : p.documento}
-                      </td>
-                      <td>{soles(p.total)}</td>
-                      <td>{new Date(p.fecha).toLocaleDateString('es-PE')}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="text-right">{soles(p.total)}</TableCell>
+                      <TableCell>{new Date(p.fecha).toLocaleDateString('es-PE')}</TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-        <div className="acciones">
-          <button disabled={!seleccion || !!vista || previa.isPending} onClick={() => seleccion && previa.mutate(seleccion)}>
+        <Acciones>
+          <Button type="button" disabled={!seleccion || !!vista || previa.isPending} onClick={() => seleccion && previa.mutate(seleccion)}>
             {cfg.boton}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Acciones>
+      </section>
     </>
   );
 }
