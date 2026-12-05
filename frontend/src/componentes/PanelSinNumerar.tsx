@@ -1,8 +1,11 @@
-import { Campo } from '@/componentes/Campo';
+import { FileClock, Search, Trash2 } from 'lucide-react';
+import { Codigo, DosLineas } from '@/componentes/celdas';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Modal } from '@/componentes/Modal';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { TituloSeccion } from '@/componentes/Panel';
+import { RowActions } from '@/componentes/RowActions';
+import { DetailList, DetailSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -129,9 +132,13 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const ocupado = prepararEnvio.isPending || prepararEliminacion.isPending;
 
   const columnas: Columna<Fila>[] = [
-    { id: 'numero', header: 'N.° comprobante', accessorFn: (c) => c.numeroInterno },
-    { id: 'tipo', header: 'Tipo', accessorFn: (c) => NOMBRE_TIPO[c.tipo] },
-    { id: 'transaccion', header: 'Transacción', accessorFn: (c) => c.referenciaTransaccion },
+    {
+      id: 'numero',
+      header: 'N.° comprobante',
+      accessorFn: (c) => c.numeroInterno,
+      cell: ({ row: { original: c } }) => <DosLineas principal={<Codigo>{c.numeroInterno}</Codigo>} secundario={NOMBRE_TIPO[c.tipo]} />,
+    },
+    { id: 'transaccion', header: 'Transacción', accessorFn: (c) => c.referenciaTransaccion, cell: ({ row }) => <Codigo>{row.original.referenciaTransaccion}</Codigo> },
     { id: 'cliente', header: 'Cliente', accessorFn: (c) => c.cliente },
     { id: 'total', header: 'Monto total', accessorFn: (c) => c.total, cell: ({ row }) => soles(row.original.total), meta: { numerica: true } },
     {
@@ -146,20 +153,16 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
       enableSorting: false,
       cell: ({ row: { original: c } }) =>
         modo === 'envio' ? (
-          <Button type="button" variant="ghost" size="sm" disabled={ocupado || !!vistaEnvio} onClick={() => prepararEnvio.mutate(c.id)}>
-            Enviar a SUNAT
-          </Button>
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" size="sm" disabled={ocupado || !!vistaEnvio} onClick={() => prepararEnvio.mutate(c.id)}>
+              Enviar a SUNAT
+            </Button>
+          </div>
         ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-destructive-strong"
-            disabled={ocupado}
-            onClick={() => prepararEliminacion.mutate(c.id)}
-          >
-            Eliminar
-          </Button>
+          <RowActions
+            etiqueta={c.numeroInterno}
+            acciones={[{ etiqueta: 'Eliminar', Icono: Trash2, destructiva: true, deshabilitada: ocupado, alSeleccionar: () => prepararEliminacion.mutate(c.id) }]}
+          />
         ),
     },
   ];
@@ -179,67 +182,83 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
         </Mensaje>
       )}
 
-      {vistaEnvio && (
-        <section className={`${SUPERFICIE} border-primary`}>
-          <TituloSeccion>Confirmar envío a SUNAT</TituloSeccion>
-          <p data-slot="texto" className="text-sm">
-            <strong>Tipo:</strong> {NOMBRE_TIPO[vistaEnvio.tipo]} · <strong>N.° interno:</strong> {vistaEnvio.numeroCompleto}
-          </p>
-          <p data-slot="texto" className="text-sm">
-            <strong>Cliente:</strong> {vistaEnvio.cliente.nombre} — {vistaEnvio.cliente.tipoDocumento} {vistaEnvio.cliente.numeroDocumento}
-          </p>
-          <p data-slot="texto" className="text-sm">
-            <strong>Monto total:</strong> {soles(vistaEnvio.total)}
-            {vistaEnvio.tipo === 'FACTURA' && <span className="text-muted-foreground"> (IGV {soles(vistaEnvio.igv)} incluido)</span>}
-          </p>
-          <Acciones>
-            <Button type="button" variant="outline" onClick={() => setVistaEnvio(null)} disabled={enviar.isPending}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={() => enviar.mutate(vistaEnvio.id)} disabled={enviar.isPending}>
-              {enviar.isPending ? 'Enviando a SUNAT…' : 'Confirmar envío a SUNAT'}
-            </Button>
-          </Acciones>
-        </section>
-      )}
-
       <section className="flex flex-col gap-3">
         <TituloSeccion>{textos.titulo}</TituloSeccion>
-        <form onSubmit={buscar} className="flex flex-wrap items-end gap-3">
-          <Campo etiqueta="Búsqueda" className="w-full sm:w-80">
-            <Input placeholder="N.° de comprobante o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} />
-          </Campo>
-          <Button type="submit" variant="outline">
-            Buscar
-          </Button>
-        </form>
         <DataTable
           columnas={columnas}
           datos={filas}
           idDeFila={(c) => String(c.id)}
           cargando={lista.isLoading}
           vacio={filtro ? textos.sinResultados : textos.sinDatos}
+          IconoVacio={FileClock}
+          herramientas={
+            <form onSubmit={buscar} className="flex w-full gap-2 sm:w-auto">
+              <Input aria-label="Búsqueda" placeholder="N.° de comprobante o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} className="sm:w-80" />
+              <Button type="submit" variant="outline">
+                <Search data-icon="inline-start" aria-hidden="true" />
+                Buscar
+              </Button>
+            </form>
+          }
         />
       </section>
 
-      {aEliminar && (
-        <Modal titulo="Eliminar comprobante" alCerrar={() => setAEliminar(null)} ocupado={eliminar.isPending}>
-          <p data-slot="texto" className="text-sm">
-            {NOMBRE_TIPO[aEliminar.tipo as 'BOLETA' | 'FACTURA']} {aEliminar.numeroInterno} · {aEliminar.cliente}
-          </p>
-          {eliminar.error && <Mensaje tono="error">{leerErrorApi(eliminar.error).mensaje}</Mensaje>}
-          <Acciones>
-            <Button type="button" variant="outline" disabled={eliminar.isPending} onClick={() => setAEliminar(null)}>
-              {eliminar.error ? 'Cerrar' : 'Cancelar'}
-            </Button>
-            {!eliminar.error && (
-              <Button type="button" variant="destructive" disabled={eliminar.isPending} onClick={() => eliminar.mutate(aEliminar.id)}>
-                {eliminar.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
+      <DetailSheet
+        abierto={!!vistaEnvio}
+        titulo="Confirmar envío a SUNAT"
+        alCerrar={() => { if (!enviar.isPending) setVistaEnvio(null); }}
+        acciones={
+          vistaEnvio && (
+            <>
+              <Button type="button" variant="outline" onClick={() => setVistaEnvio(null)} disabled={enviar.isPending}>
+                Cancelar
               </Button>
-            )}
-          </Acciones>
-        </Modal>
-      )}
+              <Button type="button" onClick={() => enviar.mutate(vistaEnvio.id)} disabled={enviar.isPending}>
+                {enviar.isPending ? 'Enviando a SUNAT…' : 'Confirmar envío a SUNAT'}
+              </Button>
+            </>
+          )
+        }
+      >
+        {vistaEnvio && (
+          <DetailList
+            datos={[
+              { etiqueta: 'Tipo', valor: NOMBRE_TIPO[vistaEnvio.tipo] },
+              { etiqueta: 'N.° interno', valor: <Codigo>{vistaEnvio.numeroCompleto}</Codigo> },
+              { etiqueta: 'Cliente', valor: `${vistaEnvio.cliente.nombre}, ${vistaEnvio.cliente.tipoDocumento} ${vistaEnvio.cliente.numeroDocumento}` },
+              {
+                etiqueta: 'Monto total',
+                valor: (
+                  <>
+                    {soles(vistaEnvio.total)}
+                    {vistaEnvio.tipo === 'FACTURA' && <span className="text-muted-foreground"> (IGV {soles(vistaEnvio.igv)} incluido)</span>}
+                  </>
+                ),
+              },
+            ]}
+          />
+        )}
+      </DetailSheet>
+
+      <ConfirmDialog
+        abierto={!!aEliminar}
+        titulo="Eliminar comprobante"
+        descripcion={
+          aEliminar && (
+            <>
+              {NOMBRE_TIPO[aEliminar.tipo as 'BOLETA' | 'FACTURA']} {aEliminar.numeroInterno}, {aEliminar.cliente}
+            </>
+          )
+        }
+        textoConfirmar={eliminar.error ? 'Cerrar' : 'Confirmar eliminación'}
+        textoOcupado="Eliminando…"
+        ocupado={eliminar.isPending}
+        destructivo={!eliminar.error}
+        alConfirmar={() => (eliminar.error || !aEliminar ? setAEliminar(null) : eliminar.mutate(aEliminar.id))}
+        alCancelar={() => setAEliminar(null)}
+      >
+        {eliminar.error && <Mensaje tono="error">{leerErrorApi(eliminar.error).mensaje}</Mensaje>}
+      </ConfirmDialog>
     </>
   );
 }

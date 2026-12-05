@@ -1,9 +1,11 @@
-import { Campo } from '@/componentes/Campo';
+import { Eye, Pencil, Plus, Search, Tags, Trash2 } from 'lucide-react';
+import { Codigo } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
 import { PageHeader } from '@/componentes/PageHeader';
+import { RowActions } from '@/componentes/RowActions';
+import { FormSheet } from '@/componentes/SidePanel';
 import { StatusBadge } from '@/componentes/StatusBadge';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -112,7 +114,7 @@ export default function TiposTransaccion() {
   const filtrado = Boolean(filtro.nombre || filtro.estado);
 
   const columnas: Columna<TipoTransaccionNegocio>[] = [
-    { id: 'codigo', header: 'Código', accessorFn: (t) => t.codigo },
+    { id: 'codigo', header: 'Código', accessorFn: (t) => t.codigo, cell: ({ row }) => <Codigo>{row.original.codigo}</Codigo> },
     { id: 'nombre', header: 'Nombre', accessorFn: (t) => t.nombre },
     {
       id: 'descripcion',
@@ -128,20 +130,17 @@ export default function TiposTransaccion() {
     },
     {
       id: 'acciones',
-      header: 'Acciones',
+      header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: t } }) => (
-        <div className="flex justify-end gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={abrir(() => verDetalle.mutate(t.id))}>
-            Ver Detalle
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={abrir(() => abrirEdicion.mutate(t.id))}>
-            Editar
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="text-destructive-strong" onClick={abrir(() => verificar.mutate(t.id))}>
-            Eliminar
-          </Button>
-        </div>
+        <RowActions
+          etiqueta={t.codigo}
+          acciones={[
+            { etiqueta: 'Ver detalle', Icono: Eye, alSeleccionar: abrir(() => verDetalle.mutate(t.id)) },
+            { etiqueta: 'Editar', Icono: Pencil, alSeleccionar: abrir(() => abrirEdicion.mutate(t.id)) },
+            { etiqueta: 'Eliminar', Icono: Trash2, destructiva: true, alSeleccionar: abrir(() => verificar.mutate(t.id)) },
+          ]}
+        />
       ),
     },
   ];
@@ -151,80 +150,89 @@ export default function TiposTransaccion() {
       <PageHeader
         titulo="Tipos de transacción"
         acciones={
-          !formulario && (
-            <Button type="button" onClick={abrir(() => setFormulario({ form: VACIO }))}>
-              Nuevo Tipo de Transacción
-            </Button>
-          )
+          <Button type="button" onClick={abrir(() => setFormulario({ form: VACIO }))}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Nuevo Tipo de Transacción
+          </Button>
         }
       />
 
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {errorLectura && <Mensaje tono="error">{leerErrorApi(errorLectura).mensaje}</Mensaje>}
 
-      {formulario && (
-        <form className={SUPERFICIE} onSubmit={enviar} noValidate>
-          <TituloSeccion>{formulario.id ? 'Editar tipo de transacción' : 'Registrar tipo de transacción'}</TituloSeccion>
-          <CamposTipoTransaccion
-            form={formulario.form}
-            error={errorGuardado}
-            cambiar={(campo, valor) => setFormulario({ ...formulario, form: { ...formulario.form, [campo]: valor } })}
-          />
-          {errorGuardado && <Mensaje tono="error">{errorGuardado.mensaje}</Mensaje>}
-          <Acciones>
-            <Button type="button" variant="outline" disabled={guardar.isPending} onClick={abrir(() => setFormulario(null))}>
-              Cancelar
+      <DataTable
+        columnas={columnas}
+        datos={tipos}
+        idDeFila={(t) => String(t.id)}
+        cargando={lista.isPending}
+        alAbrirFila={(t) => abrir(() => verDetalle.mutate(t.id))()}
+        IconoVacio={Tags}
+        accionVacia={
+          !filtrado && !lista.isError && (
+            <Button type="button" variant="outline" size="sm" onClick={abrir(() => setFormulario({ form: VACIO }))}>
+              Nuevo Tipo de Transacción
             </Button>
-            <Button type="submit" disabled={guardar.isPending}>
-              {guardar.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </Acciones>
-        </form>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <TituloSeccion>Listado de tipos</TituloSeccion>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar}>
-          <Campo etiqueta="Búsqueda por nombre" className="w-full sm:w-72">
-            <Input placeholder="Nombre" value={busqueda.nombre} onChange={(e) => setBusqueda({ ...busqueda, nombre: e.target.value })} />
-          </Campo>
-          <Campo
-            etiqueta="Filtro por estado"
-            className="w-full sm:w-48"
-          >
-            <NativeSelect value={busqueda.estado} onChange={(e) => setBusqueda({ ...busqueda, estado: e.target.value })}>
+          )
+        }
+        vacio={
+          lista.isError
+            ? 'No se pudo cargar el listado.'
+            : filtrado
+              ? 'No se encontraron tipos de transacción que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
+              : 'No se encontraron tipos de transacción registrados en el sistema. Puede iniciar el registro de un nuevo tipo desde el módulo correspondiente.'
+        }
+        herramientas={
+          <form className="flex flex-wrap items-center gap-2" onSubmit={buscar}>
+            <Input
+              aria-label="Búsqueda por nombre"
+              placeholder="Nombre"
+              className="w-full sm:w-56"
+              value={busqueda.nombre}
+              onChange={(e) => setBusqueda({ ...busqueda, nombre: e.target.value })}
+            />
+            <NativeSelect aria-label="Filtro por estado" value={busqueda.estado} onChange={(e) => setBusqueda({ ...busqueda, estado: e.target.value })}>
               <option value="">Todos los estados</option>
               <option value="ACTIVO">Activo</option>
               <option value="INACTIVO">Inactivo</option>
             </NativeSelect>
-          </Campo>
-          <Button type="submit" variant="outline">Buscar</Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={abrir(() => {
-              setBusqueda(SIN_FILTRO);
-              setFiltro(SIN_FILTRO);
-            })}
-          >
-            Limpiar Filtro
-          </Button>
-        </form>
-        <p data-slot="texto" className="text-aux text-muted-foreground">Total de registros: {tipos.length}</p>
-        <DataTable
-          columnas={columnas}
-          datos={tipos}
-          idDeFila={(t) => String(t.id)}
-          cargando={lista.isPending}
-          vacio={
-            lista.isError
-              ? 'No se pudo cargar el listado.'
-              : filtrado
-                ? 'No se encontraron tipos de transacción que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
-                : 'No se encontraron tipos de transacción registrados en el sistema. Puede iniciar el registro de un nuevo tipo desde el módulo correspondiente.'
-          }
-        />
-      </section>
+            <Button type="submit" variant="outline">
+              <Search data-icon="inline-start" aria-hidden="true" />
+              Buscar
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={abrir(() => {
+                setBusqueda(SIN_FILTRO);
+                setFiltro(SIN_FILTRO);
+              })}
+            >
+              Limpiar Filtro
+            </Button>
+          </form>
+        }
+      />
+
+      <FormSheet
+        abierto={!!formulario}
+        titulo={formulario?.id ? 'Editar tipo de transacción' : 'Registrar tipo de transacción'}
+        alCerrar={abrir(() => setFormulario(null))}
+        alEnviar={enviar}
+        etiquetaEnviar="Guardar"
+        ocupado={guardar.isPending}
+        ancho="md"
+      >
+        {formulario && (
+          <>
+            <CamposTipoTransaccion
+              form={formulario.form}
+              error={errorGuardado}
+              cambiar={(campo, valor) => setFormulario({ ...formulario, form: { ...formulario.form, [campo]: valor } })}
+            />
+            {errorGuardado && <Mensaje tono="error">{errorGuardado.mensaje}</Mensaje>}
+          </>
+        )}
+      </FormSheet>
 
       {detalle && <DetalleTipo tipo={detalle} cerrar={() => setDetalle(null)} />}
 

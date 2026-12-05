@@ -1,11 +1,10 @@
 import { Campo } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
-import { TituloSeccion } from '@/componentes/Panel';
-import { StatCard } from '@/componentes/StatCard';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { StatCard, StatGroup } from '@/componentes/StatCard';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -13,6 +12,11 @@ import type { AreaNegocio, TotalesIngresos as Totales } from '../tipos';
 import { periodoActual } from './periodo';
 
 // ILA-0059: SEL-22, INP-65, INP-66, SEL-23, TBL-29 y LBL-23.
+
+const columnas: Columna<Totales['areas'][number]>[] = [
+  { id: 'area', header: 'Área', accessorFn: (a) => a.area },
+  { id: 'total', header: 'Total', accessorFn: (a) => a.total, cell: ({ row }) => `S/ ${row.original.total.toFixed(2)}`, meta: { numerica: true } },
+];
 
 const inicial = () => ({ tipo: 'SEMANAL' as const, areaId: '', ...periodoActual('SEMANAL') });
 
@@ -31,7 +35,6 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <TituloSeccion>Total de ingresos por área y período</TituloSeccion>
       <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
         <Campo etiqueta="Tipo de período" className="w-full sm:w-40">
           <NativeSelect
@@ -78,33 +81,15 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
       {consultar.error && <Mensaje tono="error">{leerErrorApi(consultar.error).mensaje}</Mensaje>}
       {resultado && (
         <>
-          <StatCard etiqueta="Total general de ingresos" valor={`S/ ${resultado.total.toFixed(2)}`} />
-          <div className="overflow-hidden rounded-lg border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Área</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {resultado.areas.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={2} className="text-muted-foreground">
-                      No hay ingresos en el período consultado.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  resultado.areas.map((a) => (
-                    <TableRow key={a.areaId}>
-                      <TableCell>{a.area}</TableCell>
-                      <TableCell className="text-right">S/ {a.total.toFixed(2)}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <StatGroup>
+            <StatCard etiqueta="Total general de ingresos" valor={`S/ ${resultado.total.toFixed(2)}`} />
+          </StatGroup>
+          <DataTable
+            columnas={columnas}
+            datos={resultado.areas}
+            idDeFila={(a) => String(a.areaId)}
+            vacio="No hay ingresos en el período consultado."
+          />
         </>
       )}
     </section>

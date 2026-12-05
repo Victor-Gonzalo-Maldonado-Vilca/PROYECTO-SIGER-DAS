@@ -22,27 +22,27 @@ export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'de
           <TableHeader>
             <TableRow>
               <TableHead>Área</TableHead>
-              <TableHead className="text-right">Ingresos</TableHead>
-              <TableHead className="text-right">Egresos</TableHead>
-              <TableHead className="text-right">Utilidad</TableHead>
+              <TableHead className="text-right tabular-nums">Ingresos</TableHead>
+              <TableHead className="text-right tabular-nums">Egresos</TableHead>
+              <TableHead className="text-right tabular-nums">Utilidad</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {reporte.detalle.map((f) => (
               <TableRow key={f.areaId ?? f.area}>
                 <TableCell>{f.area}</TableCell>
-                <TableCell className="text-right">{soles(f.ingresos)}</TableCell>
-                <TableCell className="text-right">{soles(f.egresos)}</TableCell>
-                <TableCell className="text-right">{soles(f.utilidad)}</TableCell>
+                <TableCell className="text-right tabular-nums">{soles(f.ingresos)}</TableCell>
+                <TableCell className="text-right tabular-nums">{soles(f.egresos)}</TableCell>
+                <TableCell className="text-right tabular-nums">{soles(f.utilidad)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow className="font-semibold">
               <TableCell>Total</TableCell>
-              <TableCell className="text-right">{soles(ingresos)}</TableCell>
-              <TableCell className="text-right">{soles(total('egresos'))}</TableCell>
-              <TableCell className="text-right">{soles(total('utilidad'))}</TableCell>
+              <TableCell className="text-right tabular-nums">{soles(ingresos)}</TableCell>
+              <TableCell className="text-right tabular-nums">{soles(total('egresos'))}</TableCell>
+              <TableCell className="text-right tabular-nums">{soles(total('utilidad'))}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

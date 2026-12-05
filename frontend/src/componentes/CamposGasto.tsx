@@ -1,4 +1,4 @@
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { Campo } from '@/componentes/Campo';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import type { ErrorApi } from '../api/cliente';
@@ -20,7 +20,7 @@ interface Props {
   cambiar: (campo: keyof FormularioGasto, valor: string) => void;
 }
 
-// INP-26, INP-27, INP-28, SEL-12 y el área opcional, compartidos por el registro y MOD-18 (modal).
+// INP-26, INP-27, INP-28, SEL-12 y el área opcional, compartidos por el registro y la edición en el panel lateral.
 export function CamposGasto({ form, categorias, areas, error, cambiar }: Props) {
   const control = (campo: keyof FormularioGasto) => ({
     value: form[campo],
@@ -29,7 +29,7 @@ export function CamposGasto({ form, categorias, areas, error, cambiar }: Props) 
   });
 
   return (
-    <div className={REJILLA}>
+    <div className="flex flex-col gap-field">
       <Campo etiqueta="Concepto">
         <Input maxLength={200} {...control('concepto')} />
       </Campo>

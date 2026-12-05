@@ -1,8 +1,12 @@
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { Pencil, Trash2 } from 'lucide-react';
+import { Campo } from '@/componentes/Campo';
+import { Codigo } from '@/componentes/celdas';
 import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { FormSection } from '@/componentes/FormSection';
 import { Mensaje } from '@/componentes/Mensaje';
 import { PageHeader } from '@/componentes/PageHeader';
-import { Acciones, Ficha, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Acciones } from '@/componentes/Panel';
+import { DetailList } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -118,7 +122,30 @@ export default function DatosFiscales() {
 
   return (
     <section className="flex flex-col gap-section">
-      <PageHeader titulo="Datos fiscales" />
+      <PageHeader
+        titulo="Datos fiscales"
+        acciones={
+          datos && !editando && (
+            <>
+              <Button type="button" variant="outline" onClick={() => setConfirmando(true)}>
+                <Trash2 data-icon="inline-start" aria-hidden="true" />
+                Eliminar
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  limpiarAvisos();
+                  setForm(aFormulario(datos));
+                  setEditando(true);
+                }}
+              >
+                <Pencil data-icon="inline-start" aria-hidden="true" />
+                Editar
+              </Button>
+            </>
+          )
+        }
+      />
 
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {errorLectura && <Mensaje tono="error">{errorLectura.mensaje}</Mensaje>}
@@ -127,9 +154,8 @@ export default function DatosFiscales() {
       {!datos && consulta.data?.mensaje && !editando && <Mensaje tono="info">{consulta.data.mensaje}</Mensaje>}
 
       {mostrarFormulario && (
-        <form className={SUPERFICIE} onSubmit={enviar} noValidate>
-          <TituloSeccion>{editando ? 'Editar datos fiscales' : 'Registrar datos fiscales'}</TituloSeccion>
-          <div className={REJILLA}>
+        <form className="flex flex-col gap-section" onSubmit={enviar} noValidate aria-label={editando ? 'Editar datos fiscales' : 'Registrar datos fiscales'}>
+          <FormSection titulo="Empresa">
             <Campo etiqueta="Razón social">
               <Input maxLength={150} {...cambiar('razonSocial')} />
             </Campo>
@@ -139,6 +165,8 @@ export default function DatosFiscales() {
             <Campo etiqueta="Dirección fiscal">
               <Input maxLength={200} {...cambiar('direccionFiscal')} />
             </Campo>
+          </FormSection>
+          <FormSection titulo="Representante legal">
             <Campo etiqueta="Nombres y apellidos del representante">
               <Input maxLength={150} {...cambiar('nombres')} />
             </Campo>
@@ -148,7 +176,7 @@ export default function DatosFiscales() {
             <Campo etiqueta="Cargo">
               <Input maxLength={80} {...cambiar('cargo')} />
             </Campo>
-          </div>
+          </FormSection>
           {errorForm && <Mensaje tono="error">{errorForm.mensaje}</Mensaje>}
           <Acciones>
             {editando && (
@@ -173,40 +201,30 @@ export default function DatosFiscales() {
       )}
 
       {datos && !editando && (
-        <section className={SUPERFICIE}>
-          <TituloSeccion
-            acciones={
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    limpiarAvisos();
-                    setForm(aFormulario(datos));
-                    setEditando(true);
-                  }}
-                >
-                  Editar
-                </Button>
-                <Button type="button" variant="ghost" className="text-destructive-strong" onClick={() => setConfirmando(true)}>
-                  Eliminar
-                </Button>
-              </div>
-            }
-          >
-            Empresa y representante legal
-          </TituloSeccion>
-          <Ficha
-            filas={[
-              ['Razón social', datos.razonSocial],
-              ['RUC', datos.ruc],
-              ['Dirección fiscal', datos.direccionFiscal],
-              ['Representante', datos.representante.nombres],
-              ['DNI', datos.representante.dni],
-              ['Cargo', datos.representante.cargo],
-            ]}
-          />
-        </section>
+        <div className="flex flex-col gap-section">
+          <FormSection titulo="Empresa">
+            <div className="sm:col-span-2 lg:col-span-3">
+              <DetailList
+                datos={[
+                  { etiqueta: 'Razón social', valor: datos.razonSocial },
+                  { etiqueta: 'RUC', valor: <Codigo>{datos.ruc}</Codigo> },
+                  { etiqueta: 'Dirección fiscal', valor: datos.direccionFiscal },
+                ]}
+              />
+            </div>
+          </FormSection>
+          <FormSection titulo="Representante legal">
+            <div className="sm:col-span-2 lg:col-span-3">
+              <DetailList
+                datos={[
+                  { etiqueta: 'Representante', valor: datos.representante.nombres },
+                  { etiqueta: 'DNI', valor: <Codigo>{datos.representante.dni}</Codigo> },
+                  { etiqueta: 'Cargo', valor: datos.representante.cargo },
+                ]}
+              />
+            </div>
+          </FormSection>
+        </div>
       )}
 
       <ConfirmDialog

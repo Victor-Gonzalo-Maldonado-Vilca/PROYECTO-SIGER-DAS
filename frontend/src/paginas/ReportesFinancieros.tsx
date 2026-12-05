@@ -1,7 +1,8 @@
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { Campo } from '@/componentes/Campo';
+import { FormSection } from '@/componentes/FormSection';
 import { Mensaje } from '@/componentes/Mensaje';
 import { PageHeader } from '@/componentes/PageHeader';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Acciones } from '@/componentes/Panel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -40,9 +41,8 @@ export default function ReportesFinancieros() {
     <section className="flex flex-col gap-section">
       <PageHeader titulo="Reportes financieros" />
 
-      <form className={SUPERFICIE} onSubmit={enviar} noValidate>
-        <TituloSeccion>Generar reporte por período</TituloSeccion>
-        <div className={REJILLA}>
+      <form className="flex flex-col gap-section" onSubmit={enviar} noValidate>
+        <FormSection titulo="Generar reporte por período">
           <Campo etiqueta="Tipo de período">
             <NativeSelect
               value={form.tipoPeriodo}
@@ -77,7 +77,7 @@ export default function ReportesFinancieros() {
               ))}
             </NativeSelect>
           </Campo>
-        </div>
+        </FormSection>
         {errorPagina && <Mensaje tono="error">{errorPagina.mensaje}</Mensaje>}
         <Acciones>
           <Button

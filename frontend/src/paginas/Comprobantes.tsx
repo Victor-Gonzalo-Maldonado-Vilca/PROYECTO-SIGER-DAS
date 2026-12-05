@@ -1,14 +1,17 @@
+import { FileText, Printer, RotateCw } from 'lucide-react';
 import { Campo } from '@/componentes/Campo';
+import { Codigo, DosLineas } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
 import { Modal } from '@/componentes/Modal';
 import { PageHeader } from '@/componentes/PageHeader';
+import { PageTabs } from '@/componentes/PageTabs';
+import { RowActions } from '@/componentes/RowActions';
 import { Acciones, TituloSeccion } from '@/componentes/Panel';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import { Button } from '@/componentes/ui/button';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { useCallback, useEffect, useState } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision';
@@ -121,9 +124,13 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
   };
 
   const columnas: Columna<FilaComprobante>[] = [
-    { id: 'numero', header: 'N.° comprobante', accessorFn: (c) => c.numeroCompleto },
-    { id: 'fecha', header: 'Fecha', accessorFn: (c) => c.fechaEmision, cell: ({ row }) => new Date(row.original.fechaEmision).toLocaleString('es-PE') },
-    { id: 'transaccion', header: 'Transacción', accessorFn: (c) => c.referenciaTransaccion },
+    {
+      id: 'numero',
+      header: 'N.° comprobante',
+      accessorFn: (c) => c.numeroCompleto,
+      cell: ({ row: { original: c } }) => <DosLineas principal={<Codigo>{c.numeroCompleto}</Codigo>} secundario={new Date(c.fechaEmision).toLocaleString('es-PE')} />,
+    },
+    { id: 'transaccion', header: 'Transacción', accessorFn: (c) => c.referenciaTransaccion, cell: ({ row }) => <Codigo>{row.original.referenciaTransaccion}</Codigo> },
     { id: 'cliente', header: 'Cliente', accessorFn: (c) => c.cliente },
     { id: 'total', header: 'Total', accessorFn: (c) => c.total, cell: ({ row }) => soles(row.original.total), meta: { numerica: true } },
     {
@@ -139,7 +146,7 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       cell: ({ row: { original: c } }) => (
         <span title={c.ultimoError ?? ''}>
           {c.estadoEnvio ? ENVIO[c.estadoEnvio] ?? c.estadoEnvio : '—'}
-          {c.intentos > 0 && <span className="text-muted-foreground"> · {c.intentos} int.</span>}
+          {c.intentos > 0 && <span className="text-muted-foreground"> ({c.intentos} int.)</span>}
         </span>
       ),
     },
@@ -148,18 +155,15 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: c } }) => (
-        <div className="flex justify-end gap-1">
-          {c.estado === 'EMITIDO' && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => void verDocumento(c.id)}>
-              Imprimir
-            </Button>
-          )}
-          {c.estadoEnvio && REINTENTABLE.includes(c.estadoEnvio) && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => void reintentar(c.id)}>
-              Reintentar
-            </Button>
-          )}
-        </div>
+        <RowActions
+          etiqueta={c.numeroCompleto}
+          acciones={[
+            ...(c.estado === 'EMITIDO' ? [{ etiqueta: 'Imprimir', Icono: Printer, alSeleccionar: () => void verDocumento(c.id) }] : []),
+            ...(c.estadoEnvio && REINTENTABLE.includes(c.estadoEnvio)
+              ? [{ etiqueta: 'Reintentar', Icono: RotateCw, alSeleccionar: () => void reintentar(c.id) }]
+              : []),
+          ]}
+        />
       ),
     },
   ];
@@ -181,16 +185,13 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
         }
       />
 
-      <Tabs value={pestana} onValueChange={(v) => setPestana(v as Pestana)}>
-        <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
-          {PESTANAS.map((p) => (
-            <TabsTrigger key={p.clave} value={p.clave}>
-              {p.titulo}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value={pestana} className="flex flex-col gap-section">
+      <PageTabs
+        etiqueta="Secciones de comprobantes"
+        pestanas={PESTANAS.map((p) => ({ valor: p.clave, etiqueta: p.titulo }))}
+        valor={pestana}
+        alCambiar={(v) => setPestana(v as Pestana)}
+      >
+        <div className="flex flex-col gap-section">
           {error && (
             <Mensaje tono="error">
               {error.codigo && <strong>{error.codigo}: </strong>}
@@ -203,13 +204,13 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
           {pestana === 'GENERAL' && <PanelEmision flujo="GENERAL" alEmitir={() => void cargarComprobantes()} />}
           {pestana === 'ENVIO' && <PanelSinNumerar modo="envio" alEmitir={() => void cargarComprobantes()} />}
           {pestana === 'PENDIENTES' && <PanelSinNumerar modo="eliminar" alEmitir={() => void cargarComprobantes()} />}
-        </TabsContent>
-      </Tabs>
+        </div>
+      </PageTabs>
 
       {/* Comprobantes y estado de envío a SUNAT */}
       <section className="flex flex-col gap-3">
         <TituloSeccion>Comprobantes</TituloSeccion>
-        <DataTable columnas={columnas} datos={comprobantes} idDeFila={(c) => String(c.id)} vacio="Aún no hay comprobantes." />
+        <DataTable columnas={columnas} datos={comprobantes} idDeFila={(c) => String(c.id)} vacio="Aún no hay comprobantes." IconoVacio={FileText} buscar="Buscar comprobante" />
       </section>
 
       {/* BTN-22: representación imprimible */}

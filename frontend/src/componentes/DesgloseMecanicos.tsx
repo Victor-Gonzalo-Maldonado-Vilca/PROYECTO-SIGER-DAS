@@ -1,7 +1,6 @@
 import { Campo } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
-import { TituloSeccion } from '@/componentes/Panel';
-import { StatCard } from '@/componentes/StatCard';
+import { StatCard, StatGroup } from '@/componentes/StatCard';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -40,7 +39,6 @@ export function DesgloseMecanicos() {
 
   return (
     <section className="flex flex-col gap-3">
-      <TituloSeccion>Desglose de ingresos por mecánico</TituloSeccion>
       <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
         <Campo etiqueta="Tipo de período del desglose" className="w-full sm:w-56">
           <NativeSelect
@@ -87,7 +85,9 @@ export function DesgloseMecanicos() {
       {error && <Mensaje tono="error">{leerErrorApi(error).mensaje}</Mensaje>}
       {resultado && (
         <>
-          <StatCard etiqueta="Total del Área de Servicio" valor={`S/ ${resultado.total.toFixed(2)}`} />
+          <StatGroup>
+            <StatCard etiqueta="Total del Área de Servicio" valor={`S/ ${resultado.total.toFixed(2)}`} />
+          </StatGroup>
           <TablaMecanicos filas={resultado.mecanicos} />
         </>
       )}

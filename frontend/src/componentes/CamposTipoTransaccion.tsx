@@ -1,4 +1,4 @@
-import { Campo, REJILLA } from '@/componentes/Campo';
+import { Campo } from '@/componentes/Campo';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Textarea } from '@/componentes/ui/textarea';
@@ -25,19 +25,17 @@ export function CamposTipoTransaccion({ form, error, cambiar }: Props) {
   });
 
   return (
-    <>
-      <div className={REJILLA}>
-        <Campo etiqueta="Nombre">
-          <Input maxLength={80} {...control('nombre')} />
-        </Campo>
-        <Campo etiqueta="Estado">
-          <NativeSelect {...control('estado')}>
-            <option value="">Seleccione un estado…</option>
-            <option value="ACTIVO">Activo</option>
-            <option value="INACTIVO">Inactivo</option>
-          </NativeSelect>
-        </Campo>
-      </div>
+    <div className="flex flex-col gap-field">
+      <Campo etiqueta="Nombre">
+        <Input maxLength={80} {...control('nombre')} />
+      </Campo>
+      <Campo etiqueta="Estado">
+        <NativeSelect {...control('estado')}>
+          <option value="">Seleccione un estado…</option>
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </NativeSelect>
+      </Campo>
       <Campo
         etiqueta={
           <>
@@ -47,6 +45,6 @@ export function CamposTipoTransaccion({ form, error, cambiar }: Props) {
       >
         <Textarea rows={2} maxLength={300} {...control('descripcion')} />
       </Campo>
-    </>
+    </div>
   );
 }

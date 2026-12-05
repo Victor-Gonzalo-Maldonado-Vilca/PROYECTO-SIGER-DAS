@@ -1,10 +1,11 @@
-import { Campo } from '@/componentes/Campo';
+import { Calculator, Pencil, Plus, Receipt, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Modal } from '@/componentes/Modal';
 import { PageHeader } from '@/componentes/PageHeader';
-import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { PageTabs } from '@/componentes/PageTabs';
+import { RowActions } from '@/componentes/RowActions';
+import { FormSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -37,6 +38,7 @@ export default function Gastos() {
   const [registro, setRegistro] = useState<FormularioGasto | null>(null);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [aEliminar, setAEliminar] = useState<Gasto | null>(null);
+  const [seccion, setSeccion] = useState('historial');
 
   const lista = useQuery({
     queryKey: ['gastos', 'lista', filtro],
@@ -135,17 +137,16 @@ export default function Gastos() {
     { id: 'categoria', header: 'Categoría', accessorFn: (g) => g.categoria },
     {
       id: 'acciones',
-      header: 'Acciones',
+      header: () => <span className="sr-only">Acciones</span>,
       enableSorting: false,
       cell: ({ row: { original: g } }) => (
-        <div className="flex justify-end gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={abrir(() => abrirEdicion.mutate(g.id))}>
-            Editar
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="text-destructive-strong" onClick={abrir(() => setAEliminar(g))}>
-            Eliminar
-          </Button>
-        </div>
+        <RowActions
+          etiqueta={g.concepto}
+          acciones={[
+            { etiqueta: 'Editar', Icono: Pencil, alSeleccionar: abrir(() => abrirEdicion.mutate(g.id)) },
+            { etiqueta: 'Eliminar', Icono: Trash2, destructiva: true, alSeleccionar: abrir(() => setAEliminar(g)) },
+          ]}
+        />
       ),
     },
   ];
@@ -155,99 +156,120 @@ export default function Gastos() {
       <PageHeader
         titulo="Gastos operativos"
         acciones={
-          !registro && (
-            <Button type="button" onClick={abrir(() => setRegistro(VACIO))}>
-              Nuevo Gasto
-            </Button>
-          )
+          <Button type="button" onClick={abrir(() => setRegistro(VACIO))}>
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            Nuevo Gasto
+          </Button>
         }
       />
 
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {errorPagina && <Mensaje tono="error">{leerErrorApi(errorPagina).mensaje}</Mensaje>}
 
-      {registro && (
-        <form
-          className={SUPERFICIE}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            setExito(null);
-            registrar.mutate(registro);
-          }}
-        >
-          <TituloSeccion>Registrar gasto</TituloSeccion>
-          <CamposGasto
-            form={registro}
-            categorias={categorias.data ?? []}
-            areas={areas.data ?? []}
-            error={errorRegistro}
-            cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
-          />
-          {errorRegistro && <Mensaje tono="error">{errorRegistro.mensaje}</Mensaje>}
-          <Acciones>
-            <Button type="button" variant="outline" disabled={registrar.isPending} onClick={abrir(() => setRegistro(null))}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={registrar.isPending}>
-              {registrar.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </Acciones>
-        </form>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <TituloSeccion>Historial de gastos</TituloSeccion>
-        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
-          <Campo etiqueta="Filtro por categoría" className="w-full sm:w-56">
-            <NativeSelect value={criterios.categoriaId} onChange={(e) => setCriterios({ ...criterios, categoriaId: e.target.value })}>
-              <option value="">Todas las categorías</option>
-              {(categorias.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </NativeSelect>
-          </Campo>
-          <Campo etiqueta="Fecha inicial" className="w-full sm:w-44">
-            <Input type="date" value={criterios.desde} onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })} />
-          </Campo>
-          <Campo etiqueta="Fecha final" className="w-full sm:w-44">
-            <Input type="date" value={criterios.hasta} onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })} />
-          </Campo>
-          <Button type="submit" variant="outline">Buscar</Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={abrir(() => {
-              setCriterios(SIN_FILTRO);
-              setFiltro(SIN_FILTRO);
-            })}
-          >
-            Limpiar filtros
-          </Button>
-        </form>
+      <PageTabs
+        etiqueta="Secciones de gastos"
+        pestanas={[
+          { valor: 'historial', etiqueta: 'Historial de gastos', Icono: Receipt },
+          { valor: 'utilidad', etiqueta: 'Utilidad del período', Icono: Calculator },
+        ]}
+        valor={seccion}
+        alCambiar={setSeccion}
+      >
+        {seccion === 'utilidad' && <UtilidadPeriodo />}
+        {seccion === 'historial' && (
         <DataTable
           columnas={columnas}
           datos={gastos}
           idDeFila={(g) => String(g.id)}
           cargando={lista.isPending}
+          buscar="Buscar gasto"
+          IconoVacio={Receipt}
           vacio={lista.isError ? 'No se pudo cargar el listado.' : 'No se encontraron gastos registrados para los criterios seleccionados.'}
+          herramientas={
+            <form className="flex flex-wrap items-center gap-2" onSubmit={buscar} noValidate>
+              <NativeSelect
+                aria-label="Filtro por categoría"
+                value={criterios.categoriaId}
+                onChange={(e) => setCriterios({ ...criterios, categoriaId: e.target.value })}
+              >
+                <option value="">Todas las categorías</option>
+                {(categorias.data ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+              <Input
+                type="date"
+                aria-label="Fecha inicial"
+                className="w-full sm:w-40"
+                value={criterios.desde}
+                onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })}
+              />
+              <Input
+                type="date"
+                aria-label="Fecha final"
+                className="w-full sm:w-40"
+                value={criterios.hasta}
+                onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
+              />
+              <Button type="submit" variant="outline">
+                <Search data-icon="inline-start" aria-hidden="true" />
+                Buscar
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={abrir(() => {
+                  setCriterios(SIN_FILTRO);
+                  setFiltro(SIN_FILTRO);
+                })}
+              >
+                Limpiar filtros
+              </Button>
+            </form>
+          }
         />
-      </section>
+        )}
+      </PageTabs>
 
-      <UtilidadPeriodo />
+      <FormSheet
+        abierto={registro !== null}
+        titulo="Registrar gasto"
+        alCerrar={abrir(() => setRegistro(null))}
+        alEnviar={() => {
+          setExito(null);
+          if (registro) registrar.mutate(registro);
+        }}
+        etiquetaEnviar="Guardar"
+        ocupado={registrar.isPending}
+        ancho="md"
+      >
+        {registro && (
+          <>
+            <CamposGasto
+              form={registro}
+              categorias={categorias.data ?? []}
+              areas={areas.data ?? []}
+              error={errorRegistro}
+              cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
+            />
+            {errorRegistro && <Mensaje tono="error">{errorRegistro.mensaje}</Mensaje>}
+          </>
+        )}
+      </FormSheet>
 
-      {edicion && (
-        <Modal titulo="Editar gasto" alCerrar={abrir(() => setEdicion(null))} ocupado={actualizar.isPending} amplio>
-          <form
-            className="flex flex-col gap-4"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              actualizar.mutate(edicion);
-            }}
-          >
+      <FormSheet
+        abierto={edicion !== null}
+        titulo="Editar gasto"
+        alCerrar={abrir(() => setEdicion(null))}
+        alEnviar={() => edicion && actualizar.mutate(edicion)}
+        etiquetaEnviar="Guardar"
+        ocupado={actualizar.isPending}
+        ancho="md"
+      >
+        {edicion && (
+          <>
             <CamposGasto
               form={edicion.form}
               categorias={categorias.data ?? []}
@@ -256,17 +278,9 @@ export default function Gastos() {
               cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
             />
             {errorEdicion && <Mensaje tono="error">{errorEdicion.mensaje}</Mensaje>}
-            <Acciones>
-              <Button type="button" variant="outline" disabled={actualizar.isPending} onClick={abrir(() => setEdicion(null))}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={actualizar.isPending}>
-                {actualizar.isPending ? 'Guardando…' : 'Guardar'}
-              </Button>
-            </Acciones>
-          </form>
-        </Modal>
-      )}
+          </>
+        )}
+      </FormSheet>
 
       <ConfirmDialog
         abierto={aEliminar !== null}

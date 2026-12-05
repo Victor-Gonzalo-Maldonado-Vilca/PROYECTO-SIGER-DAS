@@ -1,11 +1,12 @@
 import { Campo } from '@/componentes/Campo';
+import { Codigo } from '@/componentes/celdas';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
 import { Mensaje } from '@/componentes/Mensaje';
-import { Modal } from '@/componentes/Modal';
-import { Acciones, Ficha } from '@/componentes/Panel';
+import { DetailList, DetailSheet } from '@/componentes/SidePanel';
 import { Button } from '@/componentes/ui/button';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Textarea } from '@/componentes/ui/textarea';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import type { ErrorApi } from '../api/cliente';
 import type { TipoTransaccionNegocio } from '../tipos';
 
@@ -14,24 +15,25 @@ export const nombreEstado = (estado: TipoTransaccionNegocio['estado']) => (estad
 // SEL-11: mismas opciones que el dominio del backend.
 const MOTIVOS = ['Registrado por error', 'Registro duplicado', 'Línea de negocio descontinuada', 'Otro'];
 
-const filasDe = (tipo: TipoTransaccionNegocio) =>
-  [
-    ['Código', tipo.codigo],
-    ['Nombre', tipo.nombre],
-    ['Descripción', tipo.descripcion ?? '—'],
-    ['Estado', nombreEstado(tipo.estado)],
-    ['Fecha de creación', new Date(tipo.fechaCreacion).toLocaleString('es-PE')],
-  ] as const;
+const datosDe = (tipo: TipoTransaccionNegocio) => [
+  { etiqueta: 'Código', valor: <Codigo>{tipo.codigo}</Codigo> },
+  { etiqueta: 'Nombre', valor: tipo.nombre },
+  { etiqueta: 'Descripción', valor: tipo.descripcion ?? '—' },
+  { etiqueta: 'Estado', valor: nombreEstado(tipo.estado) },
+  { etiqueta: 'Fecha de creación', valor: new Date(tipo.fechaCreacion).toLocaleString('es-PE') },
+];
 
-// ILA-0009: MOD-01 (modal) de solo lectura.
+// ILA-0009: detalle de solo lectura en el panel lateral.
 export function DetalleTipo({ tipo, cerrar }: { tipo: TipoTransaccionNegocio; cerrar: () => void }) {
   return (
-    <Modal titulo="Detalle del tipo de transacción" alCerrar={cerrar} soloLectura>
-      <Ficha filas={filasDe(tipo)} />
-      <Acciones>
-        <Button type="button" onClick={cerrar}>Cerrar</Button>
-      </Acciones>
-    </Modal>
+    <DetailSheet
+      abierto
+      titulo="Detalle del tipo de transacción"
+      alCerrar={cerrar}
+      acciones={<Button type="button" onClick={cerrar}>Cerrar</Button>}
+    >
+      <DetailList datos={datosDe(tipo)} />
+    </DetailSheet>
   );
 }
 
@@ -48,19 +50,20 @@ export function EliminarTipo({ tipo, error, eliminando, cancelar, confirmar }: B
   const [motivo, setMotivo] = useState('');
   const [observaciones, setObservaciones] = useState('');
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    confirmar({ motivo, observaciones });
-  };
-
   return (
-    <Modal titulo="Eliminar tipo de transacción" alCerrar={cancelar} ocupado={eliminando}>
-      <form className="flex flex-col gap-4" onSubmit={enviar} noValidate>
-        <Ficha filas={filasDe(tipo)} />
-        <p data-slot="texto" className="text-sm">
-          Advertencia: la operación de eliminación es permanente e irreversible. El registro será dado de baja de forma
-          definitiva de db_siger.
-        </p>
+    <ConfirmDialog
+      abierto
+      titulo="Eliminar tipo de transacción"
+      descripcion="Advertencia: la operación de eliminación es permanente e irreversible. El registro será dado de baja de forma definitiva de db_siger."
+      textoConfirmar="Confirmar Eliminación"
+      textoOcupado="Eliminando…"
+      ocupado={eliminando}
+      destructivo
+      alConfirmar={() => confirmar({ motivo, observaciones })}
+      alCancelar={cancelar}
+    >
+      <div className="flex flex-col gap-field">
+        <DetailList datos={datosDe(tipo)} />
         <Campo etiqueta="Motivo de eliminación">
           <NativeSelect value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-invalid={error?.campo === 'motivo'}>
             <option value="">Seleccione un motivo…</option>
@@ -79,15 +82,7 @@ export function EliminarTipo({ tipo, error, eliminando, cancelar, confirmar }: B
           <Textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
         </Campo>
         {error && <Mensaje tono="error">{error.mensaje}</Mensaje>}
-        <Acciones>
-          <Button type="button" variant="outline" disabled={eliminando} onClick={cancelar}>
-            Cancelar
-          </Button>
-          <Button type="submit" variant="destructive" disabled={eliminando}>
-            {eliminando ? 'Eliminando…' : 'Confirmar Eliminación'}
-          </Button>
-        </Acciones>
-      </form>
-    </Modal>
+      </div>
+    </ConfirmDialog>
   );
 }

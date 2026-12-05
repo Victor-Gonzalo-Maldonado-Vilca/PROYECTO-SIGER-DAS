@@ -1,10 +1,10 @@
 import { Campo, REJILLA } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
-import { TituloSeccion } from '@/componentes/Panel';
+import { Codigo } from '@/componentes/celdas';
+import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -12,6 +12,16 @@ import type { CategoriaEstadistica, ProductosVendidos } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 
 // MOD-09 ILA-0064: SEL-33, SEL-34, INP-78, INP-79, BTN-79, BTN-80, TBL-42 y GRF-02.
+
+type Producto = ProductosVendidos['productos'][number] & { puesto: number };
+const columnas: Columna<Producto>[] = [
+  { id: 'puesto', header: 'Puesto', accessorFn: (p) => p.puesto, meta: { numerica: true } },
+  { id: 'codigo', header: 'Código', accessorFn: (p) => p.codigo, cell: ({ row }) => <Codigo>{row.original.codigo}</Codigo> },
+  { id: 'nombre', header: 'Producto', accessorFn: (p) => p.nombre, meta: { clase: 'whitespace-normal' } },
+  { id: 'categoria', header: 'Categoría', accessorFn: (p) => p.categoria },
+  { id: 'cantidad', header: 'Cantidad vendida', accessorFn: (p) => p.cantidad, meta: { numerica: true } },
+  { id: 'monto', header: 'Monto total', accessorFn: (p) => p.monto, cell: ({ row }) => `S/ ${row.original.monto.toFixed(2)}`, meta: { numerica: true } },
+];
 
 const inicial = () => ({ tipo: 'MENSUAL' as TipoPeriodo, categoria: 'TODAS', ...periodoActual('MENSUAL') });
 
@@ -36,7 +46,6 @@ export default function ProductosMasVendidos() {
 
   return (
     <section className="flex flex-col gap-3">
-      <TituloSeccion detalle="ILA-0064">Productos más vendidos</TituloSeccion>
       <p data-slot="texto" className="text-sm text-pretty text-muted-foreground">
         Ranking de repuestos vendidos en el período, de mayor a menor cantidad. Elija el rango y la categoría.
       </p>
@@ -93,32 +102,11 @@ export default function ProductosMasVendidos() {
 
       {resultado && resultado.productos.length > 0 && (
         <>
-          <div className="overflow-hidden rounded-lg border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-right">Puesto</TableHead>
-                  <TableHead>Código</TableHead>
-                  <TableHead>Producto</TableHead>
-                  <TableHead>Categoría</TableHead>
-                  <TableHead className="text-right">Cantidad vendida</TableHead>
-                  <TableHead className="text-right">Monto total</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {resultado.productos.map((p, i) => (
-                  <TableRow key={p.codigo}>
-                    <TableCell className="text-right">{i + 1}</TableCell>
-                    <TableCell>{p.codigo}</TableCell>
-                    <TableCell className="whitespace-normal">{p.nombre}</TableCell>
-                    <TableCell>{p.categoria}</TableCell>
-                    <TableCell className="text-right">{p.cantidad}</TableCell>
-                    <TableCell className="text-right">S/ {p.monto.toFixed(2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            columnas={columnas}
+            datos={resultado.productos.map((p, i) => ({ ...p, puesto: i + 1 }))}
+            idDeFila={(p) => p.codigo}
+          />
           <h3 data-slot="titulo-bloque" className="text-base font-semibold">Top de productos por cantidad</h3>
           <div className={REJILLA}>
             {resultado.productos.slice(0, 5).map((p) => (

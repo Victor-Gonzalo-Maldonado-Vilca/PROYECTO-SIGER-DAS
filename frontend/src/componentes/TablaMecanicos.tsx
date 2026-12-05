@@ -1,36 +1,13 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { DataTable, type Columna } from '@/componentes/DataTable';
 import type { IngresoMecanico } from '../tipos';
+
+const columnas: Columna<IngresoMecanico>[] = [
+  { id: 'mecanico', header: 'Mecánico', accessorFn: (f) => f.mecanico },
+  { id: 'servicios', header: 'Servicios atendidos', accessorFn: (f) => f.servicios, meta: { numerica: true } },
+  { id: 'total', header: 'Monto', accessorFn: (f) => f.total, cell: ({ row }) => `S/ ${row.original.total.toFixed(2)}`, meta: { numerica: true } },
+];
 
 // TBL-30 (ILA-0058) y TBL-38 (ILA-0060).
 export function TablaMecanicos({ filas }: { filas: IngresoMecanico[] }) {
-  return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Mecánico</TableHead>
-            <TableHead className="text-right">Servicios atendidos</TableHead>
-            <TableHead className="text-right">Monto</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filas.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={3} className="text-muted-foreground">
-                No hay ingresos de taller en el período.
-              </TableCell>
-            </TableRow>
-          ) : (
-            filas.map((f) => (
-              <TableRow key={f.empleadoId}>
-                <TableCell>{f.mecanico}</TableCell>
-                <TableCell className="text-right">{f.servicios}</TableCell>
-                <TableCell className="text-right">S/ {f.total.toFixed(2)}</TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
-  );
+  return <DataTable columnas={columnas} datos={filas} idDeFila={(f) => String(f.empleadoId)} vacio="No hay ingresos de taller en el período." />;
 }

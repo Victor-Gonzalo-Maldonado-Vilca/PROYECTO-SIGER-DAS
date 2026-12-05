@@ -1,11 +1,12 @@
+import { Bike, Wrench } from 'lucide-react';
 import { Campo, REJILLA } from '@/componentes/Campo';
+import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
 import { PageHeader } from '@/componentes/PageHeader';
-import { TituloSeccion } from '@/componentes/Panel';
+import { PageTabs } from '@/componentes/PageTabs';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -19,8 +20,18 @@ const inicial = () => ({ tipo: 'MENSUAL' as TipoPeriodo, vehiculo: 'TODOS', ...p
 
 const ETIQUETA_VEHICULO = { MOTO: 'Moto', MOTOCARGUERO: 'Motocarguero' };
 
+type Modelo = ModelosVendidos['modelos'][number];
+const columnas: Columna<Modelo & { puesto: number }>[] = [
+  { id: 'puesto', header: 'Puesto', accessorFn: (m) => m.puesto, meta: { numerica: true } },
+  { id: 'modelo', header: 'Marca y modelo', accessorFn: (m) => `${m.marca} ${m.modelo}` },
+  { id: 'tipo', header: 'Tipo de vehículo', accessorFn: (m) => ETIQUETA_VEHICULO[m.tipoVehiculo] },
+  { id: 'unidades', header: 'Unidades vendidas', accessorFn: (m) => m.unidades, meta: { numerica: true } },
+  { id: 'monto', header: 'Monto total', accessorFn: (m) => m.monto, cell: ({ row }) => `S/ ${row.original.monto.toFixed(2)}`, meta: { numerica: true } },
+];
+
 export default function EstadisticasVentas() {
   const [filtro, setFiltro] = useState(inicial);
+  const [seccion, setSeccion] = useState('modelos');
   const consultar = useMutation({
     mutationFn: async ({ desde, hasta, vehiculo }: typeof filtro) =>
       (await api.get<ModelosVendidos>('/estadisticas/modelos-motos', { params: { desde, hasta, tipo: vehiculo } })).data,
@@ -37,8 +48,17 @@ export default function EstadisticasVentas() {
     <section className="flex flex-col gap-section">
       <PageHeader titulo="Estadísticas de ventas" />
 
-      <section className="flex flex-col gap-3">
-        <TituloSeccion detalle="ILA-0065">Modelos con mayor salida</TituloSeccion>
+      <PageTabs
+        etiqueta="Secciones de estadísticas"
+        pestanas={[
+          { valor: 'modelos', etiqueta: 'Modelos con mayor salida', Icono: Bike },
+          { valor: 'productos', etiqueta: 'Productos más vendidos', Icono: Wrench },
+        ]}
+        valor={seccion}
+        alCambiar={setSeccion}
+      >
+        {seccion === 'modelos' && (
+      <div className="flex flex-col gap-3">
         <p data-slot="texto" className="text-sm text-pretty text-muted-foreground">
           Ranking de motos vendidas en el período, de mayor a menor número de unidades. Elija el rango y el tipo de
           vehículo.
@@ -89,32 +109,11 @@ export default function EstadisticasVentas() {
 
         {resultado && resultado.modelos.length > 0 && (
           <>
-            <div className="overflow-hidden rounded-lg border bg-card">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-right">Puesto</TableHead>
-                    <TableHead>Marca y modelo</TableHead>
-                    <TableHead>Tipo de vehículo</TableHead>
-                    <TableHead className="text-right">Unidades vendidas</TableHead>
-                    <TableHead className="text-right">Monto total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {resultado.modelos.map((m, i) => (
-                    <TableRow key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}>
-                      <TableCell className="text-right">{i + 1}</TableCell>
-                      <TableCell>
-                        {m.marca} {m.modelo}
-                      </TableCell>
-                      <TableCell>{ETIQUETA_VEHICULO[m.tipoVehiculo]}</TableCell>
-                      <TableCell className="text-right">{m.unidades}</TableCell>
-                      <TableCell className="text-right">S/ {m.monto.toFixed(2)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable
+              columnas={columnas}
+              datos={resultado.modelos.map((m, i) => ({ ...m, puesto: i + 1 }))}
+              idDeFila={(m) => `${m.marca}-${m.modelo}-${m.tipoVehiculo}`}
+            />
             <h3 data-slot="titulo-bloque" className="text-base font-semibold">Top de modelos por unidades</h3>
             <div className={REJILLA}>
               {resultado.modelos.slice(0, 5).map((m) => (
@@ -125,9 +124,11 @@ export default function EstadisticasVentas() {
             </div>
           </>
         )}
-      </section>
+      </div>
 
-      <ProductosMasVendidos />
+        )}
+        {seccion === 'productos' && <ProductosMasVendidos />}
+      </PageTabs>
     </section>
   );
 }

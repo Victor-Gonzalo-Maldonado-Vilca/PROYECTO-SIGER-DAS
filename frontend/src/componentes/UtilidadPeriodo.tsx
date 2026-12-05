@@ -1,7 +1,6 @@
 import { Campo } from '@/componentes/Campo';
 import { Mensaje } from '@/componentes/Mensaje';
-import { TituloSeccion } from '@/componentes/Panel';
-import { StatCard } from '@/componentes/StatCard';
+import { StatCard, StatGroup } from '@/componentes/StatCard';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
@@ -34,7 +33,6 @@ export function UtilidadPeriodo() {
 
   return (
     <section className="flex flex-col gap-3">
-      <TituloSeccion>Utilidad del período</TituloSeccion>
       <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
         <Campo etiqueta="Inicio del período" className="w-full sm:w-44">
           <Input type="date" value={periodo.desde} onChange={(e) => setPeriodo({ ...periodo, desde: e.target.value })} />
@@ -50,7 +48,7 @@ export function UtilidadPeriodo() {
       {r && (
         <>
           <Mensaje tono="exito">{r.mensaje}</Mensaje>
-          <div className="grid gap-field sm:grid-cols-3">
+          <StatGroup>
             <StatCard etiqueta="Total de ingresos" valor={`S/ ${r.ingresos.toFixed(2)}`} />
             <StatCard
               etiqueta="Total de gastos"
@@ -67,7 +65,7 @@ export function UtilidadPeriodo() {
                 )
               }
             />
-          </div>
+          </StatGroup>
         </>
       )}
     </section>
