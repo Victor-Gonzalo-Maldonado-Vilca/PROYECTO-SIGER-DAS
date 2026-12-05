@@ -111,6 +111,20 @@ describe('VentaRepuestos', () => {
     expect(alVender).not.toHaveBeenCalled();
   });
 
+  it('marca los repuestos cuando el error del backend es de las líneas', async () => {
+    const error = new AxiosError('rechazada');
+    error.response = { status: 400, data: { mensaje: 'Revise los repuestos.', campo: 'items' } } as AxiosResponse;
+    vi.spyOn(api, 'post').mockRejectedValue(error);
+    await montar();
+    pulsar('Agregar repuesto');
+    pulsar('Registrar venta');
+
+    await screen.findByText('Revise los repuestos.');
+    expect(campo('Repuesto 1').getAttribute('aria-invalid')).toBe('true');
+    expect(campo('Repuesto 2').getAttribute('aria-invalid')).toBe('true');
+    expect(campo('Cliente').getAttribute('aria-invalid')).toBe('false');
+  });
+
   it('deshabilita el botón mientras guarda', async () => {
     vi.spyOn(api, 'post').mockReturnValue(new Promise<never>(() => {}));
     await montar();

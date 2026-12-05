@@ -32,7 +32,7 @@ Solo para estado de sesión o de interfaz compartido por varias pantallas.
 
 1. Si `zustand` no está instalado, agrégalo al frontend.
 2. Define estado y acciones en el store.
-3. Ejecuta `pnpm build`.
+3. Ejecuta `pnpm test` y `pnpm build` en `frontend/`.
 
 ## Output Contract
 
