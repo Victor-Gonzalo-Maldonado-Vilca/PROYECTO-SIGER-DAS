@@ -72,6 +72,7 @@ No hay variables de espaciado; usa estos valores y no inventes otros.
 | Fila de botones | `acciones` (`izquierda` para alinear a la izquierda) |
 | Mensaje | `mensaje exito`, `mensaje error`, `mensaje alerta` |
 | Texto secundario | `sutil`, `aviso`, `subtitulo` |
+| Banner informativo de una sección | `banner` |
 | Tabla | `tabla-scroll` > `table`; filas `seleccionada`, `fila-error`, `fila-retirada` |
 | Estado de un registro | `estado <VALOR_DEL_ENUM>` |
 | Nivel de stock | `semaforo VERDE`, `AMBAR`, `ROJO`, `SIN_CONFIGURAR` |

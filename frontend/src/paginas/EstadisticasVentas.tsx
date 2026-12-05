@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
+import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
 import type { ModelosVendidos } from '../tipos';
 
 // MOD-09 ILA-0065: SEL-35, INP-80, INP-81, BTN-81, BTN-82, TBL-43 y GRF-03.
@@ -31,7 +32,13 @@ export default function EstadisticasVentas() {
       </div>
 
       <div className="tarjeta">
-        <h3>Modelos con mayor salida</h3>
+        <h3>
+          Modelos con mayor salida <span className="sutil">ILA-0065</span>
+        </h3>
+        <p className="banner">
+          Ranking de motos vendidas en el período, de mayor a menor número de unidades. Elija el rango y el tipo de
+          vehículo.
+        </p>
         <form className="busqueda" onSubmit={enviar} noValidate>
           <select
             aria-label="Tipo de período"
@@ -123,6 +130,8 @@ export default function EstadisticasVentas() {
           </>
         )}
       </div>
+
+      <ProductosMasVendidos />
     </section>
   );
 }

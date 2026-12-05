@@ -108,6 +108,7 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 - Pruebas con base de datos `*.integracion.test.ts`; detén `pnpm dev` antes de correrlas.
 - Prueba el camino feliz, cada `MSG-*` de la regla y que un error no deje cambios.
 - Si existe una prueba posible, escríbela y vela fallar antes de implementar.
+- Frontend: `*.test.tsx` junto al componente, con `jsdom`, Testing Library y `api` simulada.
 
 ### Zod, TanStack Query y Zustand (adopción gradual)
 
@@ -152,7 +153,7 @@ El CI repite estas comprobaciones, más las pruebas de integración, en cada Pul
 
 ```bash
 cd backend && pnpm test && pnpm typecheck
-cd frontend && pnpm build
+cd frontend && pnpm test && pnpm build
 ```
 
 ## Git

@@ -40,7 +40,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 
 1. Trae `main` a tu rama al menos una vez al día.
 2. Abre un Pull Request por caso de uso o grupo pequeño, no uno al final.
-3. Antes de pedir revisión: `pnpm test` y `pnpm typecheck` en `backend/`, `pnpm build` en `frontend/`.
+3. Antes de pedir revisión: `pnpm test` y `pnpm typecheck` en `backend/`, `pnpm test` y `pnpm build` en `frontend/`.
 4. El CI de GitHub (`.github/workflows/ci.yml`) debe quedar en verde.
 5. Otro integrante revisa y aprueba.
 6. Al integrar, avisa si hay un script nuevo en `db/init/` y anótalo en [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main).
@@ -55,7 +55,8 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 | La utilidad y el reporte financiero ya suman los pagos de `tab_pago_sueldo`; hay datos demo opcionales (script `068`) | Integrante 2 | Si cambia `tab_pago_sueldo` (`monto`, `fecha_pago`), avisar: MOD-09 depende de esas columnas. |
 | ILA-0056 completa: el ingreso de taller guarda el mecánico (script `067`; datos demo opcionales, `069`) y la baja de empleado también revisa esos ingresos | Todos; Integrante 2 por ILA-0030 | Aplicar `067` antes de probar: sin él fallan el registro de ingresos y la baja de empleado. |
 | El reporte financiero guarda el rendimiento por mecánico (script `070`) y se exporta a PDF | Todos | Aplicar `070` antes de probar: sin él no se generan ni se consultan reportes. |
-| Ya existe la venta de repuestos (`tab_venta_repuesto` y `tab_detalle_venta_repuesto`, script `040`; se registra con `POST /inventario/ventas-repuesto`), lo que desbloquea ILA-0064 | Integrante 1 | Aplicar `040`; el detalle trae `producto_id`, cantidad, precio y subtotal. Aún no hay pantalla. |
+| ILA-0064 entregada sobre la venta de repuestos (`tab_venta_repuesto` y `tab_detalle_venta_repuesto`, script `040`; se registra con `POST /inventario/ventas-repuesto`) | Todos; Integrante 3 | Aplicar `040`. Si cambia `producto_id`, `cantidad`, `subtotal` o `fecha`, avisar: MOD-09 depende de esas columnas. |
+| La venta de repuestos ya tiene pantalla: «Inventario», pestaña «Venta de repuestos» (Gerente y Vendedor), sin cambios en el backend | Todos; Integrante 3 | Revisarla: es soporte de su decisión D4. |
 | Datos fiscales con baja lógica (script `041`) y comprobante en `BORRADOR`/`LISTO` con serie y número opcionales (script `042`) | Todos | Aplicar `041` y `042` antes de probar MOD-08. Sin datos fiscales activos no se emite ningún comprobante. |
 | Conformidad editable (script `044`: `tab_cs.observaciones` y `version`) y nuevas rutas `DELETE /ordenes/:id` y `PUT`/`DELETE /conformidades/:id` | Todos | Aplicar `044` antes de probar MOD-02. `GET /conformidades` ahora devuelve `{ total, filas }`. |
 | Alertas de stock mínimo (script `043`): toda salida y entrada de stock evalúa el umbral en su transacción | Todos; Integrante 1 por ILA-0064 | Aplicar `043`. Si borra productos en pruebas, borre antes sus filas de `tab_alerta_stock`. Quien descuente stock fuera de `descontarStock` debe llamar a `evaluarAlertaStock`. |

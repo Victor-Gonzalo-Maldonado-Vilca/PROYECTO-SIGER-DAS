@@ -232,6 +232,16 @@ export interface FilaReporte {
 
 export type ReporteCompleto = FilaReporte & Pick<ReporteGenerado, 'detalle' | 'rendimiento' | 'rendimientoActual'>;
 
+export interface CategoriaEstadistica {
+  id: number;
+  nombre: string;
+}
+
+export interface ProductosVendidos {
+  mensaje?: string;
+  productos: { codigo: string; nombre: string; categoria: string; cantidad: number; monto: number }[];
+}
+
 export interface ModelosVendidos {
   mensaje?: string;
   modelos: { marca: string; modelo: string; tipoVehiculo: TipoVehiculo; unidades: number; monto: number }[];
@@ -246,4 +256,9 @@ export interface AlertaStock {
   fechaGeneracion: string;
   fechaResolucion: string | null;
   estado: 'ACTIVA' | 'RESUELTA' | 'DESACTIVADA';
+}
+
+export interface ResultadoVentaRepuesto {
+  mensaje: string;
+  notificaciones: { codigo: string; mensaje: string }[];
 }

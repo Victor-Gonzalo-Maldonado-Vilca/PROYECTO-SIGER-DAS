@@ -222,3 +222,6 @@ input[readonly] { background: var(--fondo); color: var(--sutil); }
 /* MOD-08 ciclo del comprobante (D1): aún sin numeración oficial */
 .estado.BORRADOR { background: #eef0f3; color: var(--sutil); }
 .estado.LISTO { background: #e6f0fb; color: #1f4f8a; }
+
+/* ILA-0064 e ILA-0065: banner informativo de la sección */
+.banner { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--sutil); }
