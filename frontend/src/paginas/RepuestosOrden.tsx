@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { StatusBadge } from '@/componentes/StatusBadge';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { MensajeError, PanelEspera, Sutil, TituloBloque } from '../componentes/TallerComunes';
 import { ESTADO_ORDEN } from './EditarOrden';
 
 /**
@@ -229,14 +238,7 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
   };
 
   if (!datos) {
-    return (
-      <div className="tarjeta">
-        {error ? <p className="mensaje error">{error.mensaje}</p> : <p className="sutil">Cargando la orden…</p>}
-        <button className="secundario" onClick={() => alCerrar()}>
-          Volver
-        </button>
-      </div>
-    );
+    return <PanelEspera error={error} texto="Cargando la orden…" alVolver={() => alCerrar()} />;
   }
 
   const { orden } = datos;
@@ -244,272 +246,273 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
   const seleccionado = catalogo.find((p) => String(p.id) === productoId);
 
   return (
-    <div className="tarjeta">
-      <div className="encabezado">
-        <h3>Repuestos de la orden {orden.nroOrden}</h3>
-        {/* LBL-03 */}
-        <span className={`estado ${orden.estado}`}>{ESTADO_ORDEN[orden.estado] ?? orden.estado}</span>
-      </div>
-      <p className="sutil">
+    <div className={SUPERFICIE}>
+      {/* LBL-03 */}
+      <TituloSeccion acciones={<StatusBadge estado={orden.estado}>{ESTADO_ORDEN[orden.estado] ?? orden.estado}</StatusBadge>}>
+        Repuestos de la orden {orden.nroOrden}
+      </TituloSeccion>
+      <p data-slot="texto" className="text-aux text-muted-foreground">
         {orden.cliente} · Placa {orden.placa ?? '—'}
       </p>
 
       {exito && (
         <>
-          <p className="mensaje exito">{exito.mensaje}</p>
+          <Mensaje tono="exito">{exito.mensaje}</Mensaje>
           {exito.alertas.map((a) => (
-            <p key={a.mensaje} className="mensaje alerta">
+            <Mensaje key={a.mensaje} tono="alerta">
               <strong>{a.codigo}: </strong>
               {a.mensaje}
-            </p>
+            </Mensaje>
           ))}
         </>
       )}
 
       {!datos.admiteRepuestos ? (
         // Flujo 2.a — LBL-04
-        <p className="mensaje error">
+        <Mensaje tono="error">
           No se pueden cargar repuestos a esta orden: solo las órdenes Recepcionado o En Proceso admiten repuestos.
-        </p>
+        </Mensaje>
       ) : (
         <>
-          <h4 className="subtitulo">Agregar repuesto</h4>
-          <form className="rejilla" onSubmit={agregar} noValidate>
-            <label>
-              Buscar <span className="sutil">(nombre, código o código de barras)</span>
-              <input value={busqueda} placeholder="Escanee o digite" onChange={(e) => setBusqueda(e.target.value)} />
-            </label>
-            <label className={error?.campo === 'productoId' ? 'invalido' : ''}>
-              Repuesto <span className="sutil">(SEL-05)</span>
-              <select value={productoId} onChange={(e) => setProductoId(e.target.value)}>
+          <TituloBloque>Agregar repuesto</TituloBloque>
+          <form className={REJILLA} onSubmit={agregar} noValidate>
+            <Campo etiqueta={<>Buscar <Sutil>(nombre, código o código de barras)</Sutil></>}>
+              <Input value={busqueda} placeholder="Escanee o digite" onChange={(e) => setBusqueda(e.target.value)} />
+            </Campo>
+            <Campo etiqueta={<>Repuesto <Sutil>(SEL-05)</Sutil></>}>
+              <NativeSelect value={productoId} aria-invalid={error?.campo === 'productoId'} onChange={(e) => setProductoId(e.target.value)}>
                 <option value="">Seleccione… ({opciones.length})</option>
                 {opciones.map((p) => (
                   <option key={p.id} value={p.id} disabled={p.stockActual === 0}>
                     {p.nombre} · {p.codigo} · stock {p.stockActual} · {soles(p.precioVenta)}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className={error?.campo === 'cantidad' ? 'invalido' : ''}>
-              Cantidad <span className="sutil">(INP-09)</span>
-              <input inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
-            </label>
-            <div className="acciones">
-              <button type="submit" className="secundario">
+              </NativeSelect>
+            </Campo>
+            <Campo etiqueta={<>Cantidad <Sutil>(INP-09)</Sutil></>}>
+              <Input
+                inputMode="numeric"
+                value={cantidad}
+                aria-invalid={error?.campo === 'cantidad'}
+                onChange={(e) => setCantidad(e.target.value)}
+              />
+            </Campo>
+            <div className="self-end">
+              <Button type="submit" variant="outline">
                 Agregar repuesto
-              </button>
+              </Button>
             </div>
           </form>
           {seleccionado && (
-            <p className="sutil">
+            <p data-slot="texto" className="text-aux text-muted-foreground">
               Disponible: <strong>{seleccionado.stockActual}</strong> u. · Precio de venta: {soles(seleccionado.precioVenta)}
             </p>
           )}
 
           {/* TBL-02 — grilla temporal */}
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Costo unitario</th>
-                  <th>Subtotal</th>
-                  <th>Disponible</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {grilla.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="sutil">
-                      Agregue los repuestos que usará en la orden.
-                    </td>
-                  </tr>
-                ) : (
-                  grilla.map((f) => (
-                    <tr key={f.producto.id} className={filaConError === f.producto.id ? 'fila-error' : ''}>
-                      <td>{f.producto.codigo}</td>
-                      <td className="ajustar">{f.producto.nombre}</td>
-                      <td>
-                        <input
-                          className="cantidad-fila"
-                          inputMode="numeric"
-                          aria-label={`Cantidad de ${f.producto.nombre}`}
-                          value={f.cantidad}
-                          onChange={(e) => cambiarCantidad(f.producto.id, e.target.value)}
-                        />
-                      </td>
-                      <td>{soles(f.producto.precioVenta)}</td>
-                      <td>{enteroPositivo(f.cantidad) ? soles(Number(f.cantidad) * f.producto.precioVenta) : '—'}</td>
-                      <td>{f.producto.stockActual}</td>
-                      <td>
-                        <button type="button" className="secundario" onClick={() => quitar(f.producto.id)}>
-                          Quitar
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {grilla.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th colSpan={4}>Total a imputar</th>
-                    <th colSpan={3}>{soles(total)}</th>
-                  </tr>
-                </tfoot>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Código</TableHead>
+                <TableHead>Descripción</TableHead>
+                <TableHead className="text-right">Cantidad</TableHead>
+                <TableHead className="text-right">Costo unitario</TableHead>
+                <TableHead className="text-right">Subtotal</TableHead>
+                <TableHead className="text-right">Disponible</TableHead>
+                <TableHead>
+                  <span className="sr-only">Acciones</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {grilla.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="whitespace-normal text-muted-foreground">
+                    Agregue los repuestos que usará en la orden.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                grilla.map((f) => (
+                  <TableRow key={f.producto.id} className={filaConError === f.producto.id ? 'bg-destructive-soft' : undefined}>
+                    <TableCell>{f.producto.codigo}</TableCell>
+                    <TableCell className="whitespace-normal">{f.producto.nombre}</TableCell>
+                    <TableCell className="text-right">
+                      <Input
+                        className="ml-auto w-20 text-right"
+                        inputMode="numeric"
+                        aria-label={`Cantidad de ${f.producto.nombre}`}
+                        aria-invalid={filaConError === f.producto.id}
+                        value={f.cantidad}
+                        onChange={(e) => cambiarCantidad(f.producto.id, e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">{soles(f.producto.precioVenta)}</TableCell>
+                    <TableCell className="text-right">
+                      {enteroPositivo(f.cantidad) ? soles(Number(f.cantidad) * f.producto.precioVenta) : '—'}
+                    </TableCell>
+                    <TableCell className="text-right">{f.producto.stockActual}</TableCell>
+                    <TableCell className="text-right">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => quitar(f.producto.id)}>
+                        Quitar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
               )}
-            </table>
-          </div>
+            </TableBody>
+            {grilla.length > 0 && (
+              <TableFooter>
+                <TableRow className="font-semibold">
+                  <TableCell colSpan={4}>Total a imputar</TableCell>
+                  <TableCell className="text-right">{soles(total)}</TableCell>
+                  <TableCell colSpan={2} />
+                </TableRow>
+              </TableFooter>
+            )}
+          </Table>
         </>
       )}
 
       {error && !edicion && <MensajeError error={error} />}
 
-      <div className="acciones">
-        <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
+      <Acciones>
+        <Button type="button" variant="outline" onClick={cancelar} disabled={guardando}>
           {grilla.length > 0 ? 'Cancelar' : 'Volver'}
-        </button>
+        </Button>
         {datos.admiteRepuestos && (
-          <button type="button" onClick={() => void guardar()} disabled={guardando || grilla.length === 0 || edicion !== null}>
+          <Button type="button" onClick={() => void guardar()} disabled={guardando || grilla.length === 0 || edicion !== null}>
             {guardando ? 'Guardando…' : 'Guardar repuestos'}
-          </button>
+          </Button>
         )}
-      </div>
+      </Acciones>
 
-      <div className="encabezado">
-        <h4 className="subtitulo">Repuestos asignados a la orden</h4>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <TituloBloque>Repuestos asignados a la orden</TituloBloque>
         {/* CU-TAL-06: BTN-08 cargar el detalle en modo edición (solo órdenes editables con repuestos) */}
         {datos.admiteRepuestos && datos.items.length > 0 && !edicion && (
-          <button type="button" className="secundario" onClick={modificar} disabled={guardando}>
+          <Button type="button" variant="outline" size="sm" onClick={modificar} disabled={guardando}>
             Modificar repuestos
-          </button>
+          </Button>
         )}
       </div>
-      <div className="tabla-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Descripción</th>
-              <th>Cantidad</th>
-              <th>Costo unitario</th>
-              <th>Subtotal</th>
-              {edicion ? <th>Stock</th> : <th>Registrado</th>}
-              {edicion && <th></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {datos.items.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="sutil">
-                  La orden aún no tiene repuestos asignados.
-                </td>
-              </tr>
-            ) : (
-              datos.items.map((i) => {
-                const delta = edicion ? deltaDe(i) : 0;
-                const nueva = edicion && delta !== null ? i.cantidad + delta : i.cantidad;
-                const retirado = edicion !== null && nueva === 0;
-                return (
-                  <tr
-                    key={i.productoId}
-                    className={filaConError === i.productoId ? 'fila-error' : retirado ? 'fila-retirada' : ''}
-                  >
-                    <td>{i.codigo}</td>
-                    <td className="ajustar">{i.nombre}</td>
-                    <td>
-                      {edicion ? (
-                        // INP-09
-                        <input
-                          className="cantidad-fila"
-                          inputMode="numeric"
-                          aria-label={`Nueva cantidad de ${i.nombre}`}
-                          value={edicion[i.productoId] ?? ''}
-                          onChange={(e) => setEdicion({ ...edicion, [i.productoId]: e.target.value })}
-                        />
-                      ) : (
-                        i.cantidad
-                      )}
-                    </td>
-                    <td>{soles(i.precioUnitario)}</td>
-                    <td>{delta === null ? '—' : soles(nueva * i.precioUnitario)}</td>
-                    {edicion ? (
-                      <td className="sutil">
-                        {delta === null || delta === 0
-                          ? 'Sin cambio'
-                          : delta > 0
-                            ? `Se descuenta${delta === 1 ? ' 1 unidad' : `n ${delta} unidades`} del almacén`
-                            : `${retirado ? 'Se retira: ' : ''}${retirado ? 'v' : 'V'}uelve${delta === -1 ? ' 1 unidad' : `n ${-delta} unidades`} al almacén`}
-                      </td>
-                    ) : (
-                      <td className="sutil">
-                        {new Date(i.fechaRegistro).toLocaleString('es-PE')} · {i.usuario}
-                      </td>
-                    )}
-                    {edicion && (
-                      <td>
-                        {/* BTN-12 Eliminar ítem (cantidad 0) */}
-                        <button
-                          type="button"
-                          className="secundario"
-                          onClick={() =>
-                            setEdicion({ ...edicion, [i.productoId]: retirado ? String(i.cantidad) : '0' })
-                          }
-                        >
-                          {retirado ? 'Deshacer' : 'Retirar'}
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Código</TableHead>
+            <TableHead>Descripción</TableHead>
+            <TableHead className="text-right">Cantidad</TableHead>
+            <TableHead className="text-right">Costo unitario</TableHead>
+            <TableHead className="text-right">Subtotal</TableHead>
+            <TableHead>{edicion ? 'Stock' : 'Registrado'}</TableHead>
+            {edicion && (
+              <TableHead>
+                <span className="sr-only">Acciones</span>
+              </TableHead>
             )}
-          </tbody>
-          {datos.items.length > 0 && (
-            <tfoot>
-              <tr>
-                <th colSpan={4}>Total de repuestos</th>
-                <th colSpan={edicion ? 3 : 2}>
-                  {soles(
-                    edicion
-                      ? datos.items.reduce((s, i) => {
-                          const d = deltaDe(i);
-                          return s + (d === null ? i.cantidad : i.cantidad + d) * i.precioUnitario;
-                        }, 0)
-                      : datos.total,
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {datos.items.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="whitespace-normal text-muted-foreground">
+                La orden aún no tiene repuestos asignados.
+              </TableCell>
+            </TableRow>
+          ) : (
+            datos.items.map((i) => {
+              const delta = edicion ? deltaDe(i) : 0;
+              const nueva = edicion && delta !== null ? i.cantidad + delta : i.cantidad;
+              const retirado = edicion !== null && nueva === 0;
+              return (
+                <TableRow
+                  key={i.productoId}
+                  className={
+                    filaConError === i.productoId ? 'bg-destructive-soft' : retirado ? 'text-muted-foreground line-through' : undefined
+                  }
+                >
+                  <TableCell>{i.codigo}</TableCell>
+                  <TableCell className="whitespace-normal">{i.nombre}</TableCell>
+                  <TableCell className="text-right">
+                    {edicion ? (
+                      // INP-09
+                      <Input
+                        className="ml-auto w-20 text-right"
+                        inputMode="numeric"
+                        aria-label={`Nueva cantidad de ${i.nombre}`}
+                        aria-invalid={filaConError === i.productoId}
+                        value={edicion[i.productoId] ?? ''}
+                        onChange={(e) => setEdicion({ ...edicion, [i.productoId]: e.target.value })}
+                      />
+                    ) : (
+                      i.cantidad
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">{soles(i.precioUnitario)}</TableCell>
+                  <TableCell className="text-right">{delta === null ? '—' : soles(nueva * i.precioUnitario)}</TableCell>
+                  {edicion ? (
+                    <TableCell className="text-muted-foreground">
+                      {delta === null || delta === 0
+                        ? 'Sin cambio'
+                        : delta > 0
+                          ? `Se descuenta${delta === 1 ? ' 1 unidad' : `n ${delta} unidades`} del almacén`
+                          : `${retirado ? 'Se retira: ' : ''}${retirado ? 'v' : 'V'}uelve${delta === -1 ? ' 1 unidad' : `n ${-delta} unidades`} al almacén`}
+                    </TableCell>
+                  ) : (
+                    <TableCell className="text-muted-foreground">
+                      {new Date(i.fechaRegistro).toLocaleString('es-PE')} · {i.usuario}
+                    </TableCell>
                   )}
-                </th>
-              </tr>
-            </tfoot>
+                  {edicion && (
+                    <TableCell className="text-right">
+                      {/* BTN-12 Eliminar ítem (cantidad 0) */}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEdicion({ ...edicion, [i.productoId]: retirado ? String(i.cantidad) : '0' })}
+                      >
+                        {retirado ? 'Deshacer' : 'Retirar'}
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })
           )}
-        </table>
-      </div>
+        </TableBody>
+        {datos.items.length > 0 && (
+          <TableFooter>
+            <TableRow className="font-semibold">
+              <TableCell colSpan={4}>Total de repuestos</TableCell>
+              <TableCell className="text-right">
+                {soles(
+                  edicion
+                    ? datos.items.reduce((s, i) => {
+                        const d = deltaDe(i);
+                        return s + (d === null ? i.cantidad : i.cantidad + d) * i.precioUnitario;
+                      }, 0)
+                    : datos.total,
+                )}
+              </TableCell>
+              <TableCell colSpan={edicion ? 2 : 1} />
+            </TableRow>
+          </TableFooter>
+        )}
+      </Table>
 
       {edicion && (
         <>
           {error && <MensajeError error={error} />}
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cancelarEdicion} disabled={guardando}>
+          <Acciones>
+            <Button type="button" variant="outline" onClick={cancelarEdicion} disabled={guardando}>
               Cancelar
-            </button>
-            <button type="button" onClick={() => void guardarCambios()} disabled={guardando}>
+            </Button>
+            <Button type="button" onClick={() => void guardarCambios()} disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-          </div>
+            </Button>
+          </Acciones>
         </>
       )}
     </div>
-  );
-}
-
-function MensajeError({ error }: { error: ErrorApi }) {
-  return (
-    <p className="mensaje error">
-      {error.codigo && <strong>{error.codigo}: </strong>}
-      {error.mensaje}
-    </p>
   );
 }

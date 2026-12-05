@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { StatusBadge } from '@/componentes/StatusBadge';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { MensajeError, PanelEspera, Sutil, TituloBloque } from '../componentes/TallerComunes';
 
 /**
  * INT-003 — Actualizar avance y estado de la orden (CU-TAL-03).
@@ -94,135 +103,135 @@ export default function EditarOrden({
   };
 
   if (!detalle) {
-    return (
-      <div className="tarjeta">
-        {error ? <p className="mensaje error">{error.mensaje}</p> : <p className="sutil">Cargando la orden…</p>}
-        <button className="secundario" onClick={() => alCerrar()}>
-          Volver
-        </button>
-      </div>
-    );
+    return <PanelEspera error={error} texto="Cargando la orden…" alVolver={() => alCerrar()} />;
   }
 
   const bloqueado = !detalle.editable || soloLectura;
   const campo = (nombre: string, etiqueta: string, codigo: string) => (
-    <label className={error?.campo === nombre ? 'invalido' : ''}>
-      {etiqueta} <span className="sutil">({codigo})</span>
-      <input value={form[nombre] ?? ''} disabled={bloqueado} onChange={(e) => setForm({ ...form, [nombre]: e.target.value })} />
-    </label>
+    <Campo etiqueta={<>{etiqueta} <Sutil>({codigo})</Sutil></>}>
+      <Input
+        value={form[nombre] ?? ''}
+        disabled={bloqueado}
+        aria-invalid={error?.campo === nombre}
+        onChange={(e) => setForm({ ...form, [nombre]: e.target.value })}
+      />
+    </Campo>
   );
 
   return (
-    <form className="tarjeta" onSubmit={guardar} noValidate>
-      <div className="encabezado">
-        <h3>{soloLectura ? 'Detalle de la orden' : 'Editar orden'} {detalle.nroOrden}</h3>
-        <span className={`estado ${detalle.estado}`}>{ESTADO_ORDEN[detalle.estado]}</span>
-      </div>
+    <form className={SUPERFICIE} onSubmit={guardar} noValidate>
+      <TituloSeccion acciones={<StatusBadge estado={detalle.estado}>{ESTADO_ORDEN[detalle.estado]}</StatusBadge>}>
+        {soloLectura ? 'Detalle de la orden' : 'Editar orden'} {detalle.nroOrden}
+      </TituloSeccion>
 
       {!detalle.editable && (
-        <p className="mensaje error">
-          Órdenes en estado {ESTADO_ORDEN[detalle.estado]} no pueden editarse.
-        </p>
+        <Mensaje tono="error">Órdenes en estado {ESTADO_ORDEN[detalle.estado]} no pueden editarse.</Mensaje>
       )}
 
-      <h4 className="subtitulo">Cliente</h4>
-      <div className="rejilla">
+      <TituloBloque>Cliente</TituloBloque>
+      <div className={REJILLA}>
         {campo('nombresCliente', 'Nombres', 'INP-01')}
         {campo('telefono', 'Teléfono', 'INP-02')}
       </div>
 
-      <h4 className="subtitulo">Motocicleta</h4>
-      <div className="rejilla">
-        <label className={error?.campo === 'placa' ? 'invalido' : ''}>
-          Placa <span className="sutil">(INP-03{detalle.conformidad ? ', bloqueada por la firma' : ''})</span>
-          <input
+      <TituloBloque>Motocicleta</TituloBloque>
+      <div className={REJILLA}>
+        <Campo etiqueta={<>Placa <Sutil>(INP-03{detalle.conformidad ? ', bloqueada por la firma' : ''})</Sutil></>}>
+          <Input
+            className="uppercase"
             value={form.placa ?? ''}
             disabled={bloqueado || detalle.conformidad !== null}
-            style={{ textTransform: 'uppercase' }}
+            aria-invalid={error?.campo === 'placa'}
             onChange={(e) => setForm({ ...form, placa: e.target.value })}
           />
-        </label>
+        </Campo>
         {campo('color', 'Color (opcional)', 'INP-04')}
         {campo('modelo', 'Modelo (opcional)', 'INP-05')}
       </div>
 
-      <h4 className="subtitulo">Servicio y avance</h4>
-      <div className="rejilla">
-        <label className={error?.campo === 'tipoServicio' ? 'invalido' : ''}>
-          Tipo de servicio <span className="sutil">(SEL-01)</span>
-          <select value={form.tipoServicio} disabled={bloqueado} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
+      <TituloBloque>Servicio y avance</TituloBloque>
+      <div className={REJILLA}>
+        <Campo etiqueta={<>Tipo de servicio <Sutil>(SEL-01)</Sutil></>}>
+          <NativeSelect
+            value={form.tipoServicio}
+            disabled={bloqueado}
+            aria-invalid={error?.campo === 'tipoServicio'}
+            onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}
+          >
             <option value="MANTENIMIENTO">Mantenimiento</option>
             <option value="REPARACION">Reparación</option>
-          </select>
-        </label>
-        <label className={error?.campo === 'estado' ? 'invalido' : ''}>
-          Estado <span className="sutil">(SEL-02)</span>
-          <select value={form.estado} disabled={bloqueado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>
+          </NativeSelect>
+        </Campo>
+        <Campo etiqueta={<>Estado <Sutil>(SEL-02)</Sutil></>}>
+          <NativeSelect
+            value={form.estado}
+            disabled={bloqueado}
+            aria-invalid={error?.campo === 'estado'}
+            onChange={(e) => setForm({ ...form, estado: e.target.value })}
+          >
             {detalle.estadosPermitidos.map((e) => (
               <option key={e} value={e}>
                 {ESTADO_ORDEN[e] ?? e}
                 {e === detalle.estado ? ' (actual)' : ''}
               </option>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Campo>
       </div>
-      <p className="sutil">
+      <p data-slot="texto" className="text-aux text-muted-foreground">
         Finalizado se registra con la conformidad del cliente y Entregado al emitir el comprobante.
       </p>
-      <label className={`ancho ${error?.campo === 'descripcion' ? 'invalido' : ''}`}>
-        Descripción <span className="sutil">(INP-06)</span>
-        <textarea
+      <Campo etiqueta={<>Descripción <Sutil>(INP-06)</Sutil></>}>
+        <Textarea
           rows={3}
           maxLength={500}
           value={form.descripcion}
           disabled={bloqueado}
+          aria-invalid={error?.campo === 'descripcion'}
           onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
         />
-      </label>
+      </Campo>
 
       {error && (
-        <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
-          {error.mensaje}
+        <MensajeError error={error}>
           {error.codigo === 'ORDEN-MODIFICADA' && (
-            <button type="button" className="secundario enlinea" onClick={() => void cargar()}>
+            <Button type="button" variant="outline" size="sm" className="ml-3" onClick={() => void cargar()}>
               Recargar
-            </button>
+            </Button>
           )}
-        </p>
+        </MensajeError>
       )}
 
-      <div className="acciones">
-        <button type="button" className="secundario" onClick={() => alCerrar()} disabled={guardando}>
+      <Acciones>
+        <Button type="button" variant="outline" onClick={() => alCerrar()} disabled={guardando}>
           {bloqueado ? 'Volver' : 'Cancelar'}
-        </button>
+        </Button>
         {!bloqueado && (
-          <button type="submit" disabled={guardando}>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : 'Confirmar'}
-          </button>
+          </Button>
         )}
-      </div>
+      </Acciones>
 
       {detalle.conformidad && (
-        <p className="sutil">
+        <p data-slot="texto" className="text-aux text-muted-foreground">
           Firma de conformidad: {detalle.conformidad.nroConformidad} · {new Date(detalle.conformidad.fechaEmision).toLocaleString('es-PE')}
         </p>
       )}
 
-      <h4 className="subtitulo">Historial de estados</h4>
-      <ol className="linea-tiempo">
+      <TituloBloque>Historial de estados</TituloBloque>
+      <ol data-slot="historial" className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
         {detalle.historial.map((h, i) => (
           <li key={i}>
             <strong>{ESTADO_ORDEN[h.estadoNuevo] ?? h.estadoNuevo}</strong>
-            {h.estadoAnterior && <span className="sutil"> (desde {ESTADO_ORDEN[h.estadoAnterior] ?? h.estadoAnterior})</span>}
-            <span className="sutil">
+            {h.estadoAnterior && <Sutil> (desde {ESTADO_ORDEN[h.estadoAnterior] ?? h.estadoAnterior})</Sutil>}
+            <Sutil>
               {' '}
               · {new Date(h.fechaHora).toLocaleString('es-PE')} · {h.usuario}
-            </span>
+            </Sutil>
           </li>
         ))}
-        {detalle.historial.length === 0 && <li className="sutil">Sin registros de trazabilidad.</li>}
+        {detalle.historial.length === 0 && <li className="text-muted-foreground">Sin registros de trazabilidad.</li>}
       </ol>
     </form>
   );

@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { MensajeError, Sutil, TituloBloque } from '../componentes/TallerComunes';
 import HistorialConformidades from './HistorialConformidades';
 import { PanelFirma, type PanelFirmaRef } from '../componentes/PanelFirma';
 
@@ -97,17 +106,19 @@ export default function Conformidades() {
   };
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Conformidad de servicio</h2>
-      </div>
+    <section className="flex flex-col gap-section">
+      <PageHeader titulo="Conformidad de servicio" />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
 
-      <form className="tarjeta" onSubmit={guardar} noValidate>
-        <label className={error?.campo === 'ordenId' ? 'invalido' : ''}>
-          Orden de servicio <span className="sutil">(SEL-04)</span>
-          <select value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
+      <form className={SUPERFICIE} onSubmit={guardar} noValidate>
+        <Campo className="max-w-xl" etiqueta={<>Orden de servicio <Sutil>(SEL-04)</Sutil></>}>
+          <NativeSelect
+            value={ordenId}
+            onChange={(e) => seleccionar(e.target.value)}
+            disabled={guardando}
+            aria-invalid={error?.campo === 'ordenId'}
+          >
             <option value="">
               {aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}
             </option>
@@ -116,103 +127,98 @@ export default function Conformidades() {
                 {o.nroOrden} · {o.placa ?? 'sin placa'} · {o.cliente} · {ESTADO[o.estado] ?? o.estado}
               </option>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Campo>
 
         {resumen && (
-          <div className="resumen">
-            <div>
-              <h4>Cliente <span className="sutil">(TBL-05)</span></h4>
-              <p>{resumen.cliente.nombre}</p>
-              <p className="sutil">
+          <div className="grid gap-4 border-y py-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1 text-sm">
+              <TituloBloque>Cliente <Sutil>(TBL-05)</Sutil></TituloBloque>
+              <p data-slot="texto">{resumen.cliente.nombre}</p>
+              <p data-slot="texto" className="text-muted-foreground">
                 {resumen.cliente.tipoDocumento} {resumen.cliente.numeroDocumento}
                 {resumen.cliente.telefono ? ` · ${resumen.cliente.telefono}` : ''}
               </p>
             </div>
-            <div>
-              <h4>Vehículo <span className="sutil">(TBL-06)</span></h4>
-              <p>
+            <div className="flex flex-col gap-1 text-sm">
+              <TituloBloque>Vehículo <Sutil>(TBL-06)</Sutil></TituloBloque>
+              <p data-slot="texto">
                 {resumen.vehiculo.marca} {resumen.vehiculo.modelo} {resumen.vehiculo.anio}
               </p>
-              <p className="sutil">
+              <p data-slot="texto" className="text-muted-foreground">
                 Placa {resumen.vehiculo.placa ?? '—'} · {resumen.vehiculo.color}
               </p>
             </div>
-            <div className="ancho-completo">
-              <h4>
-                Servicios e insumos <span className="sutil">(TBL-07)</span>
-              </h4>
-              <p className="sutil">{resumen.orden.descripcion}</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tipo</th>
-                    <th>Descripción</th>
-                    <th>Cant.</th>
-                    <th>Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+              <TituloBloque>
+                Servicios e insumos <Sutil>(TBL-07)</Sutil>
+              </TituloBloque>
+              <p data-slot="texto" className="text-sm text-muted-foreground">{resumen.orden.descripcion}</p>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead className="text-right">Cant.</TableHead>
+                    <TableHead className="text-right">Subtotal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {resumen.servicios.map((s, i) => (
-                    <tr key={i}>
-                      <td>{s.tipoItem === 'SERVICIO' ? 'Servicio' : 'Insumo'}</td>
-                      <td>{s.descripcion}</td>
-                      <td>{s.cantidad}</td>
-                      <td>{soles(s.subtotal)}</td>
-                    </tr>
+                    <TableRow key={i}>
+                      <TableCell>{s.tipoItem === 'SERVICIO' ? 'Servicio' : 'Insumo'}</TableCell>
+                      <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
+                      <TableCell className="text-right">{s.cantidad}</TableCell>
+                      <TableCell className="text-right">{soles(s.subtotal)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th colSpan={3}>Precio total</th>
-                    <th>{soles(resumen.precioTotal)}</th>
-                  </tr>
-                </tfoot>
-              </table>
+                </TableBody>
+                <TableFooter>
+                  <TableRow className="font-semibold">
+                    <TableCell colSpan={3}>Precio total</TableCell>
+                    <TableCell className="text-right">{soles(resumen.precioTotal)}</TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
             </div>
           </div>
         )}
 
-        <div className="rejilla">
-          <label className={error?.campo === 'kilometraje' ? 'invalido' : ''}>
-            Kilometraje
-            <input
+        <div className={REJILLA}>
+          <Campo etiqueta="Kilometraje">
+            <Input
               type="number"
               min={0}
               step={1}
               value={kilometraje}
+              aria-invalid={error?.campo === 'kilometraje'}
               onChange={(e) => setKilometraje(e.target.value)}
             />
-          </label>
+          </Campo>
         </div>
 
-        <div className={`campo-firma ${error?.campo === 'firma' ? 'invalido' : ''}`}>
-          <div className="encabezado">
-            <strong>
-              Firma del cliente <span className="sutil">(PAD-01)</span>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <strong className="text-sm">
+              Firma del cliente <Sutil>(PAD-01)</Sutil>
             </strong>
-            <button type="button" className="secundario" onClick={() => firma.current?.limpiar()} disabled={!tieneFirma}>
+            <Button type="button" variant="outline" size="sm" onClick={() => firma.current?.limpiar()} disabled={!tieneFirma}>
               Limpiar firma
-            </button>
+            </Button>
           </div>
-          <PanelFirma ref={firma} alCambiar={setTieneFirma} />
+          <PanelFirma ref={firma} alCambiar={setTieneFirma} invalido={error?.campo === 'firma'} />
         </div>
 
-        {error && (
-          <p className="mensaje error">
-            {error.codigo && <strong>{error.codigo}: </strong>}
-            {error.mensaje}
-          </p>
-        )}
+        {error && <MensajeError error={error} />}
 
-        <div className="acciones">
-          <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
+        <Acciones>
+          <Button type="button" variant="outline" onClick={cancelar} disabled={guardando}>
             Cancelar
-          </button>
-          <button type="submit" disabled={guardando}>
+          </Button>
+          <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : 'Guardar'}
-          </button>
-        </div>
+          </Button>
+        </Acciones>
       </form>
 
       <HistorialConformidades />

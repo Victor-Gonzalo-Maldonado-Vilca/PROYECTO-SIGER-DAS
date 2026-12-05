@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { MensajeError, Sutil } from '../componentes/TallerComunes';
 
 /**
  * INT-004 — Eliminación de órdenes de servicio (ILA-0004).
@@ -61,69 +68,78 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
   };
 
   return (
-    <form className="tarjeta" onSubmit={pedirConfirmacion} noValidate>
-      <div className="encabezado">
-        <h3>Eliminar orden de servicio</h3>
-      </div>
+    <form className={SUPERFICIE} onSubmit={pedirConfirmacion} noValidate>
+      <TituloSeccion>Eliminar orden de servicio</TituloSeccion>
 
-      {!datos && (error ? <p className="mensaje error">{error.codigo && <strong>{error.codigo}: </strong>}{error.mensaje}</p> : <p className="sutil">Verificando la orden…</p>)}
+      {!datos &&
+        (error ? (
+          <MensajeError error={error} />
+        ) : (
+          <p data-slot="texto" role="status" className="text-sm text-muted-foreground">Verificando la orden…</p>
+        ))}
 
       {datos && (
         <>
-          <p>
-            <strong>{datos.resumen}</strong> <span className="sutil">(LBL-03)</span>
+          <p data-slot="texto" className="text-sm">
+            <strong>{datos.resumen}</strong> <Sutil>(LBL-03)</Sutil>
           </p>
-          <div className="rejilla">
-            <label className={error?.campo === 'motivo' ? 'invalido' : ''}>
-              Motivo de eliminación <span className="sutil">(SEL-03)</span>
-              <select value={motivo} disabled={confirmando} onChange={(e) => setMotivo(e.target.value)}>
+          <div className={REJILLA}>
+            <Campo etiqueta={<>Motivo de eliminación <Sutil>(SEL-03)</Sutil></>}>
+              <NativeSelect
+                value={motivo}
+                disabled={confirmando}
+                aria-invalid={error?.campo === 'motivo'}
+                onChange={(e) => setMotivo(e.target.value)}
+              >
                 <option value="">Seleccione…</option>
                 {datos.motivos.map((m) => (
                   <option key={m.codigo} value={m.codigo}>
                     {m.etiqueta}
                   </option>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </Campo>
           </div>
-          <label className="ancho">
-            Observaciones (opcional) <span className="sutil">(INP-08)</span>
-            <textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
-          </label>
+          <Campo etiqueta={<>Observaciones (opcional) <Sutil>(INP-08)</Sutil></>}>
+            <Textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
+          </Campo>
 
-          {confirmando && (
-            <p className="mensaje error" role="alert">
-              <strong>LBL-04: </strong>
-              {datos.advertencia}
-            </p>
-          )}
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
+          {error && <MensajeError error={error} />}
 
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={() => alCerrar()} disabled={eliminando}>
+          <Acciones>
+            <Button type="button" variant="outline" onClick={() => alCerrar()} disabled={eliminando}>
               Cancelar
-            </button>
-            {confirmando ? (
-              <button type="button" onClick={() => void eliminar()} disabled={eliminando}>
-                {eliminando ? 'Eliminando…' : 'Confirmar eliminación'}
-              </button>
-            ) : (
-              <button type="submit">Eliminar</button>
-            )}
-          </div>
+            </Button>
+            <Button type="submit" variant="destructive">
+              Eliminar
+            </Button>
+          </Acciones>
+
+          {/* LBL-04: confirmación antes de eliminar */}
+          <ConfirmDialog
+            abierto={confirmando}
+            titulo="Eliminar orden de servicio"
+            descripcion={
+              <>
+                <strong>LBL-04: </strong>
+                {datos.advertencia}
+              </>
+            }
+            textoConfirmar="Confirmar eliminación"
+            textoOcupado="Eliminando…"
+            ocupado={eliminando}
+            destructivo
+            alConfirmar={() => void eliminar()}
+            alCancelar={() => alCerrar()}
+          />
         </>
       )}
       {!datos && (
-        <div className="acciones">
-          <button type="button" className="secundario" onClick={() => alCerrar()}>
+        <Acciones>
+          <Button type="button" variant="outline" onClick={() => alCerrar()}>
             Volver
-          </button>
-        </div>
+          </Button>
+        </Acciones>
       )}
     </form>
   );

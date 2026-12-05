@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Textarea } from '@/componentes/ui/textarea';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { MensajeError, PanelEspera, Sutil } from '../componentes/TallerComunes';
 
 /**
  * INT-076 / INT-077 / INT-078 — Historial, edición y eliminación de conformidades (ILA-0076 a ILA-0078).
@@ -65,77 +74,88 @@ export default function HistorialConformidades() {
     setFiltro(VACIO);
   };
 
-  return (
-    <div className="tarjeta">
-      <h3>Historial de conformidades</h3>
-      {aviso && <p className="mensaje exito">{aviso}</p>}
+  const columnas: Columna<Fila>[] = [
+    { id: 'nroConformidad', header: 'N.° conformidad', accessorFn: (c) => c.nroConformidad },
+    {
+      id: 'fecha',
+      header: 'Fecha de emisión',
+      accessorFn: (c) => c.fechaEmision,
+      cell: ({ row }) => new Date(row.original.fechaEmision).toLocaleString('es-PE'),
+    },
+    { id: 'nroOrden', header: 'Orden', accessorFn: (c) => c.nroOrden },
+    { id: 'placa', header: 'Placa', accessorFn: (c) => c.placa ?? '—' },
+    { id: 'cliente', header: 'Cliente', accessorFn: (c) => c.cliente },
+    {
+      id: 'kilometraje',
+      header: 'Km',
+      accessorFn: (c) => c.kilometraje,
+      cell: ({ row }) => row.original.kilometraje.toLocaleString('es-PE'),
+      meta: { numerica: true },
+    },
+    { id: 'total', header: 'Total', accessorFn: (c) => c.precioTotal, cell: ({ row }) => soles(row.original.precioTotal), meta: { numerica: true } },
+    {
+      id: 'acciones',
+      header: () => <span className="sr-only">Acciones</span>,
+      enableSorting: false,
+      cell: ({ row: { original: c } }) => (
+        <div className="flex justify-end">
+          <Button type="button" variant="ghost" size="sm" onClick={() => { setAviso(null); setDetalleId(c.id); }}>
+            Ver detalle
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
-      <form className="rejilla" onSubmit={buscar} noValidate>
-        <label>
-          Orden, placa o cliente <span className="sutil">(INP-18)</span>
-          <input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} />
-        </label>
-        <label className={error?.campo === 'desde' ? 'invalido' : ''}>
-          Fecha inicio <span className="sutil">(INP-19)</span>
-          <input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} />
-        </label>
-        <label className={error?.campo === 'hasta' ? 'invalido' : ''}>
-          Fecha fin <span className="sutil">(INP-20)</span>
-          <input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
-        </label>
-        <div className="acciones">
-          <button type="submit">Buscar</button>
-          <button type="button" className="secundario" onClick={limpiar}>
+  return (
+    <section className="flex flex-col gap-3">
+      <TituloSeccion>Historial de conformidades</TituloSeccion>
+      {aviso && <Mensaje tono="exito">{aviso}</Mensaje>}
+
+      <form className={REJILLA} onSubmit={buscar} noValidate>
+        <Campo etiqueta={<>Orden, placa o cliente <Sutil>(INP-18)</Sutil></>}>
+          <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} />
+        </Campo>
+        <Campo etiqueta={<>Fecha inicio <Sutil>(INP-19)</Sutil></>}>
+          <Input
+            type="date"
+            value={borrador.desde}
+            aria-invalid={error?.campo === 'desde'}
+            onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })}
+          />
+        </Campo>
+        <Campo etiqueta={<>Fecha fin <Sutil>(INP-20)</Sutil></>}>
+          <Input
+            type="date"
+            value={borrador.hasta}
+            aria-invalid={error?.campo === 'hasta'}
+            onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })}
+          />
+        </Campo>
+        <div className="flex flex-wrap gap-2 self-end">
+          <Button type="submit" variant="outline">
+            Buscar
+          </Button>
+          <Button type="button" variant="ghost" onClick={limpiar}>
             Limpiar filtro
-          </button>
+          </Button>
         </div>
       </form>
 
-      {error && <p className="mensaje error">{error.codigo && <strong>{error.codigo}: </strong>}{error.mensaje}</p>}
-      {!error && !lista.isPending && <p className="sutil">Total de registros encontrados: {lista.data?.total ?? 0} (LBL-06)</p>}
+      {error && <MensajeError error={error} />}
+      {!error && !lista.isPending && (
+        <p data-slot="texto" className="text-aux text-muted-foreground">
+          Total de registros encontrados: {lista.data?.total ?? 0} (LBL-06)
+        </p>
+      )}
 
-      <div className="tabla-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>N.° conformidad</th>
-              <th>Fecha de emisión</th>
-              <th>Orden</th>
-              <th>Placa</th>
-              <th>Cliente</th>
-              <th>Km</th>
-              <th>Total</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="sutil">
-                  {lista.isPending ? 'Cargando…' : hayFiltro ? MSG_06 : 'Aún no hay conformidades.'}
-                </td>
-              </tr>
-            ) : (
-              filas.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.nroConformidad}</td>
-                  <td>{new Date(c.fechaEmision).toLocaleString('es-PE')}</td>
-                  <td>{c.nroOrden}</td>
-                  <td>{c.placa ?? '—'}</td>
-                  <td>{c.cliente}</td>
-                  <td>{c.kilometraje.toLocaleString('es-PE')}</td>
-                  <td>{soles(c.precioTotal)}</td>
-                  <td>
-                    <button className="secundario" onClick={() => { setAviso(null); setDetalleId(c.id); }}>
-                      Ver detalle
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columnas={columnas}
+        datos={filas}
+        idDeFila={(c) => String(c.id)}
+        cargando={lista.isPending}
+        vacio={hayFiltro ? MSG_06 : 'Aún no hay conformidades.'}
+      />
 
       {detalleId !== null && (
         <DetalleConformidad
@@ -150,7 +170,7 @@ export default function HistorialConformidades() {
           }}
         />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -222,89 +242,110 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
   const ocupado = guardar.isPending || eliminar.isPending;
 
   if (!d) {
-    return (
-      <div className="tarjeta">
-        {error ? <p className="mensaje error">{error.mensaje}</p> : <p className="sutil">Cargando la conformidad…</p>}
-        <button className="secundario" onClick={() => alCerrar()}>Volver</button>
-      </div>
-    );
+    return <PanelEspera error={error} texto="Cargando la conformidad…" alVolver={() => alCerrar()} />;
   }
 
   return (
-    <div className="tarjeta">
-      <div className="encabezado">
-        <h4>Conformidad {d.nroConformidad}</h4>
-        <span className="sutil">
-          Orden {d.nroOrden} · {d.cliente} · {d.placa ?? 'sin placa'} · {new Date(d.fechaEmision).toLocaleString('es-PE')} · {d.usuario}
-        </span>
+    <div className={SUPERFICIE}>
+      <TituloSeccion
+        acciones={
+          <span className="text-aux text-muted-foreground">
+            Orden {d.nroOrden} · {d.cliente} · {d.placa ?? 'sin placa'} · {new Date(d.fechaEmision).toLocaleString('es-PE')} · {d.usuario}
+          </span>
+        }
+      >
+        Conformidad {d.nroConformidad}
+      </TituloSeccion>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <p data-slot="texto"><strong>Trabajos realizados:</strong> {d.trabajosRealizados}</p>
+        <p data-slot="texto"><strong>Insumos empleados:</strong> {d.insumosEmpleados}</p>
+        <p data-slot="texto"><strong>Precio total:</strong> {soles(d.precioTotal)}</p>
       </div>
 
-      <p><strong>Trabajos realizados:</strong> {d.trabajosRealizados}</p>
-      <p><strong>Insumos empleados:</strong> {d.insumosEmpleados}</p>
-      <p><strong>Precio total:</strong> {soles(d.precioTotal)}</p>
-
-      <div className="rejilla">
-        <label className={error?.campo === 'kilometraje' ? 'invalido' : ''}>
-          Kilometraje
-          <input type="number" min={0} step={1} value={editando ? kilometraje : d.kilometraje} disabled={!editando || ocupado} onChange={(e) => setKilometraje(e.target.value)} />
-        </label>
+      <div className={REJILLA}>
+        <Campo etiqueta="Kilometraje">
+          <Input
+            type="number"
+            min={0}
+            step={1}
+            value={editando ? kilometraje : d.kilometraje}
+            disabled={!editando || ocupado}
+            aria-invalid={error?.campo === 'kilometraje'}
+            onChange={(e) => setKilometraje(e.target.value)}
+          />
+        </Campo>
       </div>
-      <label className={`ancho ${error?.campo === 'observaciones' ? 'invalido' : ''}`}>
-        Observaciones <span className="sutil">(INP-94)</span>
-        <textarea rows={2} maxLength={500} value={editando ? observaciones : (d.observaciones ?? '')} disabled={!editando || ocupado} onChange={(e) => setObservaciones(e.target.value)} />
-      </label>
+      <Campo etiqueta={<>Observaciones <Sutil>(INP-94)</Sutil></>}>
+        <Textarea
+          rows={2}
+          maxLength={500}
+          value={editando ? observaciones : (d.observaciones ?? '')}
+          disabled={!editando || ocupado}
+          aria-invalid={error?.campo === 'observaciones'}
+          onChange={(e) => setObservaciones(e.target.value)}
+        />
+      </Campo>
 
-      <div>
+      <div className="flex flex-col items-start gap-2 text-sm">
         <strong>Firma del cliente</strong>
-        <div>{firmaUrl ? <img src={firmaUrl} alt="Firma del cliente" className="max-w-80 border bg-card" /> : <span className="sutil">Cargando firma…</span>}</div>
+        {firmaUrl ? (
+          <img src={firmaUrl} alt="Firma del cliente" className="max-w-80 rounded-md border bg-card" />
+        ) : (
+          <span className="text-muted-foreground">Cargando firma…</span>
+        )}
       </div>
 
-      {confirmacion && (
-        <p className="mensaje error" role="alert">
-          <strong>LBL-04: </strong>
-          {confirmacion}
-        </p>
-      )}
-      {error && (
-        <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
-          {error.mensaje}
-        </p>
-      )}
+      {error && <MensajeError error={error} />}
 
-      <div className="acciones">
+      <Acciones>
         {editando ? (
           <>
-            <button type="button" className="secundario" onClick={() => { setEditando(false); guardar.reset(); }} disabled={ocupado}>
+            <Button type="button" variant="outline" onClick={() => { setEditando(false); guardar.reset(); }} disabled={ocupado}>
               Cancelar
-            </button>
-            <button type="button" onClick={() => guardar.mutate()} disabled={ocupado}>
+            </Button>
+            <Button type="button" onClick={() => guardar.mutate()} disabled={ocupado}>
               {guardar.isPending ? 'Guardando…' : 'Guardar'}
-            </button>
-          </>
-        ) : confirmacion ? (
-          <>
-            <button type="button" className="secundario" onClick={() => setConfirmacion(null)} disabled={ocupado}>
-              Cancelar
-            </button>
-            <button type="button" onClick={() => eliminar.mutate()} disabled={ocupado}>
-              {eliminar.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-            </button>
+            </Button>
           </>
         ) : (
           <>
-            <button type="button" className="secundario" onClick={() => alCerrar()}>
+            <Button type="button" variant="outline" onClick={() => alCerrar()}>
               Cerrar
-            </button>
-            <button type="button" className="secundario" onClick={abrirEdicion}>
+            </Button>
+            <Button type="button" variant="outline" onClick={abrirEdicion}>
               Editar
-            </button>
-            <button type="button" className="secundario" onClick={() => pedirEliminacion.mutate()} disabled={pedirEliminacion.isPending}>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive-strong"
+              onClick={() => pedirEliminacion.mutate()}
+              disabled={pedirEliminacion.isPending}
+            >
               Eliminar
-            </button>
+            </Button>
           </>
         )}
-      </div>
+      </Acciones>
+
+      {/* LBL-04: confirmación antes de eliminar */}
+      <ConfirmDialog
+        abierto={confirmacion !== null}
+        titulo={`Conformidad ${d.nroConformidad}`}
+        descripcion={
+          <>
+            <strong>LBL-04: </strong>
+            {confirmacion}
+          </>
+        }
+        textoConfirmar="Confirmar eliminación"
+        textoOcupado="Eliminando…"
+        ocupado={eliminar.isPending}
+        destructivo
+        alConfirmar={() => eliminar.mutate()}
+        alCancelar={() => setConfirmacion(null)}
+      />
     </div>
   );
 }

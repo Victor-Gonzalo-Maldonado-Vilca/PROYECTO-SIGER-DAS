@@ -11,8 +11,8 @@ export interface PanelFirmaRef {
   limpiar: () => void;
 }
 
-export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: boolean) => void }>(
-  function PanelFirma({ alCambiar }, ref) {
+export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: boolean) => void; invalido?: boolean }>(
+  function PanelFirma({ alCambiar, invalido = false }, ref) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const dibujando = useRef(false);
     const [tieneTrazo, setTieneTrazo] = useState(false);
@@ -78,9 +78,10 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
     }));
 
     return (
-      <div className="panel-firma">
+      <div className="panel-firma relative select-none">
         <canvas
-          className="text-foreground"
+          className="block h-45 w-full cursor-crosshair touch-none rounded-lg border-2 border-dashed bg-card text-foreground aria-invalid:border-destructive"
+          aria-invalid={invalido}
           ref={canvas}
           aria-label="Panel de firma del cliente (PAD-01)"
           onPointerDown={iniciar}
@@ -88,7 +89,9 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
           onPointerUp={terminar}
           onPointerLeave={terminar}
         />
-        {!tieneTrazo && <span className="indicacion">Firme aquí</span>}
+        {!tieneTrazo && (
+          <span className="indicacion pointer-events-none absolute inset-0 grid place-items-center text-muted-foreground">Firme aquí</span>
+        )}
       </div>
     );
   },

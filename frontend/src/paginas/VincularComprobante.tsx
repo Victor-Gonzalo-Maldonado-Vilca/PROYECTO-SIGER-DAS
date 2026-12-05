@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Campo } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { StatusBadge } from '@/componentes/StatusBadge';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { MensajeError, Sutil, TituloBloque } from '../componentes/TallerComunes';
 import { ESTADO_ORDEN } from './EditarOrden';
 
 /**
@@ -127,15 +136,12 @@ export default function VincularComprobante() {
   const totalRepuestos = detalle?.repuestos.reduce((s, i) => s + i.subtotal, 0) ?? 0;
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Vincular comprobante de pago</h2>
-      </div>
+    <section className="flex flex-col gap-section">
+      <PageHeader titulo="Vincular comprobante de pago" />
 
-      <div className="tarjeta">
-        <label>
-          Orden de servicio Finalizada <span className="sutil">(SEL-04)</span>
-          <select value={ordenId} onChange={(e) => seleccionar(e.target.value)}>
+      <div className="flex flex-col gap-3">
+        <Campo className="max-w-xl" etiqueta={<>Orden de servicio Finalizada <Sutil>(SEL-04)</Sutil></>}>
+          <NativeSelect value={ordenId} onChange={(e) => seleccionar(e.target.value)}>
             <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes finalizadas por vincular'}</option>
             {ordenes.map((o) => (
               <option key={o.id} value={o.id}>
@@ -143,176 +149,175 @@ export default function VincularComprobante() {
                 {o.comprobanteEmitido ? 'Comprobante emitido' : 'Pendiente de Facturación'}
               </option>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Campo>
         {/* Si la orden vinculada salió de la lista, sigue visible en modo consulta */}
-        {exito && <p className="mensaje exito">{exito}</p>}
+        {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       </div>
 
       {detalle && (
-        <div className="tarjeta">
-          <div className="encabezado">
-            <h3>Orden {detalle.orden.nroOrden}</h3>
-            <span className={`estado ${detalle.orden.estado}`}>{ESTADO_ORDEN[detalle.orden.estado] ?? detalle.orden.estado}</span>
-          </div>
+        <div className={SUPERFICIE}>
+          <TituloSeccion
+            acciones={
+              <StatusBadge estado={detalle.orden.estado}>{ESTADO_ORDEN[detalle.orden.estado] ?? detalle.orden.estado}</StatusBadge>
+            }
+          >
+            Orden {detalle.orden.nroOrden}
+          </TituloSeccion>
 
-          <div className="rejilla">
-            <div>
-              <h4 className="subtitulo">Cliente (TBL-05)</h4>
-              <p>
+          <div className="grid gap-4 text-sm sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <TituloBloque>Cliente (TBL-05)</TituloBloque>
+              <p data-slot="texto">
                 {detalle.cliente.nombre}
                 <br />
-                <span className="sutil">
+                <Sutil>
                   {detalle.cliente.tipoDocumento
                     ? `${detalle.cliente.tipoDocumento} ${detalle.cliente.numeroDocumento}`
                     : 'Sin documento'}{' '}
                   · Celular {detalle.cliente.telefono ?? '—'}
-                </span>
+                </Sutil>
               </p>
             </div>
-            <div>
-              <h4 className="subtitulo">Vehículo (TBL-06)</h4>
-              <p>
+            <div className="flex flex-col gap-1">
+              <TituloBloque>Vehículo (TBL-06)</TituloBloque>
+              <p data-slot="texto">
                 Placa {detalle.vehiculo.placa ?? '—'}
                 <br />
-                <span className="sutil">
+                <Sutil>
                   {detalle.vehiculo.modelo ?? 'Modelo —'} · {detalle.vehiculo.color ?? 'Color —'}
-                </span>
+                </Sutil>
               </p>
             </div>
           </div>
 
-          <h4 className="subtitulo">Servicios realizados (TBL-07)</h4>
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detalle.servicios.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="sutil">
-                      Sin servicios en la proforma aprobada.
-                    </td>
-                  </tr>
-                ) : (
-                  detalle.servicios.map((s, k) => (
-                    <tr key={k}>
-                      <td className="ajustar">{s.descripcion}</td>
-                      <td>{s.cantidad}</td>
-                      <td>{soles(s.subtotal)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {detalle.servicios.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th colSpan={2}>Total servicios</th>
-                    <th>{soles(totalServicios)}</th>
-                  </tr>
-                </tfoot>
+          <TituloBloque>Servicios realizados (TBL-07)</TituloBloque>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Descripción</TableHead>
+                <TableHead className="text-right">Cantidad</TableHead>
+                <TableHead className="text-right">Subtotal</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {detalle.servicios.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="whitespace-normal text-muted-foreground">
+                    Sin servicios en la proforma aprobada.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                detalle.servicios.map((s, k) => (
+                  <TableRow key={k}>
+                    <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
+                    <TableCell className="text-right">{s.cantidad}</TableCell>
+                    <TableCell className="text-right">{soles(s.subtotal)}</TableCell>
+                  </TableRow>
+                ))
               )}
-            </table>
-          </div>
+            </TableBody>
+            {detalle.servicios.length > 0 && (
+              <TableFooter>
+                <TableRow className="font-semibold">
+                  <TableCell colSpan={2}>Total servicios</TableCell>
+                  <TableCell className="text-right">{soles(totalServicios)}</TableCell>
+                </TableRow>
+              </TableFooter>
+            )}
+          </Table>
 
-          <h4 className="subtitulo">Repuestos utilizados (TBL-02)</h4>
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Costo unitario</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detalle.repuestos.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="sutil">
-                      La orden no tiene repuestos registrados.
-                    </td>
-                  </tr>
-                ) : (
-                  detalle.repuestos.map((r) => (
-                    <tr key={r.productoId}>
-                      <td>{r.codigo}</td>
-                      <td className="ajustar">{r.nombre}</td>
-                      <td>{r.cantidad}</td>
-                      <td>{soles(r.precioUnitario)}</td>
-                      <td>{soles(r.subtotal)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {detalle.repuestos.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th colSpan={4}>Total repuestos</th>
-                    <th>{soles(totalRepuestos)}</th>
-                  </tr>
-                </tfoot>
+          <TituloBloque>Repuestos utilizados (TBL-02)</TituloBloque>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Código</TableHead>
+                <TableHead>Descripción</TableHead>
+                <TableHead className="text-right">Cantidad</TableHead>
+                <TableHead className="text-right">Costo unitario</TableHead>
+                <TableHead className="text-right">Subtotal</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {detalle.repuestos.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="whitespace-normal text-muted-foreground">
+                    La orden no tiene repuestos registrados.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                detalle.repuestos.map((r) => (
+                  <TableRow key={r.productoId}>
+                    <TableCell>{r.codigo}</TableCell>
+                    <TableCell className="whitespace-normal">{r.nombre}</TableCell>
+                    <TableCell className="text-right">{r.cantidad}</TableCell>
+                    <TableCell className="text-right">{soles(r.precioUnitario)}</TableCell>
+                    <TableCell className="text-right">{soles(r.subtotal)}</TableCell>
+                  </TableRow>
+                ))
               )}
-            </table>
-          </div>
+            </TableBody>
+            {detalle.repuestos.length > 0 && (
+              <TableFooter>
+                <TableRow className="font-semibold">
+                  <TableCell colSpan={4}>Total repuestos</TableCell>
+                  <TableCell className="text-right">{soles(totalRepuestos)}</TableCell>
+                </TableRow>
+              </TableFooter>
+            )}
+          </Table>
 
           {/* LBL-02: flujo 2.a (orden sin servicio o repuesto) */}
-          {detalle.bloqueo && !vinculada && <p className="mensaje error">{detalle.bloqueo.mensaje}</p>}
+          {detalle.bloqueo && !vinculada && <Mensaje tono="error">{detalle.bloqueo.mensaje}</Mensaje>}
 
           {documento && (
             // LBL-05
-            <div className="resumen">
-              <h4 className="subtitulo ancho-completo">
+            <div className="flex flex-col gap-2 border-t pt-4 text-sm">
+              <TituloBloque>
                 {vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'} (LBL-05)
-              </h4>
-              <p className="ancho-completo">
+              </TituloBloque>
+              <p data-slot="texto">
                 <strong>{TIPO[documento.tipo] ?? documento.tipo}</strong> {documento.numeroCompleto} ·{' '}
                 {new Date(documento.fechaEmision).toLocaleString('es-PE')}
                 <br />
-                <span className="sutil">
+                <Sutil>
                   {documento.cliente.nombre} · {documento.cliente.tipoDocumento} {documento.cliente.numeroDocumento}
-                </span>
+                </Sutil>
               </p>
-              <table className="ancho-completo">
-                <thead>
-                  <tr>
-                    <th>Descripción</th>
-                    <th>Cantidad</th>
-                    <th>Importe</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead className="text-right">Cantidad</TableHead>
+                    <TableHead className="text-right">Importe</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {documento.items.map((i, k) => (
-                    <tr key={k}>
-                      <td className="ajustar">{i.descripcion}</td>
-                      <td>{i.cantidad}</td>
-                      <td>{soles(i.importe)}</td>
-                    </tr>
+                    <TableRow key={k}>
+                      <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                      <TableCell className="text-right">{i.cantidad}</TableCell>
+                      <TableCell className="text-right">{soles(i.importe)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={2}>Op. gravada</td>
-                    <td>{soles(documento.subtotal)}</td>
-                  </tr>
-                  <tr>
-                    <td colSpan={2}>IGV (18 %)</td>
-                    <td>{soles(documento.igv)}</td>
-                  </tr>
-                  <tr>
-                    <th colSpan={2}>Total facturado</th>
-                    <th>{soles(documento.total)}</th>
-                  </tr>
-                </tfoot>
-              </table>
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={2}>Op. gravada</TableCell>
+                    <TableCell className="text-right">{soles(documento.subtotal)}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                    <TableCell className="text-right">{soles(documento.igv)}</TableCell>
+                  </TableRow>
+                  <TableRow className="font-semibold">
+                    <TableCell colSpan={2}>Total facturado</TableCell>
+                    <TableCell className="text-right">{soles(documento.total)}</TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
               {vinculada && detalle.orden.fechaVinculacion && (
-                <p className="sutil ancho-completo">
+                <p data-slot="texto" className="text-muted-foreground">
                   Vinculado el {new Date(detalle.orden.fechaVinculacion).toLocaleString('es-PE')} · La orden es de
                   solo lectura.
                 </p>
@@ -320,30 +325,25 @@ export default function VincularComprobante() {
             </div>
           )}
 
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
+          {error && <MensajeError error={error} />}
 
           {!vinculada && (
-            <div className="acciones">
+            <Acciones>
               {comprobante ? (
                 <>
-                  <button type="button" className="secundario" onClick={cancelar} disabled={ocupado}>
+                  <Button type="button" variant="outline" onClick={cancelar} disabled={ocupado}>
                     Cancelar vinculación
-                  </button>
-                  <button type="button" onClick={() => void confirmar()} disabled={ocupado}>
+                  </Button>
+                  <Button type="button" onClick={() => void confirmar()} disabled={ocupado}>
                     {ocupado ? 'Vinculando…' : 'Confirmar vinculación'}
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button type="button" onClick={() => void buscar()} disabled={ocupado || detalle.bloqueo !== null}>
+                <Button type="button" onClick={() => void buscar()} disabled={ocupado || detalle.bloqueo !== null}>
                   {ocupado ? 'Buscando…' : 'Vincular comprobante'}
-                </button>
+                </Button>
               )}
-            </div>
+            </Acciones>
           )}
         </div>
       )}
