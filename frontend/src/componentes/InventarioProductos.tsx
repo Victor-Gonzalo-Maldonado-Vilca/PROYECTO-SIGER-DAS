@@ -78,7 +78,8 @@ export function ListadoProductos({
       accessorFn: (p) => SEMAFORO[p.semaforo],
       cell: ({ row: { original: p } }) => <StatusBadge estado={p.semaforo}>{SEMAFORO[p.semaforo]}</StatusBadge>,
     },
-    { id: 'codigoBarras', header: 'Cód. barras', accessorFn: (p) => p.codigoBarras ?? '—',
+    // D21: el código de barras solo cabe sin desplazamiento en pantallas muy anchas.
+    { id: 'codigoBarras', header: 'Cód. barras', accessorFn: (p) => p.codigoBarras ?? '—', meta: { clase: 'hidden 2xl:table-cell' },
       cell: ({ row: { original: p } }) => (p.codigoBarras ? <Codigo>{p.codigoBarras}</Codigo> : '—') },
     {
       id: 'acciones',

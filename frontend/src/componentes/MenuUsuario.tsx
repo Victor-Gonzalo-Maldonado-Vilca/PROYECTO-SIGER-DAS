@@ -17,7 +17,7 @@ export function MenuUsuario({ usuario, alSalir }: { usuario: Usuario; alSalir: (
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" size="sm">
           <CircleUser aria-hidden="true" />
-          <span className="sr-only max-w-48 truncate md:not-sr-only">{usuario.nombreCompleto}</span>
+          <span className="sr-only max-w-48 truncate lg:not-sr-only">{usuario.nombreCompleto}</span>
           <ChevronDown aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
