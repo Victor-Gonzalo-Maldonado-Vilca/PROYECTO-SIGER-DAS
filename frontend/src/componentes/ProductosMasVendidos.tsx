@@ -11,6 +11,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import type { CategoriaEstadistica, ProductosVendidos } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 import { importe } from '@/lib/formato';
+import { ConsultaPendiente } from '@/componentes/EmptyState';
 
 // MOD-09 ILA-0064: SEL-33, SEL-34, INP-78, INP-79, BTN-79, BTN-80, TBL-42 y GRF-02.
 
@@ -101,6 +102,7 @@ export default function ProductosMasVendidos() {
       {error && <Mensaje tono="error">{leerErrorApi(error).mensaje}</Mensaje>}
       {resultado?.mensaje && <p data-slot="texto" className="text-sm text-muted-foreground">{resultado.mensaje}</p>}
 
+      {!resultado && !error && <ConsultaPendiente boton="Generar Estadística" />}
       {resultado && resultado.productos.length > 0 && (
         <>
           <DataTable

@@ -8,6 +8,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { importe } from '@/lib/formato';
+import { ConsultaPendiente } from '@/componentes/EmptyState';
 
 // ILA-0043: SEL-14, BTN-08, LBL-29, LBL-30 y LBL-31.
 
@@ -46,6 +47,7 @@ export function UtilidadPeriodo() {
         </Button>
       </form>
       {calcular.error && <Mensaje tono="error">{leerErrorApi(calcular.error).mensaje}</Mensaje>}
+      {!r && !calcular.error && <ConsultaPendiente boton="Calcular Utilidad" />}
       {r && (
         <>
           <Mensaje tono="exito">{r.mensaje}</Mensaje>

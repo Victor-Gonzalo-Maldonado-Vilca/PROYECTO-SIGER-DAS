@@ -11,6 +11,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import type { AreaNegocio, TotalesIngresos as Totales } from '../tipos';
 import { periodoActual } from './periodo';
 import { importe } from '@/lib/formato';
+import { ConsultaPendiente } from '@/componentes/EmptyState';
 
 // ILA-0059: SEL-22, INP-65, INP-66, SEL-23, TBL-29 y LBL-23.
 
@@ -80,6 +81,7 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
         </Button>
       </form>
       {consultar.error && <Mensaje tono="error">{leerErrorApi(consultar.error).mensaje}</Mensaje>}
+      {!resultado && !consultar.error && <ConsultaPendiente boton="Consultar" />}
       {resultado && (
         <>
           <StatGroup>

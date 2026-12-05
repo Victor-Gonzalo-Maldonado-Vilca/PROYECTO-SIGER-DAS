@@ -50,7 +50,7 @@ export default function Login({ alIngresar }: { alIngresar: (u: Usuario) => void
               <h1 data-slot="login-title" className="text-2xl font-semibold">
                 Iniciar sesión
               </h1>
-              <p className="text-sm text-muted-foreground">Ingresa con tu usuario y contraseña de SIGER.</p>
+              <p className="text-sm text-muted-foreground">Ingrese con su usuario y contraseña de SIGER.</p>
             </div>
             <FieldGroup className="gap-field">
               <Field>

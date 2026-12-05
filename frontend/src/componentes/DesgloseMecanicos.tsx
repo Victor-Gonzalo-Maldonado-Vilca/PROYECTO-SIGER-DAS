@@ -11,6 +11,7 @@ import type { IngresoMecanico, Mecanico } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 import { TablaMecanicos } from './TablaMecanicos';
 import { importe } from '@/lib/formato';
+import { ConsultaPendiente } from '@/componentes/EmptyState';
 
 interface Desglose {
   mecanicos: IngresoMecanico[];
@@ -84,6 +85,7 @@ export function DesgloseMecanicos() {
         </Button>
       </form>
       {error && <Mensaje tono="error">{leerErrorApi(error).mensaje}</Mensaje>}
+      {!resultado && !error && <ConsultaPendiente boton="Generar Desglose" />}
       {resultado && (
         <>
           <StatGroup>

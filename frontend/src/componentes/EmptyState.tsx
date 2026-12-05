@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import { ListFilter, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -15,6 +15,15 @@ export function EmptyState({ titulo, descripcion, Icono, accion }: Props) {
       <span className="text-sm font-medium">{titulo}</span>
       {descripcion && <span className="text-aux text-muted-foreground">{descripcion}</span>}
       {accion}
+    </div>
+  );
+}
+
+// Pantallas de consulta: antes de consultar se explica qué hacer, en lugar de dejar el espacio en blanco.
+export function ConsultaPendiente({ boton }: { boton: string }) {
+  return (
+    <div data-slot="consulta-pendiente" className="rounded-lg border border-dashed bg-card">
+      <EmptyState Icono={ListFilter} titulo="Sin resultados todavía" descripcion={`Elija los filtros y pulse «${boton}».`} />
     </div>
   );
 }

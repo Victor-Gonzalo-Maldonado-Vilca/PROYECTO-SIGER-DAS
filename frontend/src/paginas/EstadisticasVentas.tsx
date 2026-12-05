@@ -14,6 +14,7 @@ import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
 import type { ModelosVendidos } from '../tipos';
 import { importe } from '@/lib/formato';
+import { ConsultaPendiente } from '@/componentes/EmptyState';
 
 // MOD-09 ILA-0065: SEL-35, INP-80, INP-81, BTN-81, BTN-82, TBL-43 y GRF-03.
 
@@ -109,6 +110,7 @@ export default function EstadisticasVentas() {
         {consultar.error && <Mensaje tono="error">{leerErrorApi(consultar.error).mensaje}</Mensaje>}
         {resultado?.mensaje && <p data-slot="texto" className="text-sm text-muted-foreground">{resultado.mensaje}</p>}
 
+        {!resultado && !consultar.error && <ConsultaPendiente boton="Generar Estadística" />}
         {resultado && resultado.modelos.length > 0 && (
           <>
             <DataTable
