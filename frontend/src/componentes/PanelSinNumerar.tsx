@@ -53,13 +53,13 @@ const NOMBRE_TIPO = { BOLETA: 'Boleta', FACTURA: 'Factura' } as const;
 const TEXTOS = {
   envio: {
     titulo: 'Comprobantes listos para emisión',
-    sinDatos: 'MSG-71: No existen comprobantes listos para envío a la plataforma de la SUNAT.',
-    sinResultados: 'MSG-72: No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen comprobantes listos para envío a la plataforma de la SUNAT.', // MSG-71
+    sinResultados: 'No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.', // MSG-72
   },
   eliminar: {
     titulo: 'Comprobantes pendientes o en borrador',
-    sinDatos: 'MSG-67: No existen comprobantes en estado Pendiente o Borrador disponibles para eliminación.',
-    sinResultados: 'MSG-68: No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen comprobantes en estado Pendiente o Borrador disponibles para eliminación.', // MSG-67
+    sinResultados: 'No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.', // MSG-68
   },
 } as const;
 

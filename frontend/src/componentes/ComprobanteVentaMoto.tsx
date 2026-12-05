@@ -39,7 +39,7 @@ interface VistaPrevia {
 }
 
 const soles = (n: number) => `S/ ${importe(n)}`;
-const MSG_54 = 'MSG-54: No existen ventas de motos pendientes de generación de comprobante.';
+const MSG_54 = 'No existen ventas de motos pendientes de generación de comprobante.'; // MSG-54
 
 export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
   const consultas = useQueryClient();

@@ -245,7 +245,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
         datos={clientes}
         idDeFila={(c) => String(c.id)}
         cargando={!cargado && clientes.length === 0}
-        vacio="MSG-103: No se encontraron clientes que coincidan con la búsqueda."
+        vacio="No se encontraron clientes que coincidan con la búsqueda." // MSG-103
         alAbrirFila={(c) => void verDetalle(c)}
         herramientas={
           <form

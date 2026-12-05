@@ -67,7 +67,8 @@ export function ModalKardex({
     >
       {movimientos.length === 0 ? (
         <p data-slot="nota" className="text-sm text-muted-foreground">
-          MSG-173: El producto no registra movimientos.
+          {/* MSG-173 */}
+          El producto no registra movimientos.
         </p>
       ) : (
         <DataTable columnas={COLUMNAS} datos={movimientos} idDeFila={(m) => String(m.id)} />

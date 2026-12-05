@@ -384,7 +384,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
         }
         vacio={
           busqueda || filtroEstado
-            ? 'MSG-14: No se encontraron proformas registradas con los criterios ingresados.'
+            ? 'No se encontraron proformas registradas con los criterios ingresados.' // MSG-14
             : 'No hay proformas registradas.'
         }
       />

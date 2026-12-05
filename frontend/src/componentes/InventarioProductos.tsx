@@ -138,8 +138,8 @@ export function ListadoProductos({
         }
         vacio={
           busqueda || filtroCategoria
-            ? 'MSG-171: No se encontraron productos que coincidan con la búsqueda.'
-            : 'MSG-172: No hay productos registrados en el inventario.'
+            ? 'No se encontraron productos que coincidan con la búsqueda.' // MSG-171
+            : 'No hay productos registrados en el inventario.' // MSG-172
         }
       />
     </div>

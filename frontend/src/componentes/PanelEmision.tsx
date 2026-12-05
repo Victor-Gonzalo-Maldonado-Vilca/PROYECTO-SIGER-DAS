@@ -60,24 +60,24 @@ const CONFIG: Record<
     endpoint: '/comprobantes/boletas',
     boton: 'Emitir boleta',
     placeholder: 'N.° de transacción, cliente o DNI',
-    sinDatos: 'MSG-59: No existen transacciones pendientes de emisión de boleta para clientes personas naturales.',
-    sinResultados: 'MSG-60: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones pendientes de emisión de boleta para clientes personas naturales.', // MSG-59
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.', // MSG-60
   },
   FACTURA: {
     titulo: 'Transacciones pendientes de factura',
     endpoint: '/comprobantes/facturas',
     boton: 'Emitir factura',
     placeholder: 'N.° de transacción, razón social o RUC',
-    sinDatos: 'MSG-63: No existen transacciones pendientes de emisión de factura para clientes con personería jurídica.',
-    sinResultados: 'MSG-64: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones pendientes de emisión de factura para clientes con personería jurídica.', // MSG-63
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.', // MSG-64
   },
   GENERAL: {
     titulo: 'Transacciones aceptadas pendientes de comprobante',
     endpoint: '/comprobantes/generar',
     boton: 'Generar comprobante',
     placeholder: 'N.° de transacción, nombre o razón social',
-    sinDatos: 'MSG-65: No existen transacciones con presupuesto aceptado o compra confirmada pendientes de emisión de comprobante.',
-    sinResultados: 'MSG-66: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones con presupuesto aceptado o compra confirmada pendientes de emisión de comprobante.', // MSG-65
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.', // MSG-66
   },
 };
 

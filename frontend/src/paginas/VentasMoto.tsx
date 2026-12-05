@@ -129,7 +129,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
 
   const terminarEliminacion = (mensaje: string) => {
     setAEliminar(null);
-    setExito(`MSG-53: ${mensaje}`);
+    setExito(mensaje); // MSG-53
     void cargarVentas(filtros);
   };
 
@@ -379,7 +379,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                 }
                 vacio={
                   soloSinCliente
-                    ? 'MSG-56: No existen ventas pendientes de asociación de cliente en el sistema.'
+                    ? 'No existen ventas pendientes de asociación de cliente en el sistema.' // MSG-56
                     : (mensajeVacio ?? 'No hay ventas registradas.')
                 }
               />
