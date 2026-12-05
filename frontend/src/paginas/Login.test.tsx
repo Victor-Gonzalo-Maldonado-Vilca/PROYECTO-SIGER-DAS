@@ -24,12 +24,21 @@ describe('Login', () => {
     expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeTruthy();
   });
 
-  it('D16: el panel de marca lista las 8 áreas del sistema', () => {
+  it('D24: el panel visual es una ilustración propia, sin lista de áreas ni eslogan', () => {
+    const { container } = render(<Login alIngresar={vi.fn()} />);
+    const arte = container.querySelector('[data-slot="login-arte"]');
+    expect(arte?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.queryByRole('list', { name: 'Áreas del sistema' })).toBeNull();
+  });
+
+  it('permite mostrar y ocultar la contraseña', () => {
     render(<Login alIngresar={vi.fn()} />);
-    const areas = screen.getByRole('list', { name: 'Áreas del sistema' });
-    expect([...areas.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
-      'Ventas', 'Taller', 'Inventario', 'Clientes y proveedores', 'Facturación', 'Finanzas', 'Personal', 'Seguridad',
-    ]);
+    const campo = screen.getByLabelText('Contraseña');
+    expect(campo.getAttribute('type')).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(campo.getAttribute('type')).toBe('text');
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    expect(campo.getAttribute('type')).toBe('password');
   });
 
   it('presenta la marca junto al formulario, sin panel aparte', () => {

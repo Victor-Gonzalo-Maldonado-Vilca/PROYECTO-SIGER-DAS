@@ -59,6 +59,16 @@
   --sidebar-ring: #117391;
   --sidebar-indicator: #173b5e;
 
+  /* D24: panel del acceso, con la ilustración de capas de la marca. */
+  --login-panel: #173b5e;
+  --login-capa: #1e4a75;
+  --login-capa-lado: #112d48;
+  --login-trazo: #5bc0de;
+  --login-trazo-suave: rgb(91 192 222 / 0.4);
+  --login-punto: rgb(232 239 245 / 0.14);
+  --login-texto: #e8eff5;
+  --login-texto-suave: #a9bccf;
+
   /* D15: superficies del navegador tematizadas (scroll y selección). */
   --scrollbar: #b8c4d1;
   --scrollbar-hover: #7e8ea3;
@@ -110,6 +120,14 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-indicator: var(--sidebar-indicator);
   --color-sidebar-hover: var(--sidebar-hover);
+  --color-login-panel: var(--login-panel);
+  --color-login-capa: var(--login-capa);
+  --color-login-capa-lado: var(--login-capa-lado);
+  --color-login-trazo: var(--login-trazo);
+  --color-login-trazo-suave: var(--login-trazo-suave);
+  --color-login-punto: var(--login-punto);
+  --color-login-texto: var(--login-texto);
+  --color-login-texto-suave: var(--login-texto-suave);
   --color-overlay: var(--overlay);
 
   --radius-sm: calc(var(--radius) - 2px);
@@ -255,6 +273,17 @@
   }
 }
 
+/* D24: las capas del acceso se asientan una vez al cargar (vista poco frecuente). */
+@keyframes asentar-capa {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+[data-slot='login-capa'] {
+  animation: asentar-capa 700ms var(--ease-out) both;
+}
+
 /* D18: con movimiento reducido solo quedan los cambios de opacidad. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -271,5 +300,13 @@
   }
   [data-slot='page-tabs-indicator'] {
     transition: none !important;
+  }
+  [data-slot='login-capa'] {
+    animation-name: aparecer;
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
   }
 }
