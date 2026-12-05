@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { FilaReporte, ReporteCompleto } from '../tipos';
+import { DocumentoImprimible } from '@/componentes/DocumentoImprimible';
 import { ResumenReporte } from './ResumenReporte';
 
 // ILA-0061 y ILA-0063: SEL-31, TBL-39, LBL-36, BTN-71, INP-77 y MOD de eliminación.
@@ -194,14 +195,18 @@ export function HistorialReportes() {
 
       {reporte && (
         <>
-          <div className="documento-imprimible flex flex-col gap-3">
-            <TituloSeccion>Reporte financiero {reporte.codigo}</TituloSeccion>
-            <p data-slot="texto" className="text-sm">
-              Período {dia(reporte.desde)} – {dia(reporte.hasta)}, {reporte.area}
-            </p>
+          <DocumentoImprimible
+            tipo="Reporte financiero"
+            numero={reporte.codigo}
+            datos={[
+              { etiqueta: 'Período', valor: `${dia(reporte.desde)} – ${dia(reporte.hasta)}` },
+              { etiqueta: 'Área', valor: reporte.area },
+            ]}
+            className="rounded-lg border p-6"
+          >
             <ResumenReporte reporte={reporte} />
-          </div>
-          <Acciones className="no-imprimir">
+          </DocumentoImprimible>
+          <Acciones className="print:hidden">
             <Button
               type="button"
               variant="ghost"

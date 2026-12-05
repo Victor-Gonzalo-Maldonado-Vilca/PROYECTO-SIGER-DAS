@@ -3,6 +3,7 @@ import { Campo } from '@/componentes/Campo';
 import { Codigo, DosLineas } from '@/componentes/celdas';
 import { DataTable, type Columna } from '@/componentes/DataTable';
 import { Mensaje } from '@/componentes/Mensaje';
+import { DocumentoImprimible } from '@/componentes/DocumentoImprimible';
 import { Modal } from '@/componentes/Modal';
 import { PageHeader } from '@/componentes/PageHeader';
 import { PageTabs } from '@/componentes/PageTabs';
@@ -11,7 +12,7 @@ import { Acciones, TituloSeccion } from '@/componentes/Panel';
 import { StatusBadge } from '@/componentes/StatusBadge';
 import { Button } from '@/componentes/ui/button';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useCallback, useEffect, useState } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision';
@@ -216,31 +217,26 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       {/* BTN-22: representación imprimible */}
       {documento && (
         <Modal
+          amplio
           titulo={<span className="sr-only">Comprobante {documento.numeroCompleto}</span>}
           alCerrar={() => setDocumento(null)}
           soloLectura
         >
-          <article className="documento-imprimible flex flex-col gap-3 text-sm">
-            <header className="flex flex-wrap justify-between gap-4">
-              <div>
-                <strong>{documento.emisor.razonSocial}</strong>
-                <p data-slot="texto">{documento.emisor.direccionFiscal}</p>
-              </div>
-              <div className="border-2 border-foreground px-4 py-2 text-center">
-                <p data-slot="texto">RUC {documento.emisor.ruc}</p>
-                <p data-slot="texto">
-                  <strong>{documento.tipo === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}</strong>
-                </p>
-                <p data-slot="texto">{documento.numeroCompleto}</p>
-              </div>
-            </header>
-            <p data-slot="texto">
-              <strong>Fecha de emisión:</strong> {new Date(documento.fechaEmision).toLocaleString('es-PE')}
-            </p>
-            <p data-slot="texto">
-              <strong>Cliente:</strong> {documento.cliente.nombre} — {documento.cliente.tipoDocumento}{' '}
-              {documento.cliente.numeroDocumento}
-            </p>
+          <DocumentoImprimible
+            tipo={documento.tipo === 'FACTURA' ? 'Factura electrónica' : 'Boleta de venta electrónica'}
+            numero={documento.numeroCompleto}
+            emisor={{ nombre: documento.emisor.razonSocial, ruc: documento.emisor.ruc, direccion: documento.emisor.direccionFiscal }}
+            datos={[
+              { etiqueta: 'Fecha de emisión', valor: new Date(documento.fechaEmision).toLocaleString('es-PE') },
+              { etiqueta: 'Cliente', valor: `${documento.cliente.nombre}, ${documento.cliente.tipoDocumento} ${documento.cliente.numeroDocumento}` },
+            ]}
+            totales={[
+              { etiqueta: 'Op. gravada', valor: soles(documento.subtotal) },
+              { etiqueta: 'IGV (18 %)', valor: soles(documento.igv) },
+              { etiqueta: 'Importe total', valor: soles(documento.total), destacado: true },
+            ]}
+            pie={<>{documento.descripcionRespuesta} {documento.codigoRespuesta && `(código ${documento.codigoRespuesta})`}</>}
+          >
             <Table>
               <TableHeader>
                 <TableRow>
@@ -258,26 +254,9 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
                   </TableRow>
                 ))}
               </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={2}>Op. gravada</TableCell>
-                  <TableCell className="text-right">{soles(documento.subtotal)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={2}>IGV (18 %)</TableCell>
-                  <TableCell className="text-right">{soles(documento.igv)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={2} className="font-semibold">Importe total</TableCell>
-                  <TableCell className="text-right font-semibold">{soles(documento.total)}</TableCell>
-                </TableRow>
-              </TableFooter>
             </Table>
-            <p data-slot="texto" className="text-muted-foreground">
-              {documento.descripcionRespuesta} {documento.codigoRespuesta && `(código ${documento.codigoRespuesta})`}
-            </p>
-          </article>
-          <Acciones className="no-imprimir">
+          </DocumentoImprimible>
+          <Acciones className="print:hidden">
             <Button type="button" variant="outline" onClick={() => setDocumento(null)}>
               Cerrar
             </Button>

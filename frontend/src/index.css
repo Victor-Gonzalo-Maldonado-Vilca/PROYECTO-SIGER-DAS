@@ -224,6 +224,32 @@
   }
 }
 
+/* D17: A4 en blanco y negro; si hay un documento abierto, solo se imprime él. */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  body:has([data-slot='documento']) *:not([data-slot='documento'], [data-slot='documento'] *, :has([data-slot='documento'])) {
+    display: none !important;
+  }
+  body:has([data-slot='documento']) main {
+    padding: 0;
+  }
+  [data-slot='documento'] {
+    --foreground: #000000;
+    --muted-foreground: #4a4a4a;
+    --border: #bdbdbd;
+    --primary: #000000;
+    --card: #ffffff;
+    print-color-adjust: exact;
+  }
+  [data-slot='documento'] th,
+  [data-slot='documento'] td {
+    border-bottom: 0.5pt solid var(--border);
+  }
+}
+
 /* D18: con movimiento reducido solo quedan los cambios de opacidad. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -94,15 +94,6 @@ td:where(:not([data-slot])) button:where(:not([data-slot])) { padding: 0.3rem 0.
   position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; padding: 16px; z-index: 40;
 }
 .modal { background: var(--superficie); border-radius: 8px; padding: 1.25rem; width: min(640px, 100%); max-height: 90vh; overflow: auto; }
-.documento-imprimible header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
-.documento-imprimible header p { margin: 0.15rem 0; }
-.documento-imprimible .recuadro { border: 2px solid var(--texto); padding: 0.5rem 1rem; text-align: center; }
-@media print {
-  body * { visibility: hidden; }
-  .documento-imprimible, .documento-imprimible * { visibility: visible; }
-  .documento-imprimible { position: absolute; inset: 0; padding: 24px; }
-  .no-imprimir { display: none; }
-}
 .panel-firma .indicacion {
   position: absolute; inset: 0; display: grid; place-items: center; color: var(--sutil); pointer-events: none;
 }
