@@ -24,6 +24,14 @@ describe('Login', () => {
     expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeTruthy();
   });
 
+  it('D16: el panel de marca lista las 8 áreas del sistema', () => {
+    render(<Login alIngresar={vi.fn()} />);
+    const areas = screen.getByRole('list', { name: 'Áreas del sistema' });
+    expect([...areas.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+      'Ventas', 'Taller', 'Inventario', 'Clientes y proveedores', 'Facturación', 'Finanzas', 'Personal', 'Seguridad',
+    ]);
+  });
+
   it('presenta la marca junto al formulario, sin panel aparte', () => {
     render(<Login alIngresar={vi.fn()} />);
     expect(screen.getByRole('main').querySelector('[data-slot="app-brand"]')).toBeTruthy();

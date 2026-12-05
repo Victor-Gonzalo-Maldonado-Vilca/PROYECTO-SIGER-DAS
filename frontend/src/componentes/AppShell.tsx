@@ -11,6 +11,7 @@ import {
 } from '@/componentes/ui/breadcrumb';
 import { SIDEBAR_COOKIE_NAME, SidebarProvider, SidebarTrigger } from '@/componentes/ui/sidebar';
 import type { ItemNavegacion } from '@/config/navegacion';
+import { useInterfaz } from '@/estado/interfaz';
 import type { Usuario } from '@/tipos';
 
 interface Props {
@@ -31,6 +32,7 @@ function menuExpandido() {
 // S11: sidebar por áreas, header compacto y contenedor principal.
 export function AppShell({ usuario, pantallas, actual, alNavegar, alSalir, children }: Props) {
   const [expandidoAlInicio] = useState(menuExpandido);
+  const pestana = useInterfaz((s) => s.pestana);
   return (
     <SidebarProvider defaultOpen={expandidoAlInicio}>
       <a
@@ -49,8 +51,17 @@ export function AppShell({ usuario, pantallas, actual, alNavegar, alSalir, child
                 <BreadcrumbItem className="hidden sm:inline-flex">{actual.area}</BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden sm:block" />
                 <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate">{actual.titulo}</BreadcrumbPage>
+                  {pestana ? <span className="truncate">{actual.titulo}</span> : <BreadcrumbPage className="truncate">{actual.titulo}</BreadcrumbPage>}
                 </BreadcrumbItem>
+                {/* D14: la pestaña activa de la pantalla también se ve arriba. */}
+                {pestana && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem className="min-w-0">
+                      <BreadcrumbPage className="truncate">{pestana}</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
               </BreadcrumbList>
             </Breadcrumb>
           )}
