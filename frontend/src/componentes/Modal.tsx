@@ -8,19 +8,21 @@ interface Props {
   alCerrar: () => void;
   ocupado?: boolean;
   amplio?: boolean;
+  // Los modales de solo lectura sí se cierran al pulsar fuera.
+  soloLectura?: boolean;
   className?: string;
   children: ReactNode;
 }
 
 // S13/S16: foco atrapado; clic fuera no cierra, para no perder el formulario.
-export function Modal({ titulo, descripcion, alCerrar, ocupado = false, amplio = false, className, children }: Props) {
+export function Modal({ titulo, descripcion, alCerrar, ocupado = false, amplio = false, soloLectura = false, className, children }: Props) {
   // Se abre sin Trigger de Radix: hay que recordar quién tenía el foco.
   const abridor = useRef<HTMLElement | null>(null);
   return (
     <Dialog open onOpenChange={(abrir) => { if (!abrir && !ocupado) alCerrar(); }}>
       <DialogContent
         showCloseButton={false}
-        onInteractOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => { if (!soloLectura) e.preventDefault(); }}
         onOpenAutoFocus={() => { abridor.current = document.activeElement as HTMLElement | null; }}
         onCloseAutoFocus={(e) => { e.preventDefault(); abridor.current?.focus(); }}
         {...(descripcion ? {} : { 'aria-describedby': undefined })}

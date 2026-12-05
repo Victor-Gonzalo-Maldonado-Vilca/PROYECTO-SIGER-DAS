@@ -1,4 +1,17 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Modal } from '@/componentes/Modal';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { StatusBadge } from '@/componentes/StatusBadge';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Usuario } from '../tipos';
 
@@ -95,12 +108,16 @@ function desglose(filas: FilaTBL13[]) {
 
 function MensajeError({ error }: { error: ErrorApi }) {
   return (
-    <p className="mensaje error">
+    <Mensaje tono="error">
       {error.codigo && <strong>{error.codigo}: </strong>}
       {error.mensaje}
-    </p>
+    </Mensaje>
   );
 }
+
+const Sutil = ({ children }: { children: ReactNode }) => <span className="font-normal text-muted-foreground">{children}</span>;
+
+const COLUMNAS_PARTIDA = ['Tipo', 'Código', 'Descripción'];
 
 export default function Proformas({ usuario }: { usuario?: Usuario }) {
   // ---- INT-084: listado
@@ -365,25 +382,113 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
   const filaConError = error?.campo?.startsWith('item-') ? Number(error.campo.slice(5)) : null;
   const ordenElegida = ordenes.find((o) => String(o.id) === ordenId);
 
-  return (
-    <section>
-      <div className="encabezado">
-        <h2>Proformas</h2>
-        {!formAbierto && <button onClick={() => void nueva()}>Nueva proforma</button>}
-      </div>
+  const columnas: Columna<FilaProforma>[] = [
+    { id: 'nroProforma', header: 'N.° proforma', accessorFn: (p) => p.nroProforma },
+    {
+      id: 'orden',
+      header: 'Orden',
+      accessorFn: (p) => p.nroOrden ?? '',
+      cell: ({ row: { original: p } }) => p.nroOrden ?? <span className="text-muted-foreground">Sin orden</span>,
+    },
+    { id: 'cliente', header: 'Cliente', accessorFn: (p) => p.cliente },
+    { id: 'fecha', header: 'Fecha', accessorFn: (p) => p.fecha, cell: ({ row }) => new Date(row.original.fecha).toLocaleDateString('es-PE') },
+    { id: 'total', header: 'Total', accessorFn: (p) => p.total, cell: ({ row }) => soles(row.original.total), meta: { numerica: true } },
+    {
+      id: 'estado',
+      header: 'Estado',
+      accessorFn: (p) => ESTADO[p.estado],
+      cell: ({ row: { original: p } }) => (
+        <>
+          <StatusBadge estado={p.estado}>{ESTADO[p.estado]}</StatusBadge>
+          {p.facturada && <span className="text-muted-foreground"> · facturada</span>}
+        </>
+      ),
+    },
+    {
+      id: 'acciones',
+      header: () => <span className="sr-only">Acciones</span>,
+      enableSorting: false,
+      cell: ({ row: { original: p } }) => (
+        <div className="flex justify-end gap-1">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void verDetalle(p.id)}>
+            Ver
+          </Button>
+          {p.editable && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => void editar(p.id)}>
+              Editar
+            </Button>
+          )}
+          {esGerente && p.eliminable && (
+            <Button type="button" variant="ghost" size="sm" className="text-destructive-strong" onClick={() => setEliminando(p)}>
+              Eliminar
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
 
-      {aviso && <p className="mensaje exito">{aviso}</p>}
+  const encabezadoPartidas = (acciones: boolean) => (
+    <TableHeader>
+      <TableRow>
+        {COLUMNAS_PARTIDA.map((c) => (
+          <TableHead key={c}>{c}</TableHead>
+        ))}
+        <TableHead className="text-right">Cantidad</TableHead>
+        <TableHead className="text-right">Costo unitario</TableHead>
+        <TableHead className="text-right">Subtotal</TableHead>
+        {acciones && (
+          <TableHead>
+            <span className="sr-only">Acciones</span>
+          </TableHead>
+        )}
+      </TableRow>
+    </TableHeader>
+  );
+
+  /** LBL-10 Costo total presupuestado */
+  const pieTotales = (t: { subtotal: number; igv: number; total: number }, extra: number) => (
+    <TableFooter>
+      {(
+        [
+          ['Op. gravada', t.subtotal],
+          ['IGV (18 %)', t.igv],
+          ['Costo total presupuestado', t.total],
+        ] as const
+      ).map(([etiqueta, valor], i) => (
+        <TableRow key={etiqueta} className={i === 2 ? 'font-semibold' : undefined}>
+          <TableCell colSpan={5}>{etiqueta}</TableCell>
+          <TableCell className="text-right">{soles(valor)}</TableCell>
+          {extra > 0 && <TableCell colSpan={extra} />}
+        </TableRow>
+      ))}
+    </TableFooter>
+  );
+
+  return (
+    <section className="flex flex-col gap-section">
+      <PageHeader
+        titulo="Proformas"
+        acciones={
+          !formAbierto && (
+            <Button type="button" onClick={() => void nueva()}>
+              Nueva proforma
+            </Button>
+          )
+        }
+      />
+
+      {aviso && <Mensaje tono="exito">{aviso}</Mensaje>}
 
       {formAbierto && (
-        <div className="tarjeta">
-          <div className="encabezado">
-            <h3>{editando ? `Editar proforma ${editando.nroProforma}` : 'Nueva proforma'}</h3>
-            {editando && <span className={`estado ${editando.estado}`}>{ESTADO[editando.estado]}</span>}
-          </div>
+        <section className={SUPERFICIE}>
+          <TituloSeccion acciones={editando && <StatusBadge estado={editando.estado}>{ESTADO[editando.estado]}</StatusBadge>}>
+            {editando ? `Editar proforma ${editando.nroProforma}` : 'Nueva proforma'}
+          </TituloSeccion>
 
           {/* Origen: SEL-04 orden de servicio (o cliente, CU-VEN-01 paso 3) */}
           {editando ? (
-            <p>
+            <p data-slot="texto" className="text-sm">
               {editando.nroOrden ? (
                 <>
                   Orden <strong>{editando.nroOrden}</strong> (bloqueada) · {editando.cliente} · Placa {editando.placa ?? '—'}
@@ -396,58 +501,60 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
             </p>
           ) : (
             <>
-              <div className="pestanas-internas">
-                <button className={origen === 'orden' ? '' : 'secundario'} onClick={() => setOrigen('orden')}>
-                  Para una orden de servicio
-                </button>
-                <button className={origen === 'cliente' ? '' : 'secundario'} onClick={() => setOrigen('cliente')}>
-                  Solo para un cliente
-                </button>
-              </div>
+              <Tabs value={origen} onValueChange={(v) => setOrigen(v as 'orden' | 'cliente')}>
+                <TabsList>
+                  <TabsTrigger value="orden">Para una orden de servicio</TabsTrigger>
+                  <TabsTrigger value="cliente">Solo para un cliente</TabsTrigger>
+                </TabsList>
+              </Tabs>
               {origen === 'orden' ? (
-                <label className={error?.campo === 'ordenId' ? 'invalido' : ''}>
-                  Orden de servicio <span className="sutil">(SEL-04)</span>
-                  <select value={ordenId} onChange={(e) => setOrdenId(e.target.value)}>
+                <Campo
+                  className="max-w-xl"
+                  etiqueta={<>Orden de servicio <Sutil>(SEL-04)</Sutil></>}
+                  ayuda={ordenElegida && `Cliente: ${ordenElegida.cliente}`}
+                >
+                  <NativeSelect value={ordenId} aria-invalid={error?.campo === 'ordenId'} onChange={(e) => setOrdenId(e.target.value)}>
                     <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes por presupuestar'}</option>
                     {ordenes.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.nroOrden} · {o.cliente} · {o.placa ?? 'sin placa'}
                       </option>
                     ))}
-                  </select>
-                  {ordenElegida && <span className="sutil">Cliente: {ordenElegida.cliente}</span>}
-                </label>
+                  </NativeSelect>
+                </Campo>
               ) : (
-                <div className="rejilla">
-                  <label>
-                    Buscar cliente <span className="sutil">(DNI, RUC o nombre)</span>
-                    <input
+                <div className={REJILLA}>
+                  <Campo etiqueta={<>Buscar cliente <Sutil>(DNI, RUC o nombre)</Sutil></>}>
+                    <Input
                       value={buscaCliente}
                       onChange={(e) => setBuscaCliente(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void buscarClientes())}
                     />
-                  </label>
-                  <label className={error?.campo === 'clienteId' ? 'invalido' : ''}>
-                    Cliente
-                    <select value={clienteId} onChange={(e) => setClienteId(e.target.value)} onFocus={() => !clientes.length && void buscarClientes()}>
+                  </Campo>
+                  <Campo etiqueta="Cliente">
+                    <NativeSelect
+                      value={clienteId}
+                      aria-invalid={error?.campo === 'clienteId'}
+                      onChange={(e) => setClienteId(e.target.value)}
+                      onFocus={() => !clientes.length && void buscarClientes()}
+                    >
                       <option value="">Seleccione…</option>
                       {clientes.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.nombre} {c.documento ? `· ${c.documento}` : ''}
                         </option>
                       ))}
-                    </select>
-                  </label>
+                    </NativeSelect>
+                  </Campo>
                 </div>
               )}
             </>
           )}
 
-          <h4 className="subtitulo">Agregar repuesto</h4>
-          <div className="rejilla">
-            <label>
-              Repuesto <span className="sutil">(SEL-05)</span>
-              <select
+          <h3 data-slot="titulo-bloque" className="text-base font-semibold">Agregar repuesto</h3>
+          <div className={REJILLA}>
+            <Campo etiqueta={<>Repuesto <Sutil>(SEL-05)</Sutil></>}>
+              <NativeSelect
                 value={nuevoRepuesto.productoId}
                 onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, productoId: e.target.value })}
               >
@@ -457,165 +564,139 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                     {r.nombre} · {r.codigo} · {soles(r.precioVenta)}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label>
-              Cantidad <span className="sutil">(INP-09)</span>
-              <input
+              </NativeSelect>
+            </Campo>
+            <Campo etiqueta={<>Cantidad <Sutil>(INP-09)</Sutil></>}>
+              <Input
                 inputMode="numeric"
                 value={nuevoRepuesto.cantidad}
                 onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, cantidad: e.target.value })}
               />
-            </label>
-            <label>
-              Costo unitario ajustado <span className="sutil">(INP-24, opcional)</span>
-              <input
+            </Campo>
+            <Campo etiqueta={<>Costo unitario ajustado <Sutil>(INP-24, opcional)</Sutil></>}>
+              <Input
                 inputMode="decimal"
                 placeholder="Precio de venta"
                 value={nuevoRepuesto.costo}
                 onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, costo: e.target.value })}
               />
-            </label>
-            <div className="acciones">
-              <button type="button" className="secundario" onClick={agregarRepuesto}>
+            </Campo>
+            <div className="flex flex-wrap gap-2 self-end">
+              <Button type="button" variant="outline" onClick={agregarRepuesto}>
                 Agregar repuesto
-              </button>
+              </Button>
               {(editando?.ordenId || (origen === 'orden' && ordenId)) && (
-                <button type="button" className="secundario" onClick={() => void cargarRepuestosDeOrden()}>
+                <Button type="button" variant="ghost" onClick={() => void cargarRepuestosDeOrden()}>
                   Cargar repuestos de la orden
-                </button>
+                </Button>
               )}
             </div>
           </div>
 
-          <h4 className="subtitulo">Agregar servicio</h4>
-          <div className="rejilla">
-            <label>
-              Servicio <span className="sutil">(SEL-08)</span>
-              <input
+          <h3 data-slot="titulo-bloque" className="text-base font-semibold">Agregar servicio</h3>
+          <div className={REJILLA}>
+            <Campo etiqueta={<>Servicio <Sutil>(SEL-08)</Sutil></>}>
+              <Input
                 maxLength={200}
                 placeholder="Ej.: Mano de obra de mantenimiento"
                 value={nuevoServicio.descripcion}
                 onChange={(e) => setNuevoServicio({ ...nuevoServicio, descripcion: e.target.value })}
               />
-            </label>
-            <label>
-              Cantidad <span className="sutil">(INP-09)</span>
-              <input
+            </Campo>
+            <Campo etiqueta={<>Cantidad <Sutil>(INP-09)</Sutil></>}>
+              <Input
                 inputMode="numeric"
                 value={nuevoServicio.cantidad}
                 onChange={(e) => setNuevoServicio({ ...nuevoServicio, cantidad: e.target.value })}
               />
-            </label>
-            <label>
-              Costo unitario <span className="sutil">(INP-24)</span>
-              <input
+            </Campo>
+            <Campo etiqueta={<>Costo unitario <Sutil>(INP-24)</Sutil></>}>
+              <Input
                 inputMode="decimal"
                 value={nuevoServicio.costo}
                 onChange={(e) => setNuevoServicio({ ...nuevoServicio, costo: e.target.value })}
               />
-            </label>
-            <div className="acciones">
-              <button type="button" className="secundario" onClick={agregarServicio}>
+            </Campo>
+            <div className="self-end">
+              <Button type="button" variant="outline" onClick={agregarServicio}>
                 Agregar servicio
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* TBL-13 Detalle de proforma */}
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo</th>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Costo unitario</th>
-                  <th>Subtotal</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="sutil">
-                      Agregue repuestos o servicios al presupuesto.
-                    </td>
-                  </tr>
-                ) : (
-                  filas.map((f, i) => (
-                    <tr key={`${f.tipo}-${f.productoId ?? f.descripcion}-${i}`} className={filaConError === i ? 'fila-error' : ''}>
-                      <td>{f.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</td>
-                      <td>{f.codigo ?? '—'}</td>
-                      <td className="ajustar">{f.descripcion}</td>
-                      <td>
-                        <input
-                          className="cantidad-fila"
-                          inputMode="numeric"
-                          aria-label={`Cantidad de ${f.descripcion}`}
-                          value={f.cantidad}
-                          onChange={(e) => cambiarFila(i, 'cantidad', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="cantidad-fila"
-                          inputMode="decimal"
-                          aria-label={`Costo de ${f.descripcion}`}
-                          value={f.costo}
-                          onChange={(e) => cambiarFila(i, 'costo', e.target.value)}
-                        />
-                      </td>
-                      <td>{soles(subtotalFila(f))}</td>
-                      <td>
-                        <button type="button" className="secundario" onClick={() => setFilas(filas.filter((_, k) => k !== i))}>
-                          Quitar
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {/* LBL-10 Costo total presupuestado */}
-              <tfoot>
-                <tr>
-                  <td colSpan={5}>Op. gravada</td>
-                  <td colSpan={2}>{soles(totales.subtotal)}</td>
-                </tr>
-                <tr>
-                  <td colSpan={5}>IGV (18 %)</td>
-                  <td colSpan={2}>{soles(totales.igv)}</td>
-                </tr>
-                <tr>
-                  <th colSpan={5}>Costo total presupuestado</th>
-                  <th colSpan={2}>{soles(totales.total)}</th>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+          <Table>
+            {encabezadoPartidas(true)}
+            <TableBody>
+              {filas.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-muted-foreground">
+                    Agregue repuestos o servicios al presupuesto.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filas.map((f, i) => (
+                  <TableRow key={`${f.tipo}-${f.productoId ?? f.descripcion}-${i}`} className={filaConError === i ? 'bg-destructive-soft' : undefined}>
+                    <TableCell>{f.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</TableCell>
+                    <TableCell>{f.codigo ?? '—'}</TableCell>
+                    <TableCell className="whitespace-normal">{f.descripcion}</TableCell>
+                    <TableCell className="text-right">
+                      <Input
+                        className="ml-auto w-20 text-right"
+                        inputMode="numeric"
+                        aria-label={`Cantidad de ${f.descripcion}`}
+                        aria-invalid={filaConError === i}
+                        value={f.cantidad}
+                        onChange={(e) => cambiarFila(i, 'cantidad', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Input
+                        className="ml-auto w-24 text-right"
+                        inputMode="decimal"
+                        aria-label={`Costo de ${f.descripcion}`}
+                        aria-invalid={filaConError === i}
+                        value={f.costo}
+                        onChange={(e) => cambiarFila(i, 'costo', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">{soles(subtotalFila(f))}</TableCell>
+                    <TableCell className="text-right">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setFilas(filas.filter((_, k) => k !== i))}>
+                        Quitar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+            {pieTotales(totales, 1)}
+          </Table>
 
-          <label className={error?.campo === 'estado' ? 'invalido' : ''}>
-            Estado <span className="sutil">(SEL-09)</span>
-            <select value={estado} disabled={!editando} onChange={(e) => setEstado(e.target.value as Estado)}>
+          <Campo
+            className="max-w-xs"
+            etiqueta={<>Estado <Sutil>(SEL-09)</Sutil></>}
+            ayuda={
+              !editando
+                ? 'Toda proforma nueva se registra Pendiente.'
+                : estado === 'APROBADA' && editando.nroOrden && `Al aprobarla, la orden ${editando.nroOrden} pasará a Por entregar.`
+            }
+          >
+            <NativeSelect value={estado} disabled={!editando} aria-invalid={error?.campo === 'estado'} onChange={(e) => setEstado(e.target.value as Estado)}>
               {(Object.keys(ESTADO) as Estado[]).map((e) => (
                 <option key={e} value={e}>
                   {ESTADO[e]}
                 </option>
               ))}
-            </select>
-            {!editando && <span className="sutil">Toda proforma nueva se registra Pendiente.</span>}
-            {editando && estado === 'APROBADA' && editando.nroOrden && (
-              <span className="sutil">Al aprobarla, la orden {editando.nroOrden} pasará a Por entregar.</span>
-            )}
-          </label>
+            </NativeSelect>
+          </Campo>
 
           {error && <MensajeError error={error} />}
 
-          <div className="acciones">
-            <button
+          <Acciones>
+            <Button
               type="button"
-              className="secundario"
+              variant="outline"
               onClick={() => {
                 setFormAbierto(false);
                 setEditando(null);
@@ -623,172 +704,107 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
               disabled={guardando}
             >
               Cancelar
-            </button>
-            <button type="button" onClick={() => void guardar()} disabled={guardando}>
+            </Button>
+            <Button type="button" onClick={() => void guardar()} disabled={guardando}>
               {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Acciones>
+        </section>
       )}
 
       {/* INT-084: TBL-14 */}
-      <div className="tarjeta">
-        <form className="encabezado" onSubmit={buscar}>
-          <h3>Proformas registradas</h3>
-          <div className="filtros">
-            <input
-              placeholder="N.° de proforma u orden (INP-25)"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as '' | Estado)}>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>Proformas registradas</TituloSeccion>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar}>
+          <Campo etiqueta={<>N.° de proforma u orden <Sutil>(INP-25)</Sutil></>} className="w-full sm:w-72">
+            <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Estado" className="w-full sm:w-48">
+            <NativeSelect value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as '' | Estado)}>
               <option value="">Todos los estados</option>
               {(Object.keys(ESTADO) as Estado[]).map((e) => (
                 <option key={e} value={e}>
                   {ESTADO[e]}
                 </option>
               ))}
-            </select>
-            <button type="submit">Buscar</button>
-            <button type="button" className="secundario" onClick={limpiarFiltros}>
-              Limpiar
-            </button>
-          </div>
+            </NativeSelect>
+          </Campo>
+          <Button type="submit" variant="outline">
+            Buscar
+          </Button>
+          <Button type="button" variant="ghost" onClick={limpiarFiltros}>
+            Limpiar
+          </Button>
         </form>
         {errorLista && <MensajeError error={errorLista} />}
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° proforma</th>
-                <th>Orden</th>
-                <th>Cliente</th>
-                <th>Fecha</th>
-                <th>Total</th>
-                <th>Estado</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {cargado && proformas.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    {busqueda || filtroEstado
-                      ? 'MSG-14: No se encontraron proformas registradas con los criterios ingresados.'
-                      : 'No hay proformas registradas.'}
-                  </td>
-                </tr>
-              ) : (
-                proformas.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.nroProforma}</td>
-                    <td>{p.nroOrden ?? <span className="sutil">Sin orden</span>}</td>
-                    <td>{p.cliente}</td>
-                    <td>{new Date(p.fecha).toLocaleDateString('es-PE')}</td>
-                    <td>{soles(p.total)}</td>
-                    <td>
-                      <span className={`estado ${p.estado}`}>{ESTADO[p.estado]}</span>
-                      {p.facturada && <span className="sutil"> · facturada</span>}
-                    </td>
-                    <td className="acciones-fila">
-                      <button className="secundario" onClick={() => void verDetalle(p.id)}>
-                        Ver
-                      </button>{' '}
-                      {p.editable && (
-                        <button className="secundario" onClick={() => void editar(p.id)}>
-                          Editar
-                        </button>
-                      )}{' '}
-                      {esGerente && p.eliminable && (
-                        <button className="secundario" onClick={() => setEliminando(p)}>
-                          Eliminar
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <DataTable
+          columnas={columnas}
+          datos={proformas}
+          idDeFila={(p) => String(p.id)}
+          cargando={!cargado}
+          vacio={
+            busqueda || filtroEstado
+              ? 'MSG-14: No se encontraron proformas registradas con los criterios ingresados.'
+              : 'No hay proformas registradas.'
+          }
+        />
+      </section>
 
       {/* INT_084_DETALLE: modal de solo lectura (RN-VEN-03) */}
       {detalle && (
-        <div className="fondo-modal" onClick={() => setDetalle(null)}>
-          <div className="modal amplio" role="dialog" aria-label="Detalle de la proforma" onClick={(e) => e.stopPropagation()}>
-            <h3>
-              Proforma {detalle.nroProforma} <span className={`estado ${detalle.estado}`}>{ESTADO[detalle.estado]}</span>
-            </h3>
-            <p className="sutil">
-              {detalle.nroOrden ? `Orden ${detalle.nroOrden} · Placa ${detalle.placa ?? '—'} · ` : ''}
-              {detalle.cliente} · {new Date(detalle.fecha).toLocaleString('es-PE')}
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Tipo</th>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Costo unitario</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detalle.partidas.map((p, i) => (
-                  <tr key={i}>
-                    <td>{p.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</td>
-                    <td>{p.codigo ?? '—'}</td>
-                    <td className="ajustar">{p.descripcion}</td>
-                    <td>{p.cantidad}</td>
-                    <td>{soles(p.costoUnitario)}</td>
-                    <td>{soles(p.subtotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colSpan={5}>Op. gravada</td>
-                  <td>{soles(detalle.subtotal)}</td>
-                </tr>
-                <tr>
-                  <td colSpan={5}>IGV (18 %)</td>
-                  <td>{soles(detalle.igv)}</td>
-                </tr>
-                <tr>
-                  <th colSpan={5}>Costo total presupuestado</th>
-                  <th>{soles(detalle.total)}</th>
-                </tr>
-              </tfoot>
-            </table>
-            <div className="acciones">
-              <button className="secundario" onClick={() => setDetalle(null)}>
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
+        <Modal
+          titulo={
+            <span className="flex flex-wrap items-center gap-2">
+              Proforma {detalle.nroProforma} <StatusBadge estado={detalle.estado}>{ESTADO[detalle.estado]}</StatusBadge>
+            </span>
+          }
+          descripcion={`${detalle.nroOrden ? `Orden ${detalle.nroOrden} · Placa ${detalle.placa ?? '—'} · ` : ''}${detalle.cliente} · ${new Date(detalle.fecha).toLocaleString('es-PE')}`}
+          alCerrar={() => setDetalle(null)}
+          amplio
+          soloLectura
+        >
+          <Table>
+            {encabezadoPartidas(false)}
+            <TableBody>
+              {detalle.partidas.map((p, i) => (
+                <TableRow key={i}>
+                  <TableCell>{p.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</TableCell>
+                  <TableCell>{p.codigo ?? '—'}</TableCell>
+                  <TableCell className="whitespace-normal">{p.descripcion}</TableCell>
+                  <TableCell className="text-right">{p.cantidad}</TableCell>
+                  <TableCell className="text-right">{soles(p.costoUnitario)}</TableCell>
+                  <TableCell className="text-right">{soles(p.subtotal)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            {pieTotales(detalle, 0)}
+          </Table>
+          <Acciones>
+            <Button type="button" variant="outline" onClick={() => setDetalle(null)}>
+              Cerrar
+            </Button>
+          </Acciones>
+        </Modal>
       )}
 
       {/* LBL-04: confirmación de eliminación (ILA-0086) */}
-      {eliminando && (
-        <div className="fondo-modal" onClick={() => setEliminando(null)}>
-          <div className="modal" role="dialog" aria-label="Confirmar eliminación" onClick={(e) => e.stopPropagation()}>
-            <h3>Eliminar proforma</h3>
-            <p>
-              ¿Eliminar la proforma <strong>{eliminando.nroProforma}</strong> ({eliminando.cliente}, {soles(eliminando.total)})
-              y todas sus partidas? Esta acción no se puede deshacer.
-            </p>
-            <div className="acciones">
-              <button className="secundario" onClick={() => setEliminando(null)}>
-                Cancelar
-              </button>
-              <button onClick={() => void confirmarEliminacion()}>Eliminar definitivamente</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        abierto={eliminando !== null}
+        titulo="Eliminar proforma"
+        descripcion={
+          eliminando && (
+            <>
+              ¿Eliminar la proforma <strong>{eliminando.nroProforma}</strong> ({eliminando.cliente}, {soles(eliminando.total)}) y
+              todas sus partidas? Esta acción no se puede deshacer.
+            </>
+          )
+        }
+        textoConfirmar="Eliminar definitivamente"
+        textoOcupado="Eliminando…"
+        destructivo
+        alConfirmar={() => void confirmarEliminacion()}
+        alCancelar={() => setEliminando(null)}
+      />
     </section>
   );
 }

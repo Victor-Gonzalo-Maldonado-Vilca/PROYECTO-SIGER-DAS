@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Modal } from '@/componentes/Modal';
+import { Acciones, Ficha } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { EstadoVenta, FilaVentaMoto } from '../tipos';
 
@@ -23,17 +27,12 @@ export function ModalDetalleVenta({ venta, cerrar }: { venta: FilaVentaMoto; cer
     ['Estado', ETIQUETA_ESTADO[venta.estado]],
   ];
   return (
-    <div className="fondo-modal" onClick={cerrar}>
-      <div className="modal" role="dialog" aria-label="Detalle de venta de moto" onClick={(e) => e.stopPropagation()}>
-        <h3>Detalle de venta de moto</h3>
-        <dl className="ficha">
-          {filas.flatMap(([etiqueta, valor]) => [<dt key={`t-${etiqueta}`}>{etiqueta}</dt>, <dd key={`d-${etiqueta}`}>{valor}</dd>])}
-        </dl>
-        <div className="acciones">
-          <button onClick={cerrar}>Cerrar</button>
-        </div>
-      </div>
-    </div>
+    <Modal titulo="Detalle de venta de moto" alCerrar={cerrar} soloLectura>
+      <Ficha filas={filas} />
+      <Acciones>
+        <Button type="button" onClick={cerrar}>Cerrar</Button>
+      </Acciones>
+    </Modal>
   );
 }
 
@@ -65,27 +64,24 @@ export function ModalEliminarVenta({
   };
 
   return (
-    <div className="fondo-modal">
-      <div className="modal" role="dialog" aria-label="Confirmar eliminación de venta">
-        <h3>Confirmar eliminación</h3>
-        <p>{advertencia}</p>
-        {error && (
-          <p className="mensaje error">
-            {error.codigo && <strong>{error.codigo}: </strong>}
-            {error.mensaje}
-          </p>
+    <Modal titulo="Confirmar eliminación" alCerrar={cancelar} ocupado={eliminando}>
+      <p data-slot="texto" className="text-sm">{advertencia}</p>
+      {error && (
+        <Mensaje tono="error">
+          {error.codigo && <strong>{error.codigo}: </strong>}
+          {error.mensaje}
+        </Mensaje>
+      )}
+      <Acciones>
+        <Button type="button" variant="outline" onClick={cancelar} disabled={eliminando}>
+          {error ? 'Cerrar' : 'Cancelar'}
+        </Button>
+        {!error && (
+          <Button type="button" variant="destructive" onClick={() => void confirmar()} disabled={eliminando}>
+            {eliminando ? 'Eliminando…' : 'Confirmar'}
+          </Button>
         )}
-        <div className="acciones">
-          <button className="secundario" onClick={cancelar} disabled={eliminando}>
-            {error ? 'Cerrar' : 'Cancelar'}
-          </button>
-          {!error && (
-            <button onClick={() => void confirmar()} disabled={eliminando}>
-              {eliminando ? 'Eliminando…' : 'Confirmar'}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+      </Acciones>
+    </Modal>
   );
 }

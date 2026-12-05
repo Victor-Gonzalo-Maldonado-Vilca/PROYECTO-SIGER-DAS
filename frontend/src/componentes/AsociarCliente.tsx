@@ -1,4 +1,9 @@
 import { useState, type FormEvent } from 'react';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { FilaVentaMoto } from '../tipos';
 
@@ -67,89 +72,90 @@ export function AsociarCliente({
   const noFiscal = (c: ClienteEncontrado) => !c.tipoDocumento || c.estado !== 'ACTIVO';
 
   return (
-    <div className="tarjeta vista-previa">
-      <h3>Asociar cliente a la venta {venta.nroVenta}</h3>
-      <p className="sutil">
+    <section className={`${SUPERFICIE} border-primary`}>
+      <TituloSeccion>Asociar cliente a la venta {venta.nroVenta}</TituloSeccion>
+      <p data-slot="texto" className="text-aux text-muted-foreground">
         {venta.marca} {venta.modelo} {venta.anio} · Motor {venta.numeroMotor} · Chasis {venta.numeroChasis}
       </p>
 
-      <form className="busqueda" onSubmit={buscar}>
-        <input
+      <form className="flex flex-wrap gap-2" onSubmit={buscar}>
+        <Input
           autoFocus
+          className="max-w-md"
+          aria-label="DNI, RUC o nombres del cliente (INP-01)"
           placeholder="DNI, RUC o nombres del cliente (INP-01)"
           value={criterio}
           onChange={(e) => setCriterio(e.target.value)}
         />
-        <button type="submit" className="secundario">
+        <Button type="submit" variant="outline">
           Buscar
-        </button>
+        </Button>
       </form>
 
       {resultados && (
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th></th>
-                <th>Documento</th>
-                <th>Nombre / razón social</th>
-                <th>Teléfono</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultados.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="sutil">
-                    MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en
-                    Clientes (MOD-05).
-                  </td>
-                </tr>
-              ) : (
-                resultados.map((c) => (
-                  <tr
-                    key={c.id}
-                    className={elegido?.id === c.id ? 'seleccionada' : ''}
-                    onClick={() => !noFiscal(c) && setElegido(c)}
-                  >
-                    <td>
-                      <input
-                        type="radio"
-                        checked={elegido?.id === c.id}
-                        disabled={noFiscal(c)}
-                        onChange={() => setElegido(c)}
-                        aria-label={c.nombre}
-                      />
-                    </td>
-                    <td>{c.tipoDocumento ? `${c.tipoDocumento} ${c.numeroDocumento}` : '—'}</td>
-                    <td>{c.nombre}</td>
-                    <td>{c.telefono ?? '—'}</td>
-                    <td className="sutil">
-                      {!c.tipoDocumento ? 'Sin DNI/RUC: no se puede facturar' : c.estado !== 'ACTIVO' ? 'Dado de baja' : ''}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10"><span className="sr-only">Elegir</span></TableHead>
+              <TableHead>Documento</TableHead>
+              <TableHead>Nombre / razón social</TableHead>
+              <TableHead>Teléfono</TableHead>
+              <TableHead><span className="sr-only">Observación</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {resultados.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="whitespace-normal text-muted-foreground">
+                  MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en
+                  Clientes (MOD-05).
+                </TableCell>
+              </TableRow>
+            ) : (
+              resultados.map((c) => (
+                <TableRow
+                  key={c.id}
+                  data-state={elegido?.id === c.id ? 'selected' : undefined}
+                  onClick={() => !noFiscal(c) && setElegido(c)}
+                >
+                  <TableCell>
+                    <input
+                      type="radio"
+                      className="size-4 accent-primary"
+                      checked={elegido?.id === c.id}
+                      disabled={noFiscal(c)}
+                      onChange={() => setElegido(c)}
+                      aria-label={c.nombre}
+                    />
+                  </TableCell>
+                  <TableCell>{c.tipoDocumento ? `${c.tipoDocumento} ${c.numeroDocumento}` : '—'}</TableCell>
+                  <TableCell>{c.nombre}</TableCell>
+                  <TableCell>{c.telefono ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {!c.tipoDocumento ? 'Sin DNI/RUC: no se puede facturar' : c.estado !== 'ACTIVO' ? 'Dado de baja' : ''}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       )}
 
       {error && (
-        <p className="mensaje error">
+        <Mensaje tono="error">
           {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
-        </p>
+        </Mensaje>
       )}
 
-      <div className="acciones">
-        <button className="secundario" onClick={() => alTerminar()} disabled={procesando}>
+      <Acciones>
+        <Button type="button" variant="outline" onClick={() => alTerminar()} disabled={procesando}>
           Cancelar
-        </button>
-        <button onClick={() => void confirmar()} disabled={!elegido || procesando}>
+        </Button>
+        <Button type="button" onClick={() => void confirmar()} disabled={!elegido || procesando}>
           {procesando ? 'Asociando…' : 'Confirmar asociación'}
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Acciones>
+    </section>
   );
 }

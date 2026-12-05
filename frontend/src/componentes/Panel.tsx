@@ -19,3 +19,16 @@ export function TituloSeccion({ children, detalle, acciones }: { children: React
 export function Acciones({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('flex flex-wrap justify-end gap-2', className)}>{children}</div>;
 }
+
+export function Ficha({ filas }: { filas: ReadonlyArray<readonly [string, ReactNode]> }) {
+  return (
+    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-sm">
+      {filas.map(([etiqueta, valor]) => (
+        <div key={etiqueta} className="contents">
+          <dt className="font-medium text-muted-foreground">{etiqueta}</dt>
+          <dd className="wrap-anywhere">{valor}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

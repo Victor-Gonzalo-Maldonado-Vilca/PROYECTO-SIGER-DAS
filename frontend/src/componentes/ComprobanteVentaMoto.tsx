@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi } from '../api/cliente';
 
 /**
@@ -74,130 +80,112 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
   const falla = lista.error ?? previa.error ?? emitir.error;
   const error = falla ? leerErrorApi(falla) : null;
 
+  const columnas: Columna<Pendiente>[] = [
+    { id: 'referencia', header: 'N.° venta', accessorFn: (p) => p.referencia },
+    { id: 'cliente', header: 'Cliente', accessorFn: (p) => p.cliente },
+    { id: 'documento', header: 'Documento', accessorFn: (p) => `${p.tipoDocumento} ${p.documento}` },
+    { id: 'total', header: 'Monto total', accessorFn: (p) => p.total, cell: ({ row }) => soles(row.original.total), meta: { numerica: true } },
+    { id: 'fecha', header: 'Fecha', accessorFn: (p) => p.fecha, cell: ({ row }) => new Date(row.original.fecha).toLocaleDateString('es-PE') },
+    {
+      id: 'acciones',
+      header: () => <span className="sr-only">Acciones</span>,
+      enableSorting: false,
+      cell: ({ row }) => (
+        <Button type="button" variant="ghost" size="sm" disabled={!!vista || previa.isPending} onClick={() => previa.mutate(row.original.id)}>
+          Generar comprobante
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <>
       {aviso && (
-        <p className="mensaje exito">
+        <Mensaje tono="exito">
           <strong>{aviso.codigo}: </strong>
           {aviso.mensaje}
-        </p>
+        </Mensaje>
       )}
       {error && (
-        <p className="mensaje error">
+        <Mensaje tono="error">
           {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
-        </p>
+        </Mensaje>
       )}
 
       {vista && (
-        <div className="tarjeta vista-previa">
-          <h3>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</h3>
-          <p className="sutil">
+        <section className={`${SUPERFICIE} border-primary`}>
+          <TituloSeccion>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</TituloSeccion>
+          <p data-slot="texto" className="text-aux text-muted-foreground">
             Venta {vista.transaccion.referencia} · {new Date(vista.fecha).toLocaleString('es-PE')} · el número oficial se asigna al enviar a SUNAT
           </p>
-          <p>
+          <p data-slot="texto" className="text-sm">
             <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Descripción</th>
-                <th>Cant.</th>
-                <th>Importe</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Descripción</TableHead>
+                <TableHead className="text-right">Cant.</TableHead>
+                <TableHead className="text-right">Importe</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {vista.items.map((i, k) => (
-                <tr key={k}>
-                  <td className="ajustar">{i.descripcion}</td>
-                  <td>{i.cantidad}</td>
-                  <td>{soles(i.importe)}</td>
-                </tr>
+                <TableRow key={k}>
+                  <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                  <TableCell className="text-right">{i.cantidad}</TableCell>
+                  <TableCell className="text-right">{soles(i.importe)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2}>Op. gravada</td>
-                <td>{soles(vista.subtotal)}</td>
-              </tr>
-              <tr>
-                <td colSpan={2}>IGV (18 %)</td>
-                <td>{soles(vista.igv)}</td>
-              </tr>
-              <tr>
-                <th colSpan={2}>Importe total</th>
-                <th>{soles(vista.total)}</th>
-              </tr>
-            </tfoot>
-          </table>
-          <div className="acciones">
-            <button className="secundario" onClick={() => setVista(null)} disabled={emitir.isPending}>
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={2}>Op. gravada</TableCell>
+                <TableCell className="text-right">{soles(vista.subtotal)}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                <TableCell className="text-right">{soles(vista.igv)}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell colSpan={2} className="font-semibold">Importe total</TableCell>
+                <TableCell className="text-right font-semibold">{soles(vista.total)}</TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
+          <Acciones>
+            <Button type="button" variant="outline" onClick={() => setVista(null)} disabled={emitir.isPending}>
               Cancelar
-            </button>
-            <button onClick={() => emitir.mutate(vista.transaccion.id)} disabled={emitir.isPending}>
+            </Button>
+            <Button type="button" onClick={() => emitir.mutate(vista.transaccion.id)} disabled={emitir.isPending}>
               {emitir.isPending ? 'Generando…' : 'Emitir comprobante'}
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Acciones>
+        </section>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Ventas sin comprobante</h3>
-          <form onSubmit={buscar} className="busqueda">
-            <input aria-label="Búsqueda" placeholder="N.° de venta o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} />
-            <button type="submit" className="secundario">
-              Buscar
-            </button>
-          </form>
-        </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° venta</th>
-                <th>Cliente</th>
-                <th>Documento</th>
-                <th>Monto total</th>
-                <th>Fecha</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.isLoading ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    Cargando…
-                  </td>
-                </tr>
-              ) : filas.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    {filtro ? 'No se encontraron ventas que coincidan con el criterio de búsqueda ingresado.' : MSG_54}
-                  </td>
-                </tr>
-              ) : (
-                filas.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.referencia}</td>
-                    <td>{p.cliente}</td>
-                    <td>
-                      {p.tipoDocumento} {p.documento}
-                    </td>
-                    <td>{soles(p.total)}</td>
-                    <td>{new Date(p.fecha).toLocaleDateString('es-PE')}</td>
-                    <td>
-                      <button className="secundario" disabled={!!vista || previa.isPending} onClick={() => previa.mutate(p.id)}>
-                        Generar comprobante
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion
+          acciones={
+            <form onSubmit={buscar} className="flex flex-wrap gap-2">
+              <Input className="w-64" aria-label="Búsqueda" placeholder="N.° de venta o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} />
+              <Button type="submit" variant="outline">
+                Buscar
+              </Button>
+            </form>
+          }
+        >
+          Ventas sin comprobante
+        </TituloSeccion>
+        <DataTable
+          columnas={columnas}
+          datos={filas}
+          idDeFila={(p) => String(p.id)}
+          cargando={lista.isLoading}
+          vacio={filtro ? 'No se encontraron ventas que coincidan con el criterio de búsqueda ingresado.' : MSG_54}
+        />
+      </section>
     </>
   );
 }

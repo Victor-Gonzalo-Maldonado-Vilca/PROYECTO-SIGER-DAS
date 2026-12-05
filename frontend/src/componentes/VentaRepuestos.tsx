@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import { api, leerErrorApi } from '../api/cliente';
 import type { Producto, ResultadoVentaRepuesto } from '../tipos';
 
@@ -51,25 +57,24 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
     vender.mutate();
   };
 
-  if (cargando) return <p className="sutil">Cargando…</p>;
+  if (cargando) return <p data-slot="texto" role="status" className="text-sm text-muted-foreground">Cargando…</p>;
 
   return (
-    <form className="tarjeta" onSubmit={enviar} noValidate>
-      <h3>Venta de repuestos</h3>
-      {vender.data && <p className="mensaje exito">{vender.data.mensaje}</p>}
+    <form className={SUPERFICIE} onSubmit={enviar} noValidate>
+      <TituloSeccion>Venta de repuestos</TituloSeccion>
+      {vender.data && <Mensaje tono="exito">{vender.data.mensaje}</Mensaje>}
       {vender.data?.notificaciones.map((n) => (
-        <p key={n.mensaje} className="mensaje alerta">
+        <Mensaje key={n.mensaje} tono="alerta">
           {n.mensaje}
-        </p>
+        </Mensaje>
       ))}
-      {detalleError && <p className="mensaje error">{detalleError.mensaje}</p>}
-      {clientes.data?.length === 0 && <p className="sutil">No hay clientes activos registrados.</p>}
-      {productos.data?.length === 0 && <p className="sutil">No hay repuestos registrados.</p>}
+      {detalleError && <Mensaje tono="error">{detalleError.mensaje}</Mensaje>}
+      {clientes.data?.length === 0 && <p data-slot="texto" className="text-sm text-muted-foreground">No hay clientes activos registrados.</p>}
+      {productos.data?.length === 0 && <p data-slot="texto" className="text-sm text-muted-foreground">No hay repuestos registrados.</p>}
 
-      <div className="rejilla">
-        <label className={detalleError?.campo === 'clienteId' ? 'invalido' : ''}>
-          Cliente
-          <select
+      <div className={REJILLA}>
+        <Campo etiqueta="Cliente">
+          <NativeSelect
             value={clienteId}
             aria-invalid={detalleError?.campo === 'clienteId'}
             onChange={(e) => setClienteId(e.target.value)}
@@ -80,15 +85,14 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
                 {c.nombre}
               </option>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </Campo>
       </div>
 
       {lineas.map((linea, i) => (
-        <div className="rejilla" key={i}>
-          <label className={detalleError?.campo === 'items' ? 'invalido' : ''}>
-            Repuesto {i + 1}
-            <select
+        <div className="grid items-end gap-field sm:grid-cols-[minmax(0,1fr)_8rem_auto]" key={i}>
+          <Campo etiqueta={`Repuesto ${i + 1}`}>
+            <NativeSelect
               value={linea.productoId}
               aria-invalid={detalleError?.campo === 'items'}
               onChange={(e) => cambiar(i, { productoId: e.target.value })}
@@ -103,29 +107,28 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
                   {p.codigo} · {p.nombre} · S/ {p.precioVenta.toFixed(2)} · stock {p.stockActual}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            Cantidad {i + 1}
-            <input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
-          </label>
+            </NativeSelect>
+          </Campo>
+          <Campo etiqueta={`Cantidad ${i + 1}`}>
+            <Input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
+          </Campo>
           {lineas.length > 1 && (
-            <button type="button" className="secundario enlinea" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
+            <Button type="button" variant="ghost" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
               Quitar
-            </button>
+            </Button>
           )}
         </div>
       ))}
 
-      <p className="subtitulo">Total: S/ {total.toFixed(2)}</p>
-      <div className="acciones">
-        <button type="button" className="secundario" onClick={() => setLineas([...lineas, LINEA_VACIA])}>
+      <p data-slot="total" className="text-right text-base font-semibold tabular-nums">Total: S/ {total.toFixed(2)}</p>
+      <Acciones>
+        <Button type="button" variant="outline" onClick={() => setLineas([...lineas, LINEA_VACIA])}>
           Agregar repuesto
-        </button>
-        <button type="submit" disabled={vender.isPending}>
+        </Button>
+        <Button type="submit" disabled={vender.isPending}>
           {vender.isPending ? 'Guardando…' : 'Registrar venta'}
-        </button>
-      </div>
+        </Button>
+      </Acciones>
     </form>
   );
 }

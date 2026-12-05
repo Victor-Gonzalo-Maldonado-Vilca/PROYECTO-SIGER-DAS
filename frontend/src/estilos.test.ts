@@ -98,6 +98,31 @@ describe('sistema de diseño', () => {
     expect(leer('componentes/ui/sidebar.tsx')).toContain('group-data-[collapsible=icon]:[scrollbar-width:none]');
   });
 
+  // S12/S13/S17: lo migrado no usa clases de estilos.css ni controles sin adaptar.
+  it('las pantallas migradas no usan clases heredadas', () => {
+    const migrados = [
+      'paginas/VentasMoto.tsx', 'paginas/Proformas.tsx', 'componentes/ComprobanteVentaMoto.tsx',
+      'componentes/ModalesVentaMoto.tsx', 'componentes/AsociarCliente.tsx', 'componentes/VentaRepuestos.tsx',
+    ];
+    const heredadas = new Set(
+      ('tarjeta encabezado rejilla invalido casilla sutil subtitulo busqueda resumen ficha mensaje aviso tabla-scroll ' +
+        'estado semaforo secundario enlinea acciones fondo-modal modal amplio ancho filtros pestanas-internas banner ' +
+        'linea-tiempo vista-previa ajustar seleccionada fila-error fila-retirada cantidad-fila compacta filtros-pagos ' +
+        'completo modulos-perfil modulos-detalle nombre-producto separada acciones-fila').split(' '),
+    );
+    const infractores = migrados.flatMap((a) =>
+      leer(a)
+        .split('\n')
+        .map((linea, i) => ({ linea, donde: `${a}:${i + 1}` }))
+        .filter(({ linea }) =>
+          /<(?:button|select|table|textarea)\b/.test(linea) ||
+          (linea.includes('className') &&
+            [...linea.matchAll(/["'`]([^"'`]*)["'`]/g)].some((m) => m[1].split(/\s+/).some((c) => heredadas.has(c)))))
+        .map(({ donde, linea }) => `${donde} ${linea.trim()}`),
+    );
+    expect(infractores).toEqual([]);
+  });
+
   it('cn conserva a la vez los tokens propios de tamaño y el color de texto', () => {
     expect(cn('text-aux', 'text-muted-foreground')).toBe('text-aux text-muted-foreground');
     expect(cn('p-page', 'p-4')).toBe('p-4');

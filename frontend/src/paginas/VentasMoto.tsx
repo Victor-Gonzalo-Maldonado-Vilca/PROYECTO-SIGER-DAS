@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { StatusBadge } from '@/componentes/StatusBadge';
+import { Button } from '@/componentes/ui/button';
+import { Checkbox } from '@/componentes/ui/checkbox';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { AsociarCliente } from '../componentes/AsociarCliente';
 import { ComprobanteVentaMoto } from '../componentes/ComprobanteVentaMoto';
 import { ModalDetalleVenta, ModalEliminarVenta } from '../componentes/ModalesVentaMoto';
@@ -26,6 +37,13 @@ const CAMPOS: Array<{ campo: keyof Formulario; id: string; etiqueta: string; tip
 ];
 
 const FILTROS_VACIOS = { nroVenta: '', numeroMotor: '', numeroChasis: '', cliente: '' };
+
+const FILTROS: Array<{ campo: keyof typeof FILTROS_VACIOS; etiqueta: string }> = [
+  { campo: 'nroVenta', etiqueta: 'N.° de venta' },
+  { campo: 'numeroMotor', etiqueta: 'N.° de motor' },
+  { campo: 'numeroChasis', etiqueta: 'N.° de chasis' },
+  { campo: 'cliente', etiqueta: 'Nombre del cliente' },
+];
 
 interface ListadoVentas {
   ventas: FilaVentaMoto[];
@@ -172,32 +190,112 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
     }
   };
 
+  const columnas: Columna<FilaVentaMoto>[] = [
+    { id: 'nroVenta', header: 'N.° venta', accessorFn: (v) => v.nroVenta },
+    { id: 'fecha', header: 'Fecha', accessorFn: (v) => v.fecha, cell: ({ row }) => new Date(row.original.fecha).toLocaleString('es-PE') },
+    {
+      id: 'moto',
+      header: 'Marca / Modelo',
+      accessorFn: (v) => `${v.marca} ${v.modelo}`,
+      cell: ({ row: { original: v } }) => (
+        <>
+          {v.marca} {v.modelo}
+          {v.tipoVehiculo === 'MOTOCARGUERO' && <span className="text-muted-foreground"> (Motocarguero)</span>}
+        </>
+      ),
+    },
+    { id: 'anio', header: 'Año', accessorFn: (v) => v.anio, meta: { numerica: true } },
+    { id: 'color', header: 'Color', accessorFn: (v) => v.color },
+    { id: 'numeroMotor', header: 'N.° motor', accessorFn: (v) => v.numeroMotor },
+    { id: 'numeroChasis', header: 'N.° chasis', accessorFn: (v) => v.numeroChasis },
+    {
+      id: 'precio',
+      header: 'Precio',
+      accessorFn: (v) => v.precio ?? 0,
+      meta: { numerica: true },
+      cell: ({ row: { original: v } }) =>
+        v.precio == null ? (
+          <span className="text-muted-foreground" title="Venta registrada antes de capturar el precio: no se puede facturar">Sin precio</span>
+        ) : (
+          soles(v.precio)
+        ),
+    },
+    { id: 'cliente', header: 'Cliente', accessorFn: (v) => v.cliente ?? '—' },
+    {
+      id: 'estado',
+      header: 'Estado',
+      accessorFn: (v) => ETIQUETA_ESTADO[v.estado],
+      cell: ({ row: { original: v } }) => <StatusBadge estado={v.estado}>{ETIQUETA_ESTADO[v.estado]}</StatusBadge>,
+    },
+    {
+      id: 'acciones',
+      header: () => <span className="sr-only">Acciones</span>,
+      enableSorting: false,
+      cell: ({ row: { original: v } }) => (
+        <div className="flex justify-end gap-1">
+          {/* ILA-0013 BTN-27 Ver detalle */}
+          <Button type="button" variant="ghost" size="sm" onClick={() => setVerDetalle(v)}>
+            Ver detalle
+          </Button>
+          {/* ILA-0015 BTN-26 Eliminar: solo Gerente; el servidor verifica el comprobante (MSG-51) */}
+          {puedeEditar && (
+            <Button type="button" variant="ghost" size="sm" className="text-destructive-strong" disabled={mostrarFormulario || asociando !== null} onClick={() => void pedirEliminacion(v)}>
+              Eliminar
+            </Button>
+          )}
+          {/* CU-VEN-08 BTN-25 Editar: solo Gerente y sin comprobante (RN-VEN-12) */}
+          {puedeEditar && v.estado !== 'COMPROBANTE_EMITIDO' && (
+            <Button type="button" variant="ghost" size="sm" disabled={mostrarFormulario || asociando !== null} onClick={() => abrirEdicion(v)}>
+              Editar
+            </Button>
+          )}
+          {/* BTN-23 Asociar cliente */}
+          {v.estado === 'SIN_CLIENTE' && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={asociando !== null}
+              onClick={() => {
+                setExito(null);
+                setAsociando(v);
+              }}
+            >
+              Asociar cliente
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Venta de motos</h2>
-        {!mostrarFormulario && (
-          <button
-            onClick={() => {
-              setExito(null);
-              setMostrarFormulario(true);
-            }}
-          >
-            Registrar venta
-          </button>
-        )}
-      </div>
+    <section className="flex flex-col gap-section">
+      <PageHeader
+        titulo="Venta de motos"
+        acciones={
+          !mostrarFormulario && (
+            <Button
+              type="button"
+              onClick={() => {
+                setExito(null);
+                setMostrarFormulario(true);
+              }}
+            >
+              Registrar venta
+            </Button>
+          )
+        }
+      />
 
-      <div className="pestanas-internas">
-        <button className={vista === 'ventas' ? '' : 'secundario'} onClick={() => setVista('ventas')}>
-          Ventas
-        </button>
-        <button className={vista === 'comprobante' ? '' : 'secundario'} onClick={() => setVista('comprobante')}>
-          Generar comprobante
-        </button>
-      </div>
+      <Tabs value={vista} onValueChange={(v) => setVista(v as 'ventas' | 'comprobante')}>
+        <TabsList>
+          <TabsTrigger value="ventas">Ventas</TabsTrigger>
+          <TabsTrigger value="comprobante">Generar comprobante</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-      {exito && <p className="mensaje exito">{exito}</p>}
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
 
       {vista === 'comprobante' && (
         <ComprobanteVentaMoto
@@ -209,24 +307,29 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
       )}
 
       {vista === 'ventas' && mostrarFormulario && (
-        <form className="tarjeta" onSubmit={guardar} noValidate>
-          <h3>{editando ? `Editar venta ${editando.nroVenta}` : 'Datos de la moto vendida'}</h3>
-          <div className="rejilla">
-            <label className={error?.campo === 'tipoVehiculo' ? 'invalido' : ''}>
-              Tipo de vehículo
-              <select
+        <form className={SUPERFICIE} onSubmit={guardar} noValidate>
+          <TituloSeccion>{editando ? `Editar venta ${editando.nroVenta}` : 'Datos de la moto vendida'}</TituloSeccion>
+          <div className={REJILLA}>
+            <Campo etiqueta="Tipo de vehículo">
+              <NativeSelect
                 value={form.tipoVehiculo}
                 onChange={(e) => setForm({ ...form, tipoVehiculo: e.target.value })}
                 aria-invalid={error?.campo === 'tipoVehiculo'}
               >
                 <option value="MOTO">Moto</option>
                 <option value="MOTOCARGUERO">Motocarguero</option>
-              </select>
-            </label>
+              </NativeSelect>
+            </Campo>
             {CAMPOS.map(({ campo, id, etiqueta, tipo, ayuda }) => (
-              <label key={campo} className={error?.campo === campo ? 'invalido' : ''}>
-                {etiqueta} <span className="sutil">({id})</span>
-                <input
+              <Campo
+                key={campo}
+                etiqueta={
+                  <>
+                    {etiqueta} <span className="font-normal text-muted-foreground">({id})</span>
+                  </>
+                }
+              >
+                <Input
                   type={tipo ?? 'text'}
                   placeholder={ayuda}
                   inputMode={campo === 'precio' ? 'decimal' : undefined}
@@ -234,151 +337,68 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                   onChange={(e) => setForm({ ...form, [campo]: e.target.value })}
                   aria-invalid={error?.campo === campo}
                 />
-              </label>
+              </Campo>
             ))}
           </div>
           {error && (
-            <p className="mensaje error">
+            <Mensaje tono="error">
               {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
-            </p>
+            </Mensaje>
           )}
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
+          <Acciones>
+            <Button type="button" variant="outline" onClick={cancelar} disabled={guardando}>
               Cancelar
-            </button>
-            <button type="submit" disabled={guardando}>
+            </Button>
+            <Button type="submit" disabled={guardando}>
               {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar'}
-            </button>
-          </div>
+            </Button>
+          </Acciones>
         </form>
       )}
 
       {vista === 'ventas' && asociando && <AsociarCliente key={asociando.id} venta={asociando} alTerminar={terminarAsociacion} />}
 
       {vista === 'ventas' && (
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>
-            {soloSinCliente ? 'Ventas pendientes de asociar cliente' : 'Ventas registradas'}{' '}
-            <span className="sutil">({ventas.length} registros)</span>
-          </h3>
+        <section className="flex flex-col gap-3">
+          <TituloSeccion detalle={`(${ventas.length} registros)`}>
+            {soloSinCliente ? 'Ventas pendientes de asociar cliente' : 'Ventas registradas'}
+          </TituloSeccion>
           <form
-            className="busqueda"
+            className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               void cargarVentas(filtros);
             }}
           >
-            <input aria-label="N.° de venta" placeholder="N.° de venta" value={filtros.nroVenta} onChange={(e) => setFiltros({ ...filtros, nroVenta: e.target.value })} />
-            <input aria-label="N.° de motor" placeholder="N.° de motor" value={filtros.numeroMotor} onChange={(e) => setFiltros({ ...filtros, numeroMotor: e.target.value })} />
-            <input aria-label="N.° de chasis" placeholder="N.° de chasis" value={filtros.numeroChasis} onChange={(e) => setFiltros({ ...filtros, numeroChasis: e.target.value })} />
-            <input aria-label="Nombre del cliente" placeholder="Cliente" value={filtros.cliente} onChange={(e) => setFiltros({ ...filtros, cliente: e.target.value })} />
-            <button type="submit" className="secundario">
+            {FILTROS.map(({ campo, etiqueta }) => (
+              <Campo key={campo} etiqueta={etiqueta} className="w-full sm:w-44">
+                <Input value={filtros[campo]} onChange={(e) => setFiltros({ ...filtros, [campo]: e.target.value })} />
+              </Campo>
+            ))}
+            <Button type="submit" variant="outline">
               Buscar
-            </button>
-            <button type="button" className="secundario" onClick={limpiarFiltros}>
+            </Button>
+            <Button type="button" variant="ghost" onClick={limpiarFiltros}>
               Limpiar filtro
-            </button>
-            <label className="casilla">
-              <input type="checkbox" checked={soloSinCliente} onChange={(e) => setSoloSinCliente(e.target.checked)} />
+            </Button>
+            <label className="flex h-9 items-center gap-2 text-sm">
+              <Checkbox checked={soloSinCliente} onCheckedChange={(v) => setSoloSinCliente(v === true)} />
               Solo sin cliente
             </label>
           </form>
-        </div>
-        {errorListado && <p className="mensaje error">{errorListado}</p>}
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° venta</th>
-                <th>Fecha</th>
-                <th>Marca / Modelo</th>
-                <th>Año</th>
-                <th>Color</th>
-                <th>N.° motor</th>
-                <th>N.° chasis</th>
-                <th>Precio</th>
-                <th>Cliente</th>
-                <th>Estado</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {ventas.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="sutil">
-                    {soloSinCliente
-                      ? 'MSG-56: No existen ventas pendientes de asociación de cliente en el sistema.'
-                      : (mensajeVacio ?? 'Cargando…')}
-                  </td>
-                </tr>
-              ) : (
-                ventas.map((v) => (
-                  <tr key={v.id}>
-                    <td>{v.nroVenta}</td>
-                    <td>{new Date(v.fecha).toLocaleString('es-PE')}</td>
-                    <td>
-                      {v.marca} {v.modelo}
-                      {v.tipoVehiculo === 'MOTOCARGUERO' && <span className="sutil"> (Motocarguero)</span>}
-                    </td>
-                    <td>{v.anio}</td>
-                    <td>{v.color}</td>
-                    <td>{v.numeroMotor}</td>
-                    <td>{v.numeroChasis}</td>
-                    <td title={v.precio == null ? 'Venta registrada antes de capturar el precio: no se puede facturar' : ''}>
-                      {v.precio == null ? <span className="sutil">Sin precio</span> : soles(v.precio)}
-                    </td>
-                    <td>{v.cliente ?? '—'}</td>
-                    <td>
-                      <span className={`estado ${v.estado}`}>{ETIQUETA_ESTADO[v.estado]}</span>
-                    </td>
-                    <td>
-                      {/* ILA-0013 BTN-27 Ver detalle */}
-                      <button className="secundario" onClick={() => setVerDetalle(v)}>
-                        Ver detalle
-                      </button>
-                      {/* ILA-0015 BTN-26 Eliminar: solo Gerente; el servidor verifica el comprobante (MSG-51) */}
-                      {puedeEditar && (
-                        <button
-                          className="secundario"
-                          disabled={mostrarFormulario || asociando !== null}
-                          onClick={() => void pedirEliminacion(v)}
-                        >
-                          Eliminar
-                        </button>
-                      )}
-                      {/* CU-VEN-08 BTN-25 Editar: solo Gerente y sin comprobante (RN-VEN-12) */}
-                      {puedeEditar && v.estado !== 'COMPROBANTE_EMITIDO' && (
-                        <button
-                          className="secundario"
-                          disabled={mostrarFormulario || asociando !== null}
-                          onClick={() => abrirEdicion(v)}
-                        >
-                          Editar
-                        </button>
-                      )}
-                      {/* BTN-23 Asociar cliente */}
-                      {v.estado === 'SIN_CLIENTE' && (
-                        <button
-                          className="secundario"
-                          disabled={asociando !== null}
-                          onClick={() => {
-                            setExito(null);
-                            setAsociando(v);
-                          }}
-                        >
-                          Asociar cliente
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
+          <DataTable
+            columnas={columnas}
+            datos={ventas}
+            idDeFila={(v) => String(v.id)}
+            vacio={
+              soloSinCliente
+                ? 'MSG-56: No existen ventas pendientes de asociación de cliente en el sistema.'
+                : (mensajeVacio ?? 'Cargando…')
+            }
+          />
+        </section>
       )}
 
       {verDetalle && <ModalDetalleVenta venta={verDetalle} cerrar={() => setVerDetalle(null)} />}
