@@ -1,3 +1,7 @@
+import { Campo as Etiquetado, REJILLA } from '@/componentes/Campo';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { cn } from '@/lib/utils';
 import type { ErrorApi } from '../api/cliente';
 import type { Rubro } from '../tipos';
 
@@ -24,63 +28,56 @@ interface Props {
   cambiar: (campo: Campo, valor: string) => void;
 }
 
+const SOLO_LECTURA = 'read-only:bg-muted read-only:text-muted-foreground';
+
 // INP-40 a INP-48 y SEL-15, compartidos por el registro y MOD-06 (modal).
 export function CamposProveedor({ form, rubros, error, edicion = false, cambiar }: Props) {
-  const clase = (campo: Campo) => (error?.campo === campo ? 'invalido' : '');
   const control = (campo: Campo) => ({
     value: form[campo],
     onChange: (e: { target: { value: string } }) => cambiar(campo, e.target.value),
     'aria-invalid': error?.campo === campo,
   });
-  const opcional = <span className="sutil">(opcional)</span>;
+  const opcional = <span className="font-normal text-muted-foreground">(opcional)</span>;
 
   return (
-    <div className="rejilla">
-      <label className={clase('nombre')}>
-        Nombre del Proveedor
-        <input maxLength={150} readOnly={edicion} {...control('nombre')} />
-      </label>
-      <label className={clase('ruc')}>
-        RUC
-        <input inputMode="numeric" maxLength={11} placeholder="11 dígitos" readOnly={edicion} {...control('ruc')} />
-      </label>
-      <label className={clase('direccion')}>
-        Dirección
-        <input maxLength={200} {...control('direccion')} />
-      </label>
-      <label className={clase('rubroId')}>
-        Rubro
-        <select {...control('rubroId')}>
+    // En el modal de edición caben como máximo tres columnas.
+    <div className={cn(REJILLA, edicion && 'xl:grid-cols-3')}>
+      <Etiquetado etiqueta="Nombre del Proveedor">
+        <Input maxLength={150} readOnly={edicion} className={SOLO_LECTURA} {...control('nombre')} />
+      </Etiquetado>
+      <Etiquetado etiqueta="RUC">
+        <Input inputMode="numeric" maxLength={11} placeholder="11 dígitos" readOnly={edicion} className={SOLO_LECTURA} {...control('ruc')} />
+      </Etiquetado>
+      <Etiquetado etiqueta="Dirección">
+        <Input maxLength={200} {...control('direccion')} />
+      </Etiquetado>
+      <Etiquetado etiqueta="Rubro">
+        <NativeSelect {...control('rubroId')}>
           <option value="">Seleccione un rubro…</option>
           {rubros.map((r) => (
             <option key={r.id} value={r.id}>
               {r.nombre}
             </option>
           ))}
-        </select>
-      </label>
-      <label className={clase('contacto')}>
-        Nombre de Contacto
-        <input maxLength={100} {...control('contacto')} />
-      </label>
-      <label className={clase('telefono')}>
-        <span>Teléfono de Contacto {opcional}</span>
-        <input inputMode="tel" maxLength={20} {...control('telefono')} />
-      </label>
-      <label className={clase('correo')}>
-        <span>Correo Electrónico de Contacto {opcional}</span>
-        <input type="email" maxLength={100} {...control('correo')} />
-      </label>
+        </NativeSelect>
+      </Etiquetado>
+      <Etiquetado etiqueta="Nombre de Contacto">
+        <Input maxLength={100} {...control('contacto')} />
+      </Etiquetado>
+      <Etiquetado etiqueta={<>Teléfono de Contacto {opcional}</>}>
+        <Input inputMode="tel" maxLength={20} {...control('telefono')} />
+      </Etiquetado>
+      <Etiquetado etiqueta={<>Correo Electrónico de Contacto {opcional}</>}>
+        <Input type="email" maxLength={100} {...control('correo')} />
+      </Etiquetado>
       {edicion && (
         <>
-          <label className={clase('precioCosto')}>
-            <span>Precio de Costo (S/) {opcional}</span>
-            <input inputMode="decimal" {...control('precioCosto')} />
-          </label>
-          <label className={clase('precioVenta')}>
-            <span>Precio de Venta (S/) {opcional}</span>
-            <input inputMode="decimal" {...control('precioVenta')} />
-          </label>
+          <Etiquetado etiqueta={<>Precio de Costo (S/) {opcional}</>}>
+            <Input inputMode="decimal" {...control('precioCosto')} />
+          </Etiquetado>
+          <Etiquetado etiqueta={<>Precio de Venta (S/) {opcional}</>}>
+            <Input inputMode="decimal" {...control('precioVenta')} />
+          </Etiquetado>
         </>
       )}
     </div>

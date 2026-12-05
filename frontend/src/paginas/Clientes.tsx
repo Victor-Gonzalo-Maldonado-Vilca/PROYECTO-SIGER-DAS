@@ -1,4 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Campo } from '@/componentes/Campo';
+import { EstadoClienteBadge } from '@/componentes/ClientesComun';
+import { FormularioCliente, VACIO, type Formulario } from '@/componentes/ClientesFormulario';
+import { DetalleCliente, HistorialDelCliente } from '@/componentes/ClientesModales';
+import { ConfirmDialog } from '@/componentes/ConfirmDialog';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { PageHeader } from '@/componentes/PageHeader';
+import { TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Cliente, EstadoCliente, HistorialCliente, Usuario } from '../tipos';
 
@@ -9,22 +21,6 @@ import type { Cliente, EstadoCliente, HistorialCliente, Usuario } from '../tipos
  *  - BTN-05 Ver detalle (solo lectura, RN-CLI-03), BTN-08 Ver historial (CU-CLI-05, INT-055).
  *  - BTN-04 Inhabilitar con confirmación LBL-04 (CU-CLI-04, solo Gerente).
  */
-
-const VACIO = { tipoDocumento: 'DNI', numeroDocumento: '', nombre: '', telefono: '', correo: '', direccion: '' };
-type Formulario = typeof VACIO;
-
-const ETIQUETA_ESTADO: Record<EstadoCliente, string> = { ACTIVO: 'Activo', INACTIVO: 'Inactivo' };
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-PE');
-const legible = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ');
-
-type Pestana = 'vehiculos' | 'ordenes' | 'proformas' | 'comprobantes';
-const PESTANAS: Array<{ clave: Pestana; titulo: string }> = [
-  { clave: 'vehiculos', titulo: 'Vehículos' },
-  { clave: 'ordenes', titulo: 'Mantenimientos / Reparaciones' },
-  { clave: 'proformas', titulo: 'Proformas' },
-  { clave: 'comprobantes', titulo: 'Comprobantes' },
-];
 
 export default function Clientes({ usuario }: { usuario?: Usuario }) {
   const esGerente = usuario?.rol === 'GERENTE';
@@ -47,7 +43,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   // Modales
   const [detalle, setDetalle] = useState<Cliente | null>(null);
   const [historial, setHistorial] = useState<HistorialCliente | null>(null);
-  const [pestana, setPestana] = useState<Pestana>('vehiculos');
   const [confirmando, setConfirmando] = useState<{ cliente: Cliente; accion: 'inhabilitar' | 'reactivar' } | null>(
     null,
   );
@@ -142,7 +137,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   // BTN-08 Ver historial (INT-055)
   const verHistorial = async (c: Cliente) => {
     try {
-      setPestana('vehiculos');
       setHistorial((await api.get<HistorialCliente>(`/clientes/${c.id}/historial`)).data);
     } catch (err) {
       setErrorListado(leerErrorApi(err).mensaje);
@@ -165,411 +159,145 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
     }
   };
 
-  const esRuc = form.tipoDocumento === 'RUC';
-  const sinDocumentoPrevio = editando !== null && editando.numeroDocumento === null;
+  const columnas: Columna<Cliente>[] = [
+    {
+      id: 'documento',
+      header: 'Documento',
+      accessorFn: (c) => c.numeroDocumento ?? '',
+      cell: ({ row: { original: c } }) =>
+        c.numeroDocumento ? (
+          <>
+            <span className="text-muted-foreground">{c.tipoDocumento}</span> {c.numeroDocumento}
+          </>
+        ) : (
+          <span className="text-muted-foreground" title="Registrado en el taller sin documento">
+            Sin documento
+          </span>
+        ),
+    },
+    { id: 'nombre', header: 'Nombres / Razón social', accessorFn: (c) => c.nombre, meta: { clase: 'min-w-48 whitespace-normal' } },
+    { id: 'telefono', header: 'Teléfono', accessorFn: (c) => c.telefono ?? '—' },
+    { id: 'correo', header: 'Correo', accessorFn: (c) => c.correo ?? '—' },
+    { id: 'estado', header: 'Estado', accessorFn: (c) => c.estado, cell: ({ row }) => <EstadoClienteBadge estado={row.original.estado} /> },
+    {
+      id: 'acciones',
+      header: () => <span className="sr-only">Acciones</span>,
+      enableSorting: false,
+      cell: ({ row: { original: c } }) => (
+        <div className="flex justify-end gap-1">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void verDetalle(c)}>
+            Ver detalle
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void verHistorial(c)}>
+            Historial
+          </Button>
+          <Button type="button" variant="ghost" size="sm" disabled={mostrarFormulario} onClick={() => abrirEdicion(c)}>
+            Editar
+          </Button>
+          {esGerente && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={c.estado === 'ACTIVO' ? 'text-destructive-strong' : undefined}
+              onClick={() => {
+                setErrorAccion(null);
+                setConfirmando({ cliente: c, accion: c.estado === 'ACTIVO' ? 'inhabilitar' : 'reactivar' });
+              }}
+            >
+              {c.estado === 'ACTIVO' ? 'Inhabilitar' : 'Reactivar'}
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const textoConfirmar = confirmando?.accion === 'inhabilitar' ? 'Confirmar inhabilitación' : 'Confirmar reactivación';
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Clientes</h2>
-        {!mostrarFormulario && <button onClick={abrirRegistro}>Registrar cliente</button>}
-      </div>
+    <section className="flex flex-col gap-section">
+      <PageHeader
+        titulo="Clientes"
+        acciones={
+          !mostrarFormulario && (
+            <Button type="button" onClick={abrirRegistro}>
+              Registrar cliente
+            </Button>
+          )
+        }
+      />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
 
       {mostrarFormulario && (
-        <form className="tarjeta" onSubmit={guardar} noValidate>
-          <h3>{editando ? `Editar cliente ${editando.nombre}` : 'Nuevo cliente'}</h3>
-          {sinDocumentoPrevio && (
-            <p className="aviso">
-              Este cliente se registró en el taller sin documento. Complete su DNI o RUC para poder venderle una moto o
-              emitirle un comprobante.
-            </p>
-          )}
-          <div className="rejilla">
-            <label className={error?.campo === 'tipoDocumento' ? 'invalido' : ''}>
-              Tipo de documento
-              <select
-                value={form.tipoDocumento}
-                onChange={(e) => setForm({ ...form, tipoDocumento: e.target.value })}
-              >
-                <option value="DNI">DNI (persona natural)</option>
-                <option value="RUC">RUC (persona jurídica)</option>
-              </select>
-            </label>
-            <label className={error?.campo === 'numeroDocumento' ? 'invalido' : ''}>
-              N.° de documento
-              <input
-                inputMode="numeric"
-                maxLength={11}
-                placeholder={esRuc ? '11 dígitos' : '8 dígitos'}
-                value={form.numeroDocumento}
-                onChange={(e) => setForm({ ...form, numeroDocumento: e.target.value })}
-                aria-invalid={error?.campo === 'numeroDocumento'}
-              />
-            </label>
-            <label className={error?.campo === 'nombre' ? 'invalido' : ''}>
-              {esRuc ? 'Razón social' : 'Nombres y apellidos'}
-              <input
-                maxLength={150}
-                value={form.nombre}
-                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                aria-invalid={error?.campo === 'nombre'}
-              />
-            </label>
-            <label className={error?.campo === 'telefono' ? 'invalido' : ''}>
-              <span>
-                Teléfono / celular <span className="sutil">(opcional)</span>
-              </span>
-              <input
-                inputMode="tel"
-                placeholder="9XXXXXXXX"
-                value={form.telefono}
-                onChange={(e) => setForm({ ...form, telefono: e.target.value })}
-                aria-invalid={error?.campo === 'telefono'}
-              />
-            </label>
-            <label className={error?.campo === 'correo' ? 'invalido' : ''}>
-              <span>
-                Correo electrónico <span className="sutil">(opcional)</span>
-              </span>
-              <input
-                type="email"
-                maxLength={100}
-                value={form.correo}
-                onChange={(e) => setForm({ ...form, correo: e.target.value })}
-                aria-invalid={error?.campo === 'correo'}
-              />
-            </label>
-            <label className={error?.campo === 'direccion' ? 'invalido' : ''}>
-              <span>
-                {esRuc ? 'Dirección fiscal' : 'Dirección domiciliaria'} <span className="sutil">(opcional)</span>
-              </span>
-              <input
-                maxLength={200}
-                value={form.direccion}
-                onChange={(e) => setForm({ ...form, direccion: e.target.value })}
-                aria-invalid={error?.campo === 'direccion'}
-              />
-            </label>
-          </div>
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar'}
-            </button>
-          </div>
-        </form>
+        <FormularioCliente
+          editando={editando}
+          form={form}
+          setForm={setForm}
+          error={error}
+          guardando={guardando}
+          guardar={guardar}
+          cancelar={cancelar}
+        />
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Padrón de clientes</h3>
-          <form
-            className="busqueda"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void recargar();
-            }}
-          >
-            <input
-              placeholder="DNI, RUC, nombre o teléfono"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as '' | EstadoCliente)}>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>Padrón de clientes</TituloSeccion>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void recargar();
+          }}
+        >
+          <Campo etiqueta="DNI, RUC, nombre o teléfono" className="w-full sm:w-72">
+            <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Estado" className="w-full sm:w-44">
+            <NativeSelect value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as '' | EstadoCliente)}>
               <option value="ACTIVO">Activos</option>
               <option value="INACTIVO">Inactivos</option>
               <option value="">Todos</option>
-            </select>
-            <button type="submit">Buscar</button>
-          </form>
-        </div>
-        {errorListado && <p className="mensaje error">{errorListado}</p>}
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Documento</th>
-                <th>Nombres / Razón social</th>
-                <th>Teléfono</th>
-                <th>Correo</th>
-                <th>Estado</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {clientes.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    {cargado ? 'MSG-103: No se encontraron clientes que coincidan con la búsqueda.' : 'Cargando…'}
-                  </td>
-                </tr>
-              ) : (
-                clientes.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      {c.numeroDocumento ? (
-                        <>
-                          <span className="sutil">{c.tipoDocumento}</span> {c.numeroDocumento}
-                        </>
-                      ) : (
-                        <span className="sutil" title="Registrado en el taller sin documento">
-                          Sin documento
-                        </span>
-                      )}
-                    </td>
-                    <td>{c.nombre}</td>
-                    <td>{c.telefono ?? '—'}</td>
-                    <td>{c.correo ?? '—'}</td>
-                    <td>
-                      <span className={`estado ${c.estado}`}>{ETIQUETA_ESTADO[c.estado]}</span>
-                    </td>
-                    <td>
-                      <button className="secundario" onClick={() => void verDetalle(c)}>
-                        Ver detalle
-                      </button>
-                      <button className="secundario" onClick={() => void verHistorial(c)}>
-                        Historial
-                      </button>
-                      <button className="secundario" disabled={mostrarFormulario} onClick={() => abrirEdicion(c)}>
-                        Editar
-                      </button>
-                      {esGerente && (
-                        <button
-                          className="secundario"
-                          onClick={() => {
-                            setErrorAccion(null);
-                            setConfirmando({ cliente: c, accion: c.estado === 'ACTIVO' ? 'inhabilitar' : 'reactivar' });
-                          }}
-                        >
-                          {c.estado === 'ACTIVO' ? 'Inhabilitar' : 'Reactivar'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </NativeSelect>
+          </Campo>
+          <Button type="submit" variant="outline">
+            Buscar
+          </Button>
+        </form>
+        {errorListado && <Mensaje tono="error">{errorListado}</Mensaje>}
+        <DataTable
+          columnas={columnas}
+          datos={clientes}
+          idDeFila={(c) => String(c.id)}
+          cargando={!cargado && clientes.length === 0}
+          vacio="MSG-103: No se encontraron clientes que coincidan con la búsqueda."
+        />
+      </section>
 
-      {/* INT_051_DETALLE: solo lectura (RN-CLI-03) */}
-      {detalle && (
-        <div className="fondo-modal" onClick={() => setDetalle(null)}>
-          <div className="modal" role="dialog" aria-label="Detalle del cliente" onClick={(e) => e.stopPropagation()}>
-            <h3>Ficha del cliente</h3>
-            <dl className="ficha">
-              <dt>Documento</dt>
-              <dd>{detalle.numeroDocumento ? `${detalle.tipoDocumento} ${detalle.numeroDocumento}` : 'Sin documento'}</dd>
-              <dt>{detalle.tipoDocumento === 'RUC' ? 'Razón social' : 'Nombres y apellidos'}</dt>
-              <dd>{detalle.nombre}</dd>
-              <dt>Teléfono</dt>
-              <dd>{detalle.telefono ?? '—'}</dd>
-              <dt>Correo</dt>
-              <dd>{detalle.correo ?? '—'}</dd>
-              <dt>Dirección</dt>
-              <dd>{detalle.direccion ?? '—'}</dd>
-              <dt>Estado</dt>
-              <dd>
-                <span className={`estado ${detalle.estado}`}>{ETIQUETA_ESTADO[detalle.estado]}</span>
-              </dd>
-              <dt>Registrado el</dt>
-              <dd>{fecha(detalle.fechaRegistro)}</dd>
-            </dl>
-            <div className="acciones">
-              <button onClick={() => setDetalle(null)}>Cerrar</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {detalle && <DetalleCliente cliente={detalle} cerrar={() => setDetalle(null)} />}
 
-      {/* INT-055: historial vehicular y comercial (CU-CLI-05) */}
-      {historial && (
-        <div className="fondo-modal" onClick={() => setHistorial(null)}>
-          <div className="modal amplio" role="dialog" aria-label="Historial del cliente" onClick={(e) => e.stopPropagation()}>
-            <h3>
-              Historial de {historial.cliente.nombre}{' '}
-              <span className={`estado ${historial.cliente.estado}`}>{ETIQUETA_ESTADO[historial.cliente.estado]}</span>
-            </h3>
-            <div className="pestanas-internas">
-              {PESTANAS.map((p) => (
-                <button
-                  key={p.clave}
-                  className={p.clave === pestana ? '' : 'secundario'}
-                  onClick={() => setPestana(p.clave)}
-                >
-                  {p.titulo} ({historial[p.clave].length})
-                </button>
-              ))}
-            </div>
-            <div className="tabla-scroll">
-              <TablaHistorial historial={historial} pestana={pestana} />
-            </div>
-            <div className="acciones">
-              <button onClick={() => setHistorial(null)}>Cerrar</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {historial && <HistorialDelCliente historial={historial} cerrar={() => setHistorial(null)} />}
 
       {/* LBL-04: confirmación de la baja lógica */}
       {confirmando && (
-        <div className="fondo-modal" onClick={() => setConfirmando(null)}>
-          <div className="modal" role="dialog" aria-label="Confirmar" onClick={(e) => e.stopPropagation()}>
-            <h3>{confirmando.accion === 'inhabilitar' ? 'Inhabilitar cliente' : 'Reactivar cliente'}</h3>
-            <p>
-              {confirmando.accion === 'inhabilitar'
-                ? `¿Confirma la baja lógica de ${confirmando.cliente.nombre}? No podrá asociarse a nuevas ventas ni órdenes de servicio, pero su historial se conserva.`
-                : `¿Reactivar a ${confirmando.cliente.nombre}? Podrá volver a asociarse a ventas y órdenes de servicio.`}
-            </p>
-            {errorAccion && <p className="mensaje error">{errorAccion}</p>}
-            <div className="acciones">
-              <button className="secundario" onClick={() => setConfirmando(null)}>
-                Cancelar
-              </button>
-              <button onClick={() => void confirmarCambioEstado()}>
-                {confirmando.accion === 'inhabilitar' ? 'Confirmar inhabilitación' : 'Confirmar reactivación'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          abierto
+          destructivo={confirmando.accion === 'inhabilitar'}
+          titulo={confirmando.accion === 'inhabilitar' ? 'Inhabilitar cliente' : 'Reactivar cliente'}
+          descripcion={
+            confirmando.accion === 'inhabilitar'
+              ? `¿Confirma la baja lógica de ${confirmando.cliente.nombre}? No podrá asociarse a nuevas ventas ni órdenes de servicio, pero su historial se conserva.`
+              : `¿Reactivar a ${confirmando.cliente.nombre}? Podrá volver a asociarse a ventas y órdenes de servicio.`
+          }
+          textoConfirmar={textoConfirmar}
+          textoOcupado={textoConfirmar}
+          alConfirmar={() => void confirmarCambioEstado()}
+          alCancelar={() => setConfirmando(null)}
+        >
+          {errorAccion && <Mensaje tono="error">{errorAccion}</Mensaje>}
+        </ConfirmDialog>
       )}
     </section>
-  );
-}
-
-function TablaHistorial({ historial, pestana }: { historial: HistorialCliente; pestana: Pestana }) {
-  const vacio = <p className="aviso">No se registran operaciones en este rubro.</p>;
-
-  if (pestana === 'vehiculos') {
-    if (historial.vehiculos.length === 0) return vacio;
-    return (
-      <table>
-        <thead>
-          <tr>
-            <th>Placa</th>
-            <th>Marca / Modelo</th>
-            <th>Año</th>
-            <th>Color</th>
-            <th>Origen</th>
-          </tr>
-        </thead>
-        <tbody>
-          {historial.vehiculos.map((v) => (
-            <tr key={v.motoId}>
-              <td>{v.placa ?? <span className="sutil">Sin placa</span>}</td>
-              <td>{[v.marca, v.modelo].filter(Boolean).join(' ') || '—'}</td>
-              <td>{v.anio ?? '—'}</td>
-              <td>{v.color ?? '—'}</td>
-              <td>
-                {v.origen === 'COMPRA'
-                  ? `Comprada (${v.nroVenta}${v.fechaVenta ? `, ${fecha(v.fechaVenta)}` : ''})`
-                  : 'Atendida en el taller'}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  }
-
-  if (pestana === 'ordenes') {
-    if (historial.ordenes.length === 0) return vacio;
-    return (
-      <table>
-        <thead>
-          <tr>
-            <th>N.° orden</th>
-            <th>Fecha</th>
-            <th>Placa</th>
-            <th>Tipo</th>
-            <th>Descripción</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {historial.ordenes.map((o) => (
-            <tr key={o.id}>
-              <td>{o.nroOrden}</td>
-              <td>{fecha(o.fechaRecepcion)}</td>
-              <td>{o.placa ?? '—'}</td>
-              <td>{legible(o.tipoServicio)}</td>
-              <td className="ajustar">{o.descripcion}</td>
-              <td>
-                <span className={`estado ${o.estado}`}>{legible(o.estado)}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  }
-
-  if (pestana === 'proformas') {
-    if (historial.proformas.length === 0) return vacio;
-    return (
-      <table>
-        <thead>
-          <tr>
-            <th>N.°</th>
-            <th>Fecha</th>
-            <th>Orden</th>
-            <th>Total</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {historial.proformas.map((p) => (
-            <tr key={p.id}>
-              <td>{p.id}</td>
-              <td>{fecha(p.fecha)}</td>
-              <td>{p.nroOrden ?? '—'}</td>
-              <td>{soles(p.total)}</td>
-              <td>{legible(p.estado)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
-  }
-
-  if (historial.comprobantes.length === 0) return vacio;
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th>Comprobante</th>
-          <th>Fecha</th>
-          <th>Transacción</th>
-          <th>Total</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        {historial.comprobantes.map((c) => (
-          <tr key={c.id}>
-            <td>
-              {legible(c.tipo)} {c.numero}
-            </td>
-            <td>{fecha(c.fechaEmision)}</td>
-            <td>{c.transaccion}</td>
-            <td>{soles(c.montoTotal)}</td>
-            <td>
-              <span className={`estado ${c.estado}`}>{legible(c.estado)}</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

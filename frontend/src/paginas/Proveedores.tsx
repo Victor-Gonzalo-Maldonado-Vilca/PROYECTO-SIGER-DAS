@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { Campo } from '@/componentes/Campo';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Modal } from '@/componentes/Modal';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposProveedor, type FormularioProveedor } from '../componentes/CamposProveedor';
 import { ConfirmarEliminacion, DetalleProveedor } from '../componentes/ModalesProveedor';
@@ -131,39 +139,93 @@ export default function Proveedores() {
     if (edicion) actualizar.mutate(edicion);
   };
 
-  return (
-    <section>
-      <div className="encabezado">
-        <h2>Proveedores</h2>
-        {!registro && (
-          <button
+  const columnas: Columna<Proveedor>[] = [
+    { id: 'codigo', header: 'Código', accessorFn: (p) => p.codigo },
+    { id: 'nombre', header: 'Nombre', accessorFn: (p) => p.nombre, meta: { clase: 'min-w-48 whitespace-normal' } },
+    { id: 'ruc', header: 'RUC', accessorFn: (p) => p.ruc },
+    { id: 'rubro', header: 'Rubro', accessorFn: (p) => p.rubro },
+    { id: 'contacto', header: 'Contacto', accessorFn: (p) => p.contacto },
+    {
+      id: 'acciones',
+      header: 'Acciones',
+      enableSorting: false,
+      cell: ({ row: { original: p } }) => (
+        <div className="flex gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => {
               limpiarAvisos();
-              setRegistro(VACIO);
+              verDetalle.mutate(p.id);
             }}
           >
-            Nuevo Proveedor
-          </button>
-        )}
-      </div>
+            Ver Detalle
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              limpiarAvisos();
+              abrirEdicion.mutate(p.id);
+            }}
+          >
+            Editar
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive-strong"
+            onClick={() => {
+              limpiarAvisos();
+              verificar.mutate(p.id);
+            }}
+          >
+            Eliminar
+          </Button>
+        </div>
+      ),
+    },
+  ];
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{leerErrorApi(errorLectura).mensaje}</p>}
+  return (
+    <section className="flex flex-col gap-section">
+      <PageHeader
+        titulo="Proveedores"
+        acciones={
+          !registro && (
+            <Button
+              type="button"
+              onClick={() => {
+                limpiarAvisos();
+                setRegistro(VACIO);
+              }}
+            >
+              Nuevo Proveedor
+            </Button>
+          )
+        }
+      />
+
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+      {errorLectura && <Mensaje tono="error">{leerErrorApi(errorLectura).mensaje}</Mensaje>}
 
       {registro && (
-        <form className="tarjeta" onSubmit={guardarRegistro} noValidate>
-          <h3>Registrar proveedor</h3>
+        <form className={SUPERFICIE} onSubmit={guardarRegistro} noValidate>
+          <TituloSeccion>Registrar proveedor</TituloSeccion>
           <CamposProveedor
             form={registro}
             rubros={rubros.data ?? []}
             error={errorRegistro}
             cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
           />
-          {errorRegistro && <p className="mensaje error">{errorRegistro.mensaje}</p>}
-          <div className="acciones">
-            <button
+          {errorRegistro && <Mensaje tono="error">{errorRegistro.mensaje}</Mensaje>}
+          <Acciones>
+            <Button
               type="button"
-              className="secundario"
+              variant="outline"
               disabled={registrar.isPending}
               onClick={() => {
                 limpiarAvisos();
@@ -171,120 +233,63 @@ export default function Proveedores() {
               }}
             >
               Cancelar
-            </button>
-            <button type="submit" disabled={registrar.isPending}>
+            </Button>
+            <Button type="submit" disabled={registrar.isPending}>
               {registrar.isPending ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
+            </Button>
+          </Acciones>
         </form>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Listado de proveedores</h3>
-          <form className="busqueda" onSubmit={buscar}>
-            <input
-              aria-label="Búsqueda por nombre o RUC"
-              placeholder="Nombre o RUC"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <button type="submit">Buscar</button>
-            <button
-              type="button"
-              className="secundario"
-              onClick={() => {
-                limpiarAvisos();
-                setBusqueda('');
-                setFiltro('');
-              }}
-            >
-              Limpiar Filtro
-            </button>
-          </form>
-        </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Nombre</th>
-                <th>RUC</th>
-                <th>Rubro</th>
-                <th>Contacto</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {proveedores.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    {lista.isPending
-                      ? 'Cargando…'
-                      : lista.isError
-                        ? 'No se pudo cargar el listado.'
-                        : filtro
-                          ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
-                          : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'}
-                  </td>
-                </tr>
-              ) : (
-                proveedores.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.codigo}</td>
-                    <td>{p.nombre}</td>
-                    <td>{p.ruc}</td>
-                    <td>{p.rubro}</td>
-                    <td>{p.contacto}</td>
-                    <td>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          verDetalle.mutate(p.id);
-                        }}
-                      >
-                        Ver Detalle
-                      </button>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          abrirEdicion.mutate(p.id);
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          verificar.mutate(p.id);
-                        }}
-                      >
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>Listado de proveedores</TituloSeccion>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar}>
+          <Campo etiqueta="Búsqueda por nombre o RUC" className="w-full sm:w-72">
+            <Input placeholder="Nombre o RUC" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </Campo>
+          <Button type="submit" variant="outline">
+            Buscar
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              limpiarAvisos();
+              setBusqueda('');
+              setFiltro('');
+            }}
+          >
+            Limpiar Filtro
+          </Button>
+        </form>
+        <DataTable
+          columnas={columnas}
+          datos={proveedores}
+          idDeFila={(p) => String(p.id)}
+          cargando={lista.isPending}
+          vacio={
+            lista.isError
+              ? 'No se pudo cargar el listado.'
+              : filtro
+                ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
+                : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'
+          }
+        />
+      </section>
 
       {detalle && <DetalleProveedor proveedor={detalle} cerrar={() => setDetalle(null)} />}
 
       {edicion && (
-        <div className="fondo-modal">
-          <form
-            className="modal amplio"
-            role="dialog"
-            aria-label="Edición del proveedor"
-            onSubmit={guardarEdicion}
-            noValidate
-          >
-            <h3>Editar proveedor</h3>
+        <Modal
+          amplio
+          titulo="Editar proveedor"
+          ocupado={actualizar.isPending}
+          alCerrar={() => {
+            limpiarAvisos();
+            setEdicion(null);
+          }}
+        >
+          <form className="flex flex-col gap-4" onSubmit={guardarEdicion} noValidate>
             <CamposProveedor
               edicion
               form={edicion.form}
@@ -292,11 +297,11 @@ export default function Proveedores() {
               error={errorEdicion}
               cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
             />
-            {errorEdicion && <p className="mensaje error">{errorEdicion.mensaje}</p>}
-            <div className="acciones">
-              <button
+            {errorEdicion && <Mensaje tono="error">{errorEdicion.mensaje}</Mensaje>}
+            <Acciones>
+              <Button
                 type="button"
-                className="secundario"
+                variant="outline"
                 disabled={actualizar.isPending}
                 onClick={() => {
                   limpiarAvisos();
@@ -304,13 +309,13 @@ export default function Proveedores() {
                 }}
               >
                 Cancelar
-              </button>
-              <button type="submit" disabled={actualizar.isPending}>
+              </Button>
+              <Button type="submit" disabled={actualizar.isPending}>
                 {actualizar.isPending ? 'Guardando…' : 'Guardar'}
-              </button>
-            </div>
+              </Button>
+            </Acciones>
           </form>
-        </div>
+        </Modal>
       )}
 
       {aEliminar && (
