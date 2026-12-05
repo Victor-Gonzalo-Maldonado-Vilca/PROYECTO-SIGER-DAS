@@ -10,7 +10,7 @@ La arquitectura es **N-Capas Cliente-Servidor con principios de Clean Architectu
 | Dominio | Entidades, reglas e interfaces de repositorio | `backend/src/dominio/` |
 | Acceso a Datos | TypeORM: repositorios y Unidad de Trabajo (commit/rollback) | `backend/src/acceso_datos/` |
 | Persistencia | PostgreSQL 15 (`db_siger`) | `db/init/*.sql` |
-| Integraciones | SUNAT y job de pendientes (pendiente) | `backend/src/integraciones/` |
+| Integraciones | SUNAT simulada y job de reintentos | `backend/src/integraciones/` |
 
 **Regla de dependencias:** `dominio/` no importa nada de las otras carpetas. `aplicacion/` solo importa de `dominio/`. Las implementaciones concretas (TypeORM, bcrypt, JWT) se conectan únicamente en `backend/src/main.ts`.
 

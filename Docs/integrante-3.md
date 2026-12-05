@@ -12,7 +12,7 @@ MOD-08 Comprobantes (con EDU-0018) · MOD-02 Órdenes · MOD-04 Ventas · MOD-03
 - **Decisión de la fase 3:** al guardar un umbral se evalúa la alerta de inmediato (la ilación solo recalcula el semáforo), para que TBL-36 no contradiga al semáforo.
 - **Fase 4 hecha en código (2026-12-01):** script `044` (`tab_cs.observaciones` y `version`); ILA-0002 (detalle de solo lectura con firma y MSG-39), ILA-0003 (placa editable, bloqueada con firma), ILA-0004 (`EliminarOrdenServicio`, MSG-31 a MSG-34 y motivo en la auditoría), ILA-0076 (filtros, LBL-06, MSG-06 y detalle), ILA-0077 y ILA-0078 (`GestionarConformidad`, MSG-07 y MSG-08). Probado con unitarias; las pruebas con BD de la fase 4 quedan para el cierre.
 - **Decisiones de la fase 4:** MSG-07 y MSG-08 llevan el motivo, como MSG-05; la conformidad no se elimina si la orden tiene comprobante vinculado o está `ENTREGADO`; «movimientos» de ILA-0004 son repuestos, proforma (en cualquier estado) y comprobante; el listado de conformidades devuelve `{ total, filas }`.
-- **Pendiente de las fases 0 a 3:** la pantalla de venta de repuestos.
+- **Pantalla de venta de repuestos (2026-12-05):** la entregó el Integrante 1 como pestaña de «Inventario».
 - Decisión tomada: si SUNAT no responde al enviar un comprobante «Listo», queda numerado y el job lo reintenta (la ilación dice que sigue «Listo»; no se puede devolver el número sin crear huecos).
 
 ## Punto de partida

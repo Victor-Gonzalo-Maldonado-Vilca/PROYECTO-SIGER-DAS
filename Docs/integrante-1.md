@@ -1,12 +1,12 @@
 # Integrante 1 — MOD-06 Proveedores y MOD-09 Financiero y Reportes
 
-Lo hecho. Lo que falta está en [I1-pendiente-I3.md](I1-pendiente-I3.md). Actualizado: 2026-12-04. El estado por ILA manda en [requisitos/estado.md](requisitos/estado.md).
+Lo hecho. Lo que falta está en [I1-pendiente-I3.md](I1-pendiente-I3.md). Actualizado: 2026-12-05. El estado por ILA manda en [requisitos/estado.md](requisitos/estado.md).
 
 ## Resumen
 
 Las 23 ILA asignadas están **completas**.
 
-La ILA-0064 está en `integrante-1`; el resto, en `main`. Al actualizar, aplica los scripts `040` (necesario para la ILA-0064) y `066` a `070`.
+La ILA-0064 y los cambios del 2026-12-05 salen de `integrante-1`; el resto ya estaba en `main`. Al actualizar, aplica los scripts `040` (necesario para la ILA-0064) y `066` a `070`.
 
 ## Completado
 
@@ -23,7 +23,12 @@ La ILA-0064 está en `integrante-1`; el resto, en `main`. Al actualizar, aplica 
 | MOD-09 | 0064 | Productos más vendidos por período y categoría | `040` (Integrante 3) |
 | MOD-09 | 0065 | Modelos de motos con mayor salida, por tipo de vehículo | `066` |
 
-Además: el kardex de MOD-03 se ordena por el orden real de los movimientos (PR #9).
+Además:
+
+- El kardex de MOD-03 se ordena por el orden real de los movimientos (PR #9).
+- «Inventario» tiene la pestaña «Venta de repuestos» sobre `POST /inventario/ventas-repuesto` (soporte sin ILA propia; D4 de [integrante-3.md](integrante-3.md)).
+- Las tarjetas de ILA-0064 e ILA-0065 muestran su código de ilación y un banner informativo.
+- El PDF del reporte parte en líneas los nombres largos y repite el encabezado de tabla en cada página.
 
 ## Decisiones que conviene conocer
 

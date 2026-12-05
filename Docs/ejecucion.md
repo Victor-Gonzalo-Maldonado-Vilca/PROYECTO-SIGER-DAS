@@ -79,6 +79,11 @@ docker exec siger-db psql -v ON_ERROR_STOP=1 -U siger -d db_siger -f /docker-ent
 | `023_cuenta_desactivacion.sql` | Integrante 2 | MOD-01 Fecha de baja al desactivar cuentas |
 | `024_perfil_nombre_unico.sql` | Integrante 2 | MOD-01 Nombre de perfil único sin distinguir mayúsculas |
 | `025_perfil_version.sql` | Integrante 2 | MOD-01 Bloqueo optimista al editar perfiles |
+| `040_venta_repuesto.sql` | Integrante 3 | MOD-03/MOD-09 Venta de repuestos y productos más vendidos (ILA-0064) |
+| `041_datos_fiscales.sql` | Integrante 3 | MOD-08 Datos fiscales con baja lógica |
+| `042_comprobante_borrador.sql` | Integrante 3 | MOD-08 Comprobante en borrador, con serie y número opcionales |
+| `043_alerta_stock.sql` | Integrante 3 | MOD-03 Alertas de stock mínimo; sin él fallan las salidas y entradas de stock |
+| `044_conformidad_edicion.sql` | Integrante 3 | MOD-02 Conformidad editable |
 | `060_proveedores.sql` | Integrante 1 | MOD-06 Proveedores |
 | `061_tipos_transaccion.sql` | Integrante 1 | MOD-09 Tipos de transacción |
 | `062_gastos_operativos.sql` | Integrante 1 | MOD-09 Gastos operativos |
