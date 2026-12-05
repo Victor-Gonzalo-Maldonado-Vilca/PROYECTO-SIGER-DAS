@@ -1,3 +1,11 @@
+import { Campo } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { TituloSeccion } from '@/componentes/Panel';
+import { StatCard } from '@/componentes/StatCard';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -22,88 +30,83 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
   };
 
   return (
-    <div className="tarjeta">
-      <h3>Total de ingresos por área y período</h3>
-      <form className="busqueda" onSubmit={enviar} noValidate>
-        <select
-          aria-label="Tipo de período"
-          value={filtro.tipo}
-          onChange={(e) => {
-            const tipo = e.target.value as 'SEMANAL' | 'MENSUAL';
-            setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
-          }}
-        >
-          <option value="SEMANAL">Semanal</option>
-          <option value="MENSUAL">Mensual</option>
-        </select>
-        <input
-          type="date"
-          aria-label="Fecha de inicio"
-          value={filtro.desde}
-          onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Fecha de fin"
-          value={filtro.hasta}
-          onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
-        />
-        <select aria-label="Área de negocio" value={filtro.areaId} onChange={(e) => setFiltro({ ...filtro, areaId: e.target.value })}>
-          <option value="">Todas las áreas</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nombre}
-            </option>
-          ))}
-        </select>
-        <button type="submit" disabled={consultar.isPending}>
+    <section className="flex flex-col gap-3">
+      <TituloSeccion>Total de ingresos por área y período</TituloSeccion>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
+        <Campo etiqueta="Tipo de período" className="w-full sm:w-40">
+          <NativeSelect
+            value={filtro.tipo}
+            onChange={(e) => {
+              const tipo = e.target.value as 'SEMANAL' | 'MENSUAL';
+              setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
+            }}
+          >
+            <option value="SEMANAL">Semanal</option>
+            <option value="MENSUAL">Mensual</option>
+          </NativeSelect>
+        </Campo>
+        <Campo etiqueta="Fecha de inicio" className="w-full sm:w-44">
+          <Input type="date" value={filtro.desde} onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Fecha de fin" className="w-full sm:w-44">
+          <Input type="date" value={filtro.hasta} onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Área de negocio" className="w-full sm:w-56">
+          <NativeSelect value={filtro.areaId} onChange={(e) => setFiltro({ ...filtro, areaId: e.target.value })}>
+            <option value="">Todas las áreas</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nombre}
+              </option>
+            ))}
+          </NativeSelect>
+        </Campo>
+        <Button type="submit" disabled={consultar.isPending}>
           {consultar.isPending ? 'Consultando…' : 'Consultar'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="secundario"
+          variant="ghost"
           onClick={() => {
             setFiltro(inicial());
             consultar.reset();
           }}
         >
           Limpiar Filtros
-        </button>
+        </Button>
       </form>
-      {consultar.error && <p className="mensaje error">{leerErrorApi(consultar.error).mensaje}</p>}
+      {consultar.error && <Mensaje tono="error">{leerErrorApi(consultar.error).mensaje}</Mensaje>}
       {resultado && (
         <>
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Área</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
+          <StatCard etiqueta="Total general de ingresos" valor={`S/ ${resultado.total.toFixed(2)}`} />
+          <div className="overflow-hidden rounded-lg border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Área</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {resultado.areas.length === 0 ? (
-                  <tr>
-                    <td colSpan={2} className="sutil">
+                  <TableRow>
+                    <TableCell colSpan={2} className="text-muted-foreground">
                       No hay ingresos en el período consultado.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   resultado.areas.map((a) => (
-                    <tr key={a.areaId}>
-                      <td>{a.area}</td>
-                      <td>S/ {a.total.toFixed(2)}</td>
-                    </tr>
+                    <TableRow key={a.areaId}>
+                      <TableCell>{a.area}</TableCell>
+                      <TableCell className="text-right">S/ {a.total.toFixed(2)}</TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-          <p>
-            <strong>Total general de ingresos: S/ {resultado.total.toFixed(2)}</strong>
-          </p>
         </>
       )}
-    </div>
+    </section>
   );
 }

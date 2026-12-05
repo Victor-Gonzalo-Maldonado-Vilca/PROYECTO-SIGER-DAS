@@ -1,3 +1,10 @@
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -28,107 +35,100 @@ export default function ProductosMasVendidos() {
   };
 
   return (
-    <div className="tarjeta">
-      <h3>
-        Productos más vendidos <span className="sutil">ILA-0064</span>
-      </h3>
-      <p className="banner">
+    <section className="flex flex-col gap-3">
+      <TituloSeccion detalle="ILA-0064">Productos más vendidos</TituloSeccion>
+      <p data-slot="texto" className="text-sm text-pretty text-muted-foreground">
         Ranking de repuestos vendidos en el período, de mayor a menor cantidad. Elija el rango y la categoría.
       </p>
-      <form className="busqueda" onSubmit={enviar} noValidate>
-        <select
-          aria-label="Tipo de período de productos"
-          value={filtro.tipo}
-          onChange={(e) => {
-            const tipo = e.target.value as TipoPeriodo;
-            setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
-          }}
-        >
-          <option value="SEMANAL">Semanal</option>
-          <option value="MENSUAL">Mensual</option>
-        </select>
-        <input
-          type="date"
-          aria-label="Fecha de inicio de productos"
-          value={filtro.desde}
-          onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Fecha de fin de productos"
-          value={filtro.hasta}
-          onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
-        />
-        <select
-          aria-label="Categoría"
-          value={filtro.categoria}
-          disabled={categorias.isPending}
-          onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}
-        >
-          <option value="TODAS">Todas las categorías</option>
-          {categorias.data?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre}
-            </option>
-          ))}
-        </select>
-        <button type="submit" disabled={consultar.isPending}>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
+        <Campo etiqueta="Tipo de período de productos" className="w-full sm:w-56">
+          <NativeSelect
+            value={filtro.tipo}
+            onChange={(e) => {
+              const tipo = e.target.value as TipoPeriodo;
+              setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
+            }}
+          >
+            <option value="SEMANAL">Semanal</option>
+            <option value="MENSUAL">Mensual</option>
+          </NativeSelect>
+        </Campo>
+        <Campo etiqueta="Fecha de inicio de productos" className="w-full sm:w-56">
+          <Input type="date" value={filtro.desde} onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Fecha de fin de productos" className="w-full sm:w-56">
+          <Input type="date" value={filtro.hasta} onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Categoría" className="w-full sm:w-56">
+          <NativeSelect
+            value={filtro.categoria}
+            disabled={categorias.isPending}
+            onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}
+          >
+            <option value="TODAS">Todas las categorías</option>
+            {categorias.data?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
+          </NativeSelect>
+        </Campo>
+        <Button type="submit" disabled={consultar.isPending}>
           {consultar.isPending ? 'Generando…' : 'Generar Estadística'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="secundario"
+          variant="ghost"
           onClick={() => {
             setFiltro(inicial());
             consultar.reset();
           }}
         >
           Limpiar Filtros
-        </button>
+        </Button>
       </form>
 
-      {error && <p className="mensaje error">{leerErrorApi(error).mensaje}</p>}
-      {resultado?.mensaje && <p className="sutil">{resultado.mensaje}</p>}
+      {error && <Mensaje tono="error">{leerErrorApi(error).mensaje}</Mensaje>}
+      {resultado?.mensaje && <p data-slot="texto" className="text-sm text-muted-foreground">{resultado.mensaje}</p>}
 
       {resultado && resultado.productos.length > 0 && (
         <>
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Puesto</th>
-                  <th>Código</th>
-                  <th>Producto</th>
-                  <th>Categoría</th>
-                  <th>Cantidad vendida</th>
-                  <th>Monto total</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="overflow-hidden rounded-lg border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-right">Puesto</TableHead>
+                  <TableHead>Código</TableHead>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>Categoría</TableHead>
+                  <TableHead className="text-right">Cantidad vendida</TableHead>
+                  <TableHead className="text-right">Monto total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {resultado.productos.map((p, i) => (
-                  <tr key={p.codigo}>
-                    <td>{i + 1}</td>
-                    <td>{p.codigo}</td>
-                    <td>{p.nombre}</td>
-                    <td>{p.categoria}</td>
-                    <td>{p.cantidad}</td>
-                    <td>S/ {p.monto.toFixed(2)}</td>
-                  </tr>
+                  <TableRow key={p.codigo}>
+                    <TableCell className="text-right">{i + 1}</TableCell>
+                    <TableCell>{p.codigo}</TableCell>
+                    <TableCell className="whitespace-normal">{p.nombre}</TableCell>
+                    <TableCell>{p.categoria}</TableCell>
+                    <TableCell className="text-right">{p.cantidad}</TableCell>
+                    <TableCell className="text-right">S/ {p.monto.toFixed(2)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-          <h3>Top de productos por cantidad</h3>
-          <div className="rejilla">
+          <h3 data-slot="titulo-bloque" className="text-base font-semibold">Top de productos por cantidad</h3>
+          <div className={REJILLA}>
             {resultado.productos.slice(0, 5).map((p) => (
-              <label key={p.codigo}>
-                {p.nombre}: {p.cantidad}
-                <meter min={0} max={maximo} value={p.cantidad} />
-              </label>
+              <Campo key={p.codigo} etiqueta={`${p.nombre}: ${p.cantidad}`}>
+                <meter className="h-4 w-full" min={0} max={maximo} value={p.cantidad} />
+              </Campo>
             ))}
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

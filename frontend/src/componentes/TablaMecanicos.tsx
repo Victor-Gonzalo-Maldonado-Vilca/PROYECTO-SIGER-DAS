@@ -1,35 +1,36 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import type { IngresoMecanico } from '../tipos';
 
 // TBL-30 (ILA-0058) y TBL-38 (ILA-0060).
 export function TablaMecanicos({ filas }: { filas: IngresoMecanico[] }) {
   return (
-    <div className="tabla-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Mecánico</th>
-            <th>Servicios atendidos</th>
-            <th>Monto</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div className="overflow-hidden rounded-lg border bg-card">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Mecánico</TableHead>
+            <TableHead className="text-right">Servicios atendidos</TableHead>
+            <TableHead className="text-right">Monto</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {filas.length === 0 ? (
-            <tr>
-              <td colSpan={3} className="sutil">
+            <TableRow>
+              <TableCell colSpan={3} className="text-muted-foreground">
                 No hay ingresos de taller en el período.
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ) : (
             filas.map((f) => (
-              <tr key={f.empleadoId}>
-                <td>{f.mecanico}</td>
-                <td>{f.servicios}</td>
-                <td>S/ {f.total.toFixed(2)}</td>
-              </tr>
+              <TableRow key={f.empleadoId}>
+                <TableCell>{f.mecanico}</TableCell>
+                <TableCell className="text-right">{f.servicios}</TableCell>
+                <TableCell className="text-right">S/ {f.total.toFixed(2)}</TableCell>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

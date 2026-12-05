@@ -1,3 +1,5 @@
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import type { ReporteGenerado } from '../tipos';
 import { TablaMecanicos } from './TablaMecanicos';
 
@@ -14,55 +16,58 @@ export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'de
 
   return (
     <>
-      <h3>Resumen por área</h3>
-      <div className="tabla-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Área</th>
-              <th>Ingresos</th>
-              <th>Egresos</th>
-              <th>Utilidad</th>
-            </tr>
-          </thead>
-          <tbody>
+      <h3 data-slot="titulo-bloque" className="text-base font-semibold">Resumen por área</h3>
+      <div className="overflow-hidden rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Área</TableHead>
+              <TableHead className="text-right">Ingresos</TableHead>
+              <TableHead className="text-right">Egresos</TableHead>
+              <TableHead className="text-right">Utilidad</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {reporte.detalle.map((f) => (
-              <tr key={f.areaId ?? f.area}>
-                <td>{f.area}</td>
-                <td>{soles(f.ingresos)}</td>
-                <td>{soles(f.egresos)}</td>
-                <td>{soles(f.utilidad)}</td>
-              </tr>
+              <TableRow key={f.areaId ?? f.area}>
+                <TableCell>{f.area}</TableCell>
+                <TableCell className="text-right">{soles(f.ingresos)}</TableCell>
+                <TableCell className="text-right">{soles(f.egresos)}</TableCell>
+                <TableCell className="text-right">{soles(f.utilidad)}</TableCell>
+              </TableRow>
             ))}
-            <tr>
-              <th>Total</th>
-              <th>{soles(ingresos)}</th>
-              <th>{soles(total('egresos'))}</th>
-              <th>{soles(total('utilidad'))}</th>
-            </tr>
-          </tbody>
-        </table>
+          </TableBody>
+          <TableFooter>
+            <TableRow className="font-semibold">
+              <TableCell>Total</TableCell>
+              <TableCell className="text-right">{soles(ingresos)}</TableCell>
+              <TableCell className="text-right">{soles(total('egresos'))}</TableCell>
+              <TableCell className="text-right">{soles(total('utilidad'))}</TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
       </div>
 
-      <h3>Comparativo de ingresos por área</h3>
+      <h3 data-slot="titulo-bloque" className="text-base font-semibold">Comparativo de ingresos por área</h3>
       {ingresos === 0 ? (
-        <p className="sutil">No hay ingresos en el período del reporte.</p>
+        <p data-slot="texto" className="text-sm text-muted-foreground">No hay ingresos en el período del reporte.</p>
       ) : (
-        <div className="rejilla">
+        <div className={REJILLA}>
           {areas.map((f) => (
-            <label key={f.areaId}>
-              {f.area}: {soles(f.ingresos)} ({Math.round((f.ingresos / ingresos) * 100)} %)
-              <meter min={0} max={ingresos} value={f.ingresos} />
-            </label>
+            <Campo key={f.areaId} etiqueta={`${f.area}: ${soles(f.ingresos)} (${Math.round((f.ingresos / ingresos) * 100)} %)`}>
+              <meter className="h-4 w-full" min={0} max={ingresos} value={f.ingresos} />
+            </Campo>
           ))}
         </div>
       )}
 
       {reporte.rendimiento && (
         <>
-          <h3>Rendimiento por mecánico</h3>
+          <h3 data-slot="titulo-bloque" className="text-base font-semibold">Rendimiento por mecánico</h3>
           {reporte.rendimientoActual && (
-            <p className="sutil">Este reporte no guardó el rendimiento: se muestra con los datos actuales.</p>
+            <p data-slot="texto" className="text-sm text-muted-foreground">
+              Este reporte no guardó el rendimiento: se muestra con los datos actuales.
+            </p>
           )}
           <TablaMecanicos filas={reporte.rendimiento} />
         </>

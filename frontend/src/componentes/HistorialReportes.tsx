@@ -1,3 +1,10 @@
+import { Campo } from '@/componentes/Campo';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Modal } from '@/componentes/Modal';
+import { Acciones, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -81,35 +88,75 @@ export function HistorialReportes() {
   const reportes = lista.data ?? [];
   const reporte = seleccion === null ? undefined : detalle.data;
 
-  return (
-    <div className="tarjeta">
-      <h3>Historial de reportes</h3>
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorPagina && <p className="mensaje error">{leerErrorApi(errorPagina).mensaje}</p>}
+  const columnas: Columna<FilaReporte>[] = [
+    { id: 'codigo', header: 'Código', accessorFn: (r) => r.codigo },
+    { id: 'periodo', header: 'Período', accessorFn: (r) => r.desde, cell: ({ row: { original: r } }) => `${dia(r.desde)} – ${dia(r.hasta)}` },
+    { id: 'area', header: 'Área', accessorFn: (r) => r.area },
+    {
+      id: 'generado',
+      header: 'Generado',
+      accessorFn: (r) => r.fechaGeneracion,
+      cell: ({ row }) => new Date(row.original.fechaGeneracion).toLocaleString('es-PE'),
+    },
+    {
+      id: 'acciones',
+      header: 'Acciones',
+      enableSorting: false,
+      cell: ({ row: { original: r } }) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              limpiarAvisos();
+              setSeleccion(r.id);
+            }}
+          >
+            Ver
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive-strong"
+            onClick={() => {
+              limpiarAvisos();
+              setMotivo('');
+              setAEliminar(r);
+            }}
+          >
+            Eliminar
+          </Button>
+        </div>
+      ),
+    },
+  ];
+  const cancelarEliminacion = () => {
+    limpiarAvisos();
+    setAEliminar(null);
+  };
 
-      <form className="busqueda" onSubmit={buscar} noValidate>
-        <input
-          aria-label="Buscar por código o área"
-          placeholder="Código o área"
-          value={criterios.q}
-          onChange={(e) => setCriterios({ ...criterios, q: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Período desde"
-          value={criterios.desde}
-          onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Período hasta"
-          value={criterios.hasta}
-          onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
-        />
-        <button type="submit">Buscar</button>
-        <button
+  return (
+    <section className="flex flex-col gap-3">
+      <TituloSeccion>Historial de reportes</TituloSeccion>
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+      {errorPagina && <Mensaje tono="error">{leerErrorApi(errorPagina).mensaje}</Mensaje>}
+
+      <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
+        <Campo etiqueta="Buscar por código o área" className="w-full sm:w-64">
+          <Input placeholder="Código o área" value={criterios.q} onChange={(e) => setCriterios({ ...criterios, q: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Período desde" className="w-full sm:w-44">
+          <Input type="date" value={criterios.desde} onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Período hasta" className="w-full sm:w-44">
+          <Input type="date" value={criterios.hasta} onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })} />
+        </Campo>
+        <Button type="submit" variant="outline">Buscar</Button>
+        <Button
           type="button"
-          className="secundario"
+          variant="ghost"
           onClick={() => {
             limpiarAvisos();
             setCriterios(SIN_FILTRO);
@@ -117,84 +164,40 @@ export function HistorialReportes() {
           }}
         >
           Limpiar filtros
-        </button>
+        </Button>
       </form>
 
-      <div className="tabla-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Período</th>
-              <th>Área</th>
-              <th>Generado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reportes.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="sutil">
-                  {lista.isPending ? 'Cargando…' : lista.isError ? 'No se pudo cargar el listado.' : 'No hay reportes.'}
-                </td>
-              </tr>
-            ) : (
-              reportes.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.codigo}</td>
-                  <td>
-                    {dia(r.desde)} – {dia(r.hasta)}
-                  </td>
-                  <td>{r.area}</td>
-                  <td>{new Date(r.fechaGeneracion).toLocaleString('es-PE')}</td>
-                  <td className="acciones-fila">
-                    <button
-                      className="secundario"
-                      onClick={() => {
-                        limpiarAvisos();
-                        setSeleccion(r.id);
-                      }}
-                    >
-                      Ver
-                    </button>
-                    <button
-                      className="secundario"
-                      onClick={() => {
-                        limpiarAvisos();
-                        setMotivo('');
-                        setAEliminar(r);
-                      }}
-                    >
-                      Eliminar
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columnas={columnas}
+        datos={reportes}
+        idDeFila={(r) => String(r.id)}
+        cargando={lista.isPending}
+        vacio={lista.isError ? 'No se pudo cargar el listado.' : 'No hay reportes.'}
+      />
 
       {reporte && (
         <>
-          <div className="documento-imprimible">
-            <h3>Reporte financiero {reporte.codigo}</h3>
-            <p>
+          <div className="documento-imprimible flex flex-col gap-3">
+            <TituloSeccion>Reporte financiero {reporte.codigo}</TituloSeccion>
+            <p data-slot="texto" className="text-sm">
               Período {dia(reporte.desde)} – {dia(reporte.hasta)} · {reporte.area}
             </p>
             <ResumenReporte reporte={reporte} />
           </div>
-          <div className="acciones no-imprimir">
-            <button
-              className="secundario"
+          <Acciones className="no-imprimir">
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => {
                 limpiarAvisos();
                 setSeleccion(null);
               }}
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               disabled={exportar.isPending}
               onClick={() => {
                 limpiarAvisos();
@@ -202,57 +205,40 @@ export function HistorialReportes() {
               }}
             >
               {exportar.isPending ? 'Generando…' : 'Exportar PDF'}
-            </button>
-            <button disabled={imprimir.isPending} onClick={() => imprimir.mutate(reporte.id)}>
+            </Button>
+            <Button type="button" disabled={imprimir.isPending} onClick={() => imprimir.mutate(reporte.id)}>
               {imprimir.isPending ? 'Preparando…' : 'Imprimir'}
-            </button>
-          </div>
+            </Button>
+          </Acciones>
         </>
       )}
 
       {aEliminar && (
-        <div className="fondo-modal">
+        <Modal titulo={`Eliminar reporte ${aEliminar.codigo}`} alCerrar={cancelarEliminacion} ocupado={eliminar.isPending}>
           <form
-            className="modal"
-            role="dialog"
-            aria-label="Confirmar eliminación"
+            className="flex flex-col gap-4"
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
               eliminar.mutate(aEliminar.id);
             }}
           >
-            <h3>Eliminar reporte {aEliminar.codigo}</h3>
-            <p>¿Está seguro de que desea eliminar el reporte seleccionado?</p>
-            <label className={eliminar.error ? 'invalido' : ''}>
-              Motivo de eliminación
-              <input
-                maxLength={200}
-                value={motivo}
-                aria-invalid={Boolean(eliminar.error)}
-                onChange={(e) => setMotivo(e.target.value)}
-              />
-            </label>
-            {eliminar.error && <p className="mensaje error">{leerErrorApi(eliminar.error).mensaje}</p>}
-            <div className="acciones">
-              <button
-                type="button"
-                className="secundario"
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setAEliminar(null);
-                }}
-              >
+            <p data-slot="texto" className="text-sm">¿Está seguro de que desea eliminar el reporte seleccionado?</p>
+            <Campo etiqueta="Motivo de eliminación">
+              <Input maxLength={200} value={motivo} aria-invalid={Boolean(eliminar.error)} onChange={(e) => setMotivo(e.target.value)} />
+            </Campo>
+            {eliminar.error && <Mensaje tono="error">{leerErrorApi(eliminar.error).mensaje}</Mensaje>}
+            <Acciones>
+              <Button type="button" variant="outline" disabled={eliminar.isPending} onClick={cancelarEliminacion}>
                 Cancelar
-              </button>
-              <button type="submit" disabled={eliminar.isPending}>
+              </Button>
+              <Button type="submit" variant="destructive" disabled={eliminar.isPending}>
                 {eliminar.isPending ? 'Eliminando…' : 'Confirmar Eliminación'}
-              </button>
-            </div>
+              </Button>
+            </Acciones>
           </form>
-        </div>
+        </Modal>
       )}
-    </div>
+    </section>
   );
 }

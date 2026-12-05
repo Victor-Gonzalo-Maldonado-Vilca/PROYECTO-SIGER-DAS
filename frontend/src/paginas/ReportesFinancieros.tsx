@@ -1,3 +1,10 @@
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -23,7 +30,6 @@ export default function ReportesFinancieros() {
   });
   const error = generar.error ? leerErrorApi(generar.error) : null;
   const errorPagina = error ?? (areas.error ? leerErrorApi(areas.error) : null);
-  const clase = (campo: string) => (error?.campo === campo ? 'invalido' : '');
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -31,18 +37,16 @@ export default function ReportesFinancieros() {
   };
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Reportes financieros</h2>
-      </div>
+    <section className="flex flex-col gap-section">
+      <PageHeader titulo="Reportes financieros" />
 
-      <form className="tarjeta" onSubmit={enviar} noValidate>
-        <h3>Generar reporte por período</h3>
-        <div className="rejilla">
-          <label className={clase('tipoPeriodo')}>
-            Tipo de período
-            <select
+      <form className={SUPERFICIE} onSubmit={enviar} noValidate>
+        <TituloSeccion>Generar reporte por período</TituloSeccion>
+        <div className={REJILLA}>
+          <Campo etiqueta="Tipo de período">
+            <NativeSelect
               value={form.tipoPeriodo}
+              aria-invalid={error?.campo === 'tipoPeriodo'}
               onChange={(e) => {
                 const tipoPeriodo = e.target.value as TipoPeriodo;
                 setForm({ ...form, tipoPeriodo, ...periodoActual(tipoPeriodo) });
@@ -50,38 +54,35 @@ export default function ReportesFinancieros() {
             >
               <option value="SEMANAL">Semanal</option>
               <option value="MENSUAL">Mensual</option>
-            </select>
-          </label>
-          <label className={clase('desde')}>
-            Fecha de inicio
-            <input
+            </NativeSelect>
+          </Campo>
+          <Campo etiqueta="Fecha de inicio">
+            <Input
               type="date"
               aria-invalid={error?.campo === 'desde'}
               value={form.desde}
               onChange={(e) => setForm({ ...form, desde: e.target.value })}
             />
-          </label>
-          <label>
-            Fecha de fin
-            <input type="date" value={form.hasta} onChange={(e) => setForm({ ...form, hasta: e.target.value })} />
-          </label>
-          <label className={clase('areaId')}>
-            Área de negocio
-            <select value={form.areaId} onChange={(e) => setForm({ ...form, areaId: e.target.value })}>
+          </Campo>
+          <Campo etiqueta="Fecha de fin">
+            <Input type="date" value={form.hasta} onChange={(e) => setForm({ ...form, hasta: e.target.value })} />
+          </Campo>
+          <Campo etiqueta="Área de negocio">
+            <NativeSelect value={form.areaId} aria-invalid={error?.campo === 'areaId'} onChange={(e) => setForm({ ...form, areaId: e.target.value })}>
               <option value="">Todas las áreas</option>
               {(areas.data ?? []).map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.nombre}
                 </option>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </Campo>
         </div>
-        {errorPagina && <p className="mensaje error">{errorPagina.mensaje}</p>}
-        <div className="acciones">
-          <button
+        {errorPagina && <Mensaje tono="error">{errorPagina.mensaje}</Mensaje>}
+        <Acciones>
+          <Button
             type="button"
-            className="secundario"
+            variant="outline"
             disabled={generar.isPending}
             onClick={() => {
               setForm(inicial());
@@ -89,18 +90,18 @@ export default function ReportesFinancieros() {
             }}
           >
             Cancelar
-          </button>
-          <button type="submit" disabled={generar.isPending}>
+          </Button>
+          <Button type="submit" disabled={generar.isPending}>
             {generar.isPending ? 'Generando…' : 'Generar Reporte'}
-          </button>
-        </div>
+          </Button>
+        </Acciones>
       </form>
 
       {generar.data && (
-        <div className="tarjeta">
-          <p className="mensaje exito">{generar.data.mensaje}</p>
+        <section className="flex flex-col gap-3">
+          <Mensaje tono="exito">{generar.data.mensaje}</Mensaje>
           <ResumenReporte reporte={generar.data} />
-        </div>
+        </section>
       )}
 
       <HistorialReportes />

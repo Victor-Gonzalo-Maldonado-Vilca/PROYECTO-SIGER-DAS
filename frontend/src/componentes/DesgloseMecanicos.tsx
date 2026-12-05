@@ -1,3 +1,10 @@
+import { Campo } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { TituloSeccion } from '@/componentes/Panel';
+import { StatCard } from '@/componentes/StatCard';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -32,63 +39,58 @@ export function DesgloseMecanicos() {
   };
 
   return (
-    <div className="tarjeta">
-      <h3>Desglose de ingresos por mecánico</h3>
-      <form className="busqueda" onSubmit={enviar} noValidate>
-        <select
-          aria-label="Tipo de período del desglose"
-          value={filtro.tipo}
-          onChange={(e) => {
-            const tipo = e.target.value as TipoPeriodo;
-            setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
-          }}
-        >
-          <option value="SEMANAL">Semanal</option>
-          <option value="MENSUAL">Mensual</option>
-        </select>
-        <input
-          type="date"
-          aria-label="Fecha de inicio del desglose"
-          value={filtro.desde}
-          onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Fecha de fin del desglose"
-          value={filtro.hasta}
-          onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
-        />
-        <select aria-label="Mecánico" value={filtro.empleadoId} onChange={(e) => setFiltro({ ...filtro, empleadoId: e.target.value })}>
-          <option value="">Todos los mecánicos</option>
-          {(mecanicos.data ?? []).map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.nombre}
-            </option>
-          ))}
-        </select>
-        <button type="submit" disabled={generar.isPending}>
+    <section className="flex flex-col gap-3">
+      <TituloSeccion>Desglose de ingresos por mecánico</TituloSeccion>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
+        <Campo etiqueta="Tipo de período del desglose" className="w-full sm:w-56">
+          <NativeSelect
+            value={filtro.tipo}
+            onChange={(e) => {
+              const tipo = e.target.value as TipoPeriodo;
+              setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
+            }}
+          >
+            <option value="SEMANAL">Semanal</option>
+            <option value="MENSUAL">Mensual</option>
+          </NativeSelect>
+        </Campo>
+        <Campo etiqueta="Fecha de inicio del desglose" className="w-full sm:w-56">
+          <Input type="date" value={filtro.desde} onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Fecha de fin del desglose" className="w-full sm:w-56">
+          <Input type="date" value={filtro.hasta} onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Mecánico" className="w-full sm:w-56">
+          <NativeSelect value={filtro.empleadoId} onChange={(e) => setFiltro({ ...filtro, empleadoId: e.target.value })}>
+            <option value="">Todos los mecánicos</option>
+            {(mecanicos.data ?? []).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre}
+              </option>
+            ))}
+          </NativeSelect>
+        </Campo>
+        <Button type="submit" disabled={generar.isPending}>
           {generar.isPending ? 'Generando…' : 'Generar Desglose'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="secundario"
+          variant="ghost"
           onClick={() => {
             setFiltro(inicial());
             generar.reset();
           }}
         >
           Limpiar Filtros
-        </button>
+        </Button>
       </form>
-      {error && <p className="mensaje error">{leerErrorApi(error).mensaje}</p>}
+      {error && <Mensaje tono="error">{leerErrorApi(error).mensaje}</Mensaje>}
       {resultado && (
         <>
+          <StatCard etiqueta="Total del Área de Servicio" valor={`S/ ${resultado.total.toFixed(2)}`} />
           <TablaMecanicos filas={resultado.mecanicos} />
-          <p>
-            <strong>Total del Área de Servicio: S/ {resultado.total.toFixed(2)}</strong>
-          </p>
         </>
       )}
-    </div>
+    </section>
   );
 }

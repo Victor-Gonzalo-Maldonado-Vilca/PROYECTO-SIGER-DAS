@@ -1,3 +1,10 @@
+import { Campo } from '@/componentes/Campo';
+import { Mensaje } from '@/componentes/Mensaje';
+import { TituloSeccion } from '@/componentes/Panel';
+import { StatCard } from '@/componentes/StatCard';
+import { StatusBadge } from '@/componentes/StatusBadge';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -26,50 +33,43 @@ export function UtilidadPeriodo() {
   };
 
   return (
-    <div className="tarjeta">
-      <h3>Utilidad del período</h3>
-      <form className="busqueda" onSubmit={enviar} noValidate>
-        <input
-          type="date"
-          aria-label="Inicio del período"
-          value={periodo.desde}
-          onChange={(e) => setPeriodo({ ...periodo, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Fin del período"
-          value={periodo.hasta}
-          onChange={(e) => setPeriodo({ ...periodo, hasta: e.target.value })}
-        />
-        <button type="submit" disabled={calcular.isPending}>
+    <section className="flex flex-col gap-3">
+      <TituloSeccion>Utilidad del período</TituloSeccion>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
+        <Campo etiqueta="Inicio del período" className="w-full sm:w-44">
+          <Input type="date" value={periodo.desde} onChange={(e) => setPeriodo({ ...periodo, desde: e.target.value })} />
+        </Campo>
+        <Campo etiqueta="Fin del período" className="w-full sm:w-44">
+          <Input type="date" value={periodo.hasta} onChange={(e) => setPeriodo({ ...periodo, hasta: e.target.value })} />
+        </Campo>
+        <Button type="submit" disabled={calcular.isPending}>
           {calcular.isPending ? 'Calculando…' : 'Calcular Utilidad'}
-        </button>
+        </Button>
       </form>
-      {calcular.error && <p className="mensaje error">{leerErrorApi(calcular.error).mensaje}</p>}
+      {calcular.error && <Mensaje tono="error">{leerErrorApi(calcular.error).mensaje}</Mensaje>}
       {r && (
         <>
-          <p className="mensaje exito">{r.mensaje}</p>
-          <dl className="ficha">
-            <dt>Total de ingresos</dt>
-            <dd>S/ {r.ingresos.toFixed(2)}</dd>
-            <dt>Total de gastos</dt>
-            <dd>
-              S/ {r.gastos.toFixed(2)}{' '}
-              <span className="sutil">
-                (operativos S/ {r.gastosOperativos.toFixed(2)} + sueldos S/ {r.sueldos.toFixed(2)})
-              </span>
-            </dd>
-            <dt>Utilidad del período</dt>
-            <dd>
-              {r.utilidad < 0 ? (
-                <span className="estado RECHAZADO">Pérdida: S/ {r.utilidad.toFixed(2)}</span>
-              ) : (
-                <strong>S/ {r.utilidad.toFixed(2)}</strong>
-              )}
-            </dd>
-          </dl>
+          <Mensaje tono="exito">{r.mensaje}</Mensaje>
+          <div className="grid gap-field sm:grid-cols-3">
+            <StatCard etiqueta="Total de ingresos" valor={`S/ ${r.ingresos.toFixed(2)}`} />
+            <StatCard
+              etiqueta="Total de gastos"
+              valor={`S/ ${r.gastos.toFixed(2)}`}
+              detalle={`(operativos S/ ${r.gastosOperativos.toFixed(2)} + sueldos S/ ${r.sueldos.toFixed(2)})`}
+            />
+            <StatCard
+              etiqueta="Utilidad del período"
+              valor={
+                r.utilidad < 0 ? (
+                  <StatusBadge estado="RECHAZADO">Pérdida: S/ {r.utilidad.toFixed(2)}</StatusBadge>
+                ) : (
+                  `S/ ${r.utilidad.toFixed(2)}`
+                )
+              }
+            />
+          </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

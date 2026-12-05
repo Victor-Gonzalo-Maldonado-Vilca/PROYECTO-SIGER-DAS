@@ -1,3 +1,12 @@
+import { Campo, REJILLA } from '@/componentes/Campo';
+import { DataTable, type Columna } from '@/componentes/DataTable';
+import { Mensaje } from '@/componentes/Mensaje';
+import { Modal } from '@/componentes/Modal';
+import { PageHeader } from '@/componentes/PageHeader';
+import { Acciones, SUPERFICIE, TituloSeccion } from '@/componentes/Panel';
+import { Button } from '@/componentes/ui/button';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
@@ -62,24 +71,54 @@ export default function Ingresos() {
   const errorRegistro = registrar.error ? leerErrorApi(registrar.error) : null;
   const errorLectura = lista.error ?? areas.error ?? mecanicos.error;
   const ingresos = lista.data ?? [];
-  const clase = (campo: string) => (errorRegistro?.campo === campo ? 'invalido' : '');
   const control = (campo: keyof typeof form) => ({
     value: form[campo],
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [campo]: e.target.value }),
     'aria-invalid': errorRegistro?.campo === campo,
   });
 
-  return (
-    <section>
-      <div className="encabezado">
-        <h2>Ingresos</h2>
-      </div>
+  const columnas: Columna<Ingreso>[] = [
+    { id: 'codigo', header: 'Código', accessorFn: (i) => i.codigo },
+    { id: 'fecha', header: 'Fecha', accessorFn: (i) => i.fecha, cell: ({ row }) => dia(row.original.fecha) },
+    { id: 'area', header: 'Área', accessorFn: (i) => i.area },
+    { id: 'monto', header: 'Monto', accessorFn: (i) => i.monto, cell: ({ row }) => `S/ ${row.original.monto.toFixed(2)}`, meta: { numerica: true } },
+    { id: 'concepto', header: 'Concepto', accessorFn: (i) => i.concepto, meta: { clase: 'whitespace-normal' } },
+    {
+      id: 'acciones',
+      header: 'Acciones',
+      enableSorting: false,
+      cell: ({ row: { original: i } }) => (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-destructive-strong"
+          onClick={() => {
+            limpiarAvisos();
+            setMotivo('');
+            setAEliminar(i);
+          }}
+        >
+          Eliminar Ingreso
+        </Button>
+      ),
+    },
+  ];
+  const cancelarEliminacion = () => {
+    limpiarAvisos();
+    setAEliminar(null);
+    void refrescar();
+  };
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{leerErrorApi(errorLectura).mensaje}</p>}
+  return (
+    <section className="flex flex-col gap-section">
+      <PageHeader titulo="Ingresos" />
+
+      {exito && <Mensaje tono="exito">{exito}</Mensaje>}
+      {errorLectura && <Mensaje tono="error">{leerErrorApi(errorLectura).mensaje}</Mensaje>}
 
       <form
-        className="tarjeta"
+        className={SUPERFICIE}
         noValidate
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
@@ -87,55 +126,50 @@ export default function Ingresos() {
           registrar.mutate(form);
         }}
       >
-        <h3>Registrar ingreso</h3>
-        <div className="rejilla">
-          <label className={clase('areaId')}>
-            Área de Negocio
-            <select
-                {...control('areaId')}
-                // El mecánico elegido no se arrastra a otra área.
-                onChange={(e) => setForm({ ...form, areaId: e.target.value, empleadoId: '' })}
-              >
+        <TituloSeccion>Registrar ingreso</TituloSeccion>
+        <div className={REJILLA}>
+          <Campo etiqueta="Área de Negocio">
+            <NativeSelect
+              {...control('areaId')}
+              // El mecánico elegido no se arrastra a otra área.
+              onChange={(e) => setForm({ ...form, areaId: e.target.value, empleadoId: '' })}
+            >
               <option value="">Seleccione un área…</option>
               {(areas.data ?? []).map((a) => (
                 <option key={a.id} value={a.id} disabled={!a.habilitada}>
                   {a.habilitada ? a.nombre : `${a.nombre} (aún no disponible)`}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className={clase('empleadoId')}>
-            Mecánico responsable
-            <select {...control('empleadoId')} disabled={!esTaller}>
+            </NativeSelect>
+          </Campo>
+          <Campo etiqueta="Mecánico responsable">
+            <NativeSelect {...control('empleadoId')} disabled={!esTaller}>
               <option value="">{esTaller ? 'Seleccione un mecánico…' : 'Solo para Servicio de Taller'}</option>
               {(mecanicos.data ?? []).map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.nombre}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className={clase('monto')}>
-            Monto (S/)
-            <input inputMode="decimal" {...control('monto')} />
-          </label>
-          <label className={clase('concepto')}>
-            Concepto
-            <input maxLength={200} {...control('concepto')} />
-          </label>
-          <label className={clase('fecha')}>
-            Fecha de Registro
-            <input type="date" max={hoy()} {...control('fecha')} />
-          </label>
+            </NativeSelect>
+          </Campo>
+          <Campo etiqueta="Monto (S/)">
+            <Input inputMode="decimal" {...control('monto')} />
+          </Campo>
+          <Campo etiqueta="Concepto">
+            <Input maxLength={200} {...control('concepto')} />
+          </Campo>
+          <Campo etiqueta="Fecha de Registro">
+            <Input type="date" max={hoy()} {...control('fecha')} />
+          </Campo>
         </div>
         {esTaller && mecanicos.data?.length === 0 && (
-          <p className="mensaje error">No existen mecánicos activos disponibles para asociar al ingreso.</p>
+          <Mensaje tono="error">No existen mecánicos activos disponibles para asociar al ingreso.</Mensaje>
         )}
-        {errorRegistro && <p className="mensaje error">{errorRegistro.mensaje}</p>}
-        <div className="acciones">
-          <button
+        {errorRegistro && <Mensaje tono="error">{errorRegistro.mensaje}</Mensaje>}
+        <Acciones>
+          <Button
             type="button"
-            className="secundario"
+            variant="outline"
             disabled={registrar.isPending}
             onClick={() => {
               limpiarAvisos();
@@ -143,126 +177,77 @@ export default function Ingresos() {
             }}
           >
             Cancelar
-          </button>
-          <button type="submit" disabled={registrar.isPending}>
+          </Button>
+          <Button type="submit" disabled={registrar.isPending}>
             {registrar.isPending ? 'Guardando…' : 'Registrar Ingreso'}
-          </button>
-        </div>
+          </Button>
+        </Acciones>
       </form>
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Ingresos registrados</h3>
-          <form
-            className="busqueda"
-            onSubmit={(e) => {
-              e.preventDefault();
-              limpiarAvisos();
-              setFiltro(busqueda.trim());
-              void refrescar();
-            }}
-          >
-            <input
-              aria-label="Buscar ingreso por código, fecha o área"
-              placeholder="Código, fecha o área"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <button type="submit">Buscar</button>
-          </form>
-        </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Fecha</th>
-                <th>Área</th>
-                <th>Monto</th>
-                <th>Concepto</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ingresos.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    {lista.isPending ? 'Cargando…' : lista.isError ? 'No se pudo cargar el listado.' : 'No hay ingresos para mostrar.'}
-                  </td>
-                </tr>
-              ) : (
-                ingresos.map((i) => (
-                  <tr key={i.id}>
-                    <td>{i.codigo}</td>
-                    <td>{dia(i.fecha)}</td>
-                    <td>{i.area}</td>
-                    <td>S/ {i.monto.toFixed(2)}</td>
-                    <td>{i.concepto}</td>
-                    <td>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          setMotivo('');
-                          setAEliminar(i);
-                        }}
-                      >
-                        Eliminar Ingreso
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <section className="flex flex-col gap-3">
+        <TituloSeccion>Ingresos registrados</TituloSeccion>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            limpiarAvisos();
+            setFiltro(busqueda.trim());
+            void refrescar();
+          }}
+        >
+          <Campo etiqueta="Buscar ingreso por código, fecha o área" className="w-full sm:w-80">
+            <Input placeholder="Código, fecha o área" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </Campo>
+          <Button type="submit" variant="outline">Buscar</Button>
+        </form>
+        <DataTable
+          columnas={columnas}
+          datos={ingresos}
+          idDeFila={(i) => String(i.id)}
+          cargando={lista.isPending}
+          vacio={lista.isError ? 'No se pudo cargar el listado.' : 'No hay ingresos para mostrar.'}
+        />
+      </section>
 
       <TotalesIngresos areas={areas.data ?? []} />
 
       <DesgloseMecanicos />
 
       {aEliminar && (
-        <div className="fondo-modal">
+        <Modal titulo="Eliminar ingreso" alCerrar={cancelarEliminacion} ocupado={eliminar.isPending}>
           <form
-            className="modal"
-            role="dialog"
-            aria-label="Confirmar eliminación"
+            className="flex flex-col gap-4"
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
               eliminar.mutate(aEliminar.id);
             }}
           >
-            <h3>Eliminar ingreso</h3>
-            <p>
+            <p data-slot="texto" className="text-sm">
               {aEliminar.codigo} — {aEliminar.concepto} (S/ {aEliminar.monto.toFixed(2)})
             </p>
-            <p>¿Está seguro de que desea eliminar el ingreso seleccionado? Esta acción es permanente e irreversible.</p>
-            <label className={eliminar.error && leerErrorApi(eliminar.error).campo === 'motivo' ? 'invalido' : ''}>
-              Motivo de Eliminación
-              <input maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-            </label>
-            {eliminar.error && <p className="mensaje error">{leerErrorApi(eliminar.error).mensaje}</p>}
-            <div className="acciones">
-              <button
-                type="button"
-                className="secundario"
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setAEliminar(null);
-                  void refrescar();
-                }}
-              >
+            <p data-slot="texto" className="text-sm">
+              ¿Está seguro de que desea eliminar el ingreso seleccionado? Esta acción es permanente e irreversible.
+            </p>
+            <Campo etiqueta="Motivo de Eliminación">
+              <Input
+                maxLength={300}
+                value={motivo}
+                aria-invalid={Boolean(eliminar.error && leerErrorApi(eliminar.error).campo === 'motivo')}
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+            </Campo>
+            {eliminar.error && <Mensaje tono="error">{leerErrorApi(eliminar.error).mensaje}</Mensaje>}
+            <Acciones>
+              <Button type="button" variant="outline" disabled={eliminar.isPending} onClick={cancelarEliminacion}>
                 Cancelar
-              </button>
-              <button type="submit" disabled={eliminar.isPending}>
+              </Button>
+              <Button type="submit" variant="destructive" disabled={eliminar.isPending}>
                 {eliminar.isPending ? 'Eliminando…' : 'Confirmar Eliminación'}
-              </button>
-            </div>
+              </Button>
+            </Acciones>
           </form>
-        </div>
+        </Modal>
       )}
     </section>
   );
