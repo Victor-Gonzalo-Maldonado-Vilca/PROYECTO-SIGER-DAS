@@ -147,6 +147,7 @@ export default function Ingresos() {
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {errorLectura && <Mensaje tono="error">{leerErrorApi(errorLectura).mensaje}</Mensaje>}
 
+      {/* Las secciones con resultado propio quedan montadas: cambiar de pestaña no borra el cálculo. */}
       <PageTabs
         etiqueta="Secciones de ingresos"
         pestanas={[
@@ -197,8 +198,8 @@ export default function Ingresos() {
             }
           />
         )}
-        {seccion === 'totales' && <TotalesIngresos areas={areas.data ?? []} />}
-        {seccion === 'mecanicos' && <DesgloseMecanicos />}
+        <div hidden={seccion !== 'totales'}><TotalesIngresos areas={areas.data ?? []} /></div>
+        <div hidden={seccion !== 'mecanicos'}><DesgloseMecanicos /></div>
       </PageTabs>
 
       <FormSheet

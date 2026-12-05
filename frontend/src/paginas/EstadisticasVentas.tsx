@@ -48,6 +48,7 @@ export default function EstadisticasVentas() {
     <section className="flex flex-col gap-section">
       <PageHeader titulo="Estadísticas de ventas" />
 
+      {/* Las secciones con resultado propio quedan montadas: cambiar de pestaña no borra el cálculo. */}
       <PageTabs
         etiqueta="Secciones de estadísticas"
         pestanas={[
@@ -127,7 +128,7 @@ export default function EstadisticasVentas() {
       </div>
 
         )}
-        {seccion === 'productos' && <ProductosMasVendidos />}
+        <div hidden={seccion !== 'productos'}><ProductosMasVendidos /></div>
       </PageTabs>
     </section>
   );

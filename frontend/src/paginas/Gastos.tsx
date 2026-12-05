@@ -166,6 +166,7 @@ export default function Gastos() {
       {exito && <Mensaje tono="exito">{exito}</Mensaje>}
       {errorPagina && <Mensaje tono="error">{leerErrorApi(errorPagina).mensaje}</Mensaje>}
 
+      {/* Las secciones con resultado propio quedan montadas: cambiar de pestaña no borra el cálculo. */}
       <PageTabs
         etiqueta="Secciones de gastos"
         pestanas={[
@@ -175,7 +176,7 @@ export default function Gastos() {
         valor={seccion}
         alCambiar={setSeccion}
       >
-        {seccion === 'utilidad' && <UtilidadPeriodo />}
+        <div hidden={seccion !== 'utilidad'}><UtilidadPeriodo /></div>
         {seccion === 'historial' && (
         <DataTable
           columnas={columnas}
