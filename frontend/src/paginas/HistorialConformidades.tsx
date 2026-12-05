@@ -256,7 +256,7 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
 
       <div>
         <strong>Firma del cliente</strong>
-        <div>{firmaUrl ? <img src={firmaUrl} alt="Firma del cliente" style={{ maxWidth: 320, border: '1px solid #ccc', background: '#fff' }} /> : <span className="sutil">Cargando firma…</span>}</div>
+        <div>{firmaUrl ? <img src={firmaUrl} alt="Firma del cliente" className="max-w-80 border bg-card" /> : <span className="sutil">Cargando firma…</span>}</div>
       </div>
 
       {confirmacion && (

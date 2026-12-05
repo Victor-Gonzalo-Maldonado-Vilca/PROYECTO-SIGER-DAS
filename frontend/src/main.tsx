@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import './estilos.css';
+import './index.css';
 
 // Sin reintentos ni cola sin conexión: el error se muestra de inmediato.
 const consultas = new QueryClient({

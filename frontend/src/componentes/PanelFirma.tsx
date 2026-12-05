@@ -32,7 +32,7 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
         ctx.lineWidth = 2.2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#111';
+        ctx.strokeStyle = getComputedStyle(c).color;
       }
     }, []);
 
@@ -80,6 +80,7 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
     return (
       <div className="panel-firma">
         <canvas
+          className="text-foreground"
           ref={canvas}
           aria-label="Panel de firma del cliente (PAD-01)"
           onPointerDown={iniciar}

@@ -1,38 +1,43 @@
+/* Heredado: se reduce en la fase 4 y se elimina en T19. Colores desde index.css. */
 :root {
-  --fondo: #f4f5f7;
-  --superficie: #ffffff;
-  --texto: #1d2330;
-  --sutil: #667085;
-  --borde: #d9dde3;
-  --primario: #c8102e;
-  --primario-oscuro: #a00d25;
-  --exito-fondo: #e7f6ec;
-  --exito-texto: #1e6b3a;
-  --error-fondo: #fdecec;
-  --error-texto: #a1251b;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fondo: var(--background);
+  --superficie: var(--card);
+  --texto: var(--foreground);
+  --sutil: var(--muted-foreground);
+  --borde: var(--border);
+  --primario: var(--primary);
+  --primario-oscuro: color-mix(in srgb, var(--primary) 85%, var(--foreground));
+  --exito-fondo: var(--success-soft);
+  --exito-texto: var(--success-strong);
+  --error-fondo: var(--destructive-soft);
+  --error-texto: var(--destructive-strong);
   color: var(--texto);
   background: var(--fondo);
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; }
-h1, h2, h3 { margin: 0 0 0.75rem; }
+h1:where(:not([data-slot])) { font-size: 1.5rem; font-weight: 600; }
+h2:where(:not([data-slot])) { font-size: 1.25rem; font-weight: 600; }
+h3:where(:not([data-slot])) { font-size: 1.125rem; font-weight: 600; }
+h4:where(:not([data-slot])) { font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem; }
+h1:where(:not([data-slot])), h2:where(:not([data-slot])), h3:where(:not([data-slot])) { margin: 0 0 0.75rem; }
+p:where(:not([data-slot])) { margin: 0.75rem 0; }
+ul:where(:not([data-slot])) { list-style: disc; padding-left: 1.25rem; }
+ol:where(:not([data-slot])) { list-style: decimal; padding-left: 1.25rem; }
 
 .centrado { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .sutil { color: var(--sutil); font-weight: normal; font-size: 0.85em; }
 
 .barra {
   display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
-  padding: 0.75rem 16px; background: var(--texto); color: #fff;
+  padding: 0.75rem 16px; background: var(--primary); color: var(--primary-foreground);
 }
 .barra nav { flex: 1; display: flex; gap: 0.25rem; flex-wrap: wrap; }
 .barra .pestana {
   background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
-  color: #fffc; padding: 0.35rem 0.6rem; font-weight: 500;
+  color: color-mix(in srgb, var(--primary-foreground) 80%, transparent); padding: 0.35rem 0.6rem; font-weight: 500;
 }
-.barra .pestana:hover:not(:disabled) { background: #ffffff14; color: #fff; }
-.barra .pestana.activo { border-bottom-color: var(--primario); color: #fff; }
+.barra .pestana:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-foreground) 8%, transparent); color: var(--primary-foreground); }
+.barra .pestana.activo { border-bottom-color: var(--accent); color: var(--primary-foreground); }
 .barra .pestana { white-space: nowrap; }
 /* Pantallas angostas (celular/tablet vertical): el menú pasa a una fila desplazable */
 @media (max-width: 700px) {
@@ -42,7 +47,7 @@ h1, h2, h3 { margin: 0 0 0.75rem; }
 }
 .barra .usuario { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
 
-main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 16px; }
+main:where(:not([data-slot])) { max-width: 1200px; margin: 0 auto; padding: 1.5rem 16px; }
 
 .tarjeta {
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px;
@@ -51,66 +56,66 @@ main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 16px; }
 .login { width: 100%; max-width: 360px; display: grid; gap: 0.9rem; }
 
 .encabezado { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.encabezado input { min-width: min(340px, 100%); }
+.encabezado input:where(:not([data-slot])) { min-width: min(340px, 100%); }
 
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
-label { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; }
-label.invalido input { border-color: var(--error-texto); background: var(--error-fondo); }
+label:where(:not([data-slot])) { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; }
+label:where(:not([data-slot])).invalido input:where(:not([data-slot])) { border-color: var(--error-texto); background: var(--error-fondo); }
 
-label.casilla { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; white-space: nowrap; }
-label.casilla input, .encabezado label.casilla input { width: auto; min-width: 0; padding: 0; }
+label:where(:not([data-slot])).casilla { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; white-space: nowrap; }
+label:where(:not([data-slot])).casilla input:where(:not([data-slot])), .encabezado label:where(:not([data-slot])).casilla input:where(:not([data-slot])) { width: auto; min-width: 0; padding: 0; }
 .linea-tiempo { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; font-size: 0.9rem; }
-.estado.POR_ENTREGAR { background: #f1e8fb; color: #5b2a8a; }
-.estado.CANCELADO { background: #eef0f3; color: var(--sutil); text-decoration: line-through; }
-input:disabled, select:disabled, textarea:disabled { background: #f4f5f7; color: var(--sutil); }
+.estado.POR_ENTREGAR { background: var(--secondary); color: var(--secondary-foreground); }
+.estado.CANCELADO { background: var(--muted); color: var(--sutil); text-decoration: line-through; }
+input:where(:not([data-slot])):disabled, select:where(:not([data-slot])):disabled, textarea:where(:not([data-slot])):disabled { background: var(--muted); color: var(--sutil); }
 .subtitulo { margin: 1rem 0 0.5rem; color: var(--sutil); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
-label.ancho { margin-top: 1rem; }
-label.invalido select, label.invalido textarea { border-color: var(--error-texto); background: var(--error-fondo); }
-textarea { resize: vertical; }
-.estado.RECEPCIONADO { background: #fff4e0; color: #8a5a00; }
-.estado.EN_PROCESO { background: #e6f0fb; color: #1f4f8a; }
+label:where(:not([data-slot])).ancho { margin-top: 1rem; }
+label:where(:not([data-slot])).invalido select:where(:not([data-slot])), label:where(:not([data-slot])).invalido textarea:where(:not([data-slot])) { border-color: var(--error-texto); background: var(--error-fondo); }
+textarea:where(:not([data-slot])) { resize: vertical; }
+.estado.RECEPCIONADO { background: var(--warning-soft); color: var(--warning-strong); }
+.estado.EN_PROCESO { background: var(--information-soft); color: var(--information-strong); }
 .estado.FINALIZADO, .estado.ENTREGADO { background: var(--exito-fondo); color: var(--exito-texto); }
 
-input, select, textarea {
+input:where(:not([data-slot])), select:where(:not([data-slot])), textarea:where(:not([data-slot])) {
   font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--borde); border-radius: 6px;
-  background: #fff; color: var(--texto);
+  background: var(--superficie); color: var(--texto);
 }
-input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 1px; }
+input:where(:not([data-slot])):focus, select:where(:not([data-slot])):focus { outline: 2px solid var(--ring); outline-offset: 1px; }
 
 /* INT-075 */
 .resumen {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;
-  margin: 1rem 0; padding: 1rem; background: #f8f9fb; border: 1px solid var(--borde); border-radius: 8px;
+  margin: 1rem 0; padding: 1rem; background: var(--background); border: 1px solid var(--borde); border-radius: 8px;
 }
 .resumen h4 { margin: 0 0 0.35rem; }
 .resumen p { margin: 0.15rem 0; }
 .resumen .ancho-completo { grid-column: 1 / -1; overflow-x: auto; }
-.resumen tfoot th { color: var(--texto); }
+.resumen tfoot:where(:not([data-slot])) th:where(:not([data-slot])) { color: var(--texto); }
 .campo-firma { margin-top: 1rem; display: grid; gap: 0.5rem; }
 .panel-firma { position: relative; user-select: none; -webkit-user-select: none; }
 .panel-firma canvas {
-  display: block; width: 100%; height: 180px; background: #fff; border: 2px dashed var(--borde);
+  display: block; width: 100%; height: 180px; background: var(--superficie); border: 2px dashed var(--borde);
   border-radius: 8px; touch-action: none; cursor: crosshair;
 }
 .campo-firma.invalido canvas { border-color: var(--error-texto); }
 /* INT-018 */
 .busqueda { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-tr.seleccionada td { background: #fff3f4; }
-tbody tr { cursor: default; }
-td.ajustar { white-space: normal; }
+tr.seleccionada td:where(:not([data-slot])) { background: var(--secondary); }
+tbody:where(:not([data-slot])) tr { cursor: default; }
+td:where(:not([data-slot])).ajustar { white-space: normal; }
 .vista-previa { border-color: var(--primario); }
-.vista-previa table { margin-top: 0.5rem; }
+.vista-previa table:where(:not([data-slot])) { margin-top: 0.5rem; }
 .sunat-dev { font-size: 0.8rem; display: flex; align-items: center; gap: 0.5rem; }
-.sunat-dev select { padding: 0.3rem 0.5rem; }
-button.enlinea { margin-left: 0.75rem; padding: 0.25rem 0.7rem; }
-td button + button { margin-left: 0.4rem; }
-td button { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+.sunat-dev select:where(:not([data-slot])) { padding: 0.3rem 0.5rem; }
+button:where(:not([data-slot])).enlinea { margin-left: 0.75rem; padding: 0.25rem 0.7rem; }
+td:where(:not([data-slot])) button:where(:not([data-slot])) + button:where(:not([data-slot])) { margin-left: 0.4rem; }
+td:where(:not([data-slot])) button:where(:not([data-slot])) { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 .estado.EMITIDO { background: var(--exito-fondo); color: var(--exito-texto); }
 .estado.RECHAZADO { background: var(--error-fondo); color: var(--error-texto); }
 .fondo-modal {
-  position: fixed; inset: 0; background: #0008; display: grid; place-items: center; padding: 16px; z-index: 10;
+  position: fixed; inset: 0; background: var(--overlay); display: grid; place-items: center; padding: 16px; z-index: 10;
 }
-.modal { background: #fff; border-radius: 8px; padding: 1.25rem; width: min(640px, 100%); max-height: 90vh; overflow: auto; }
+.modal { background: var(--superficie); border-radius: 8px; padding: 1.25rem; width: min(640px, 100%); max-height: 90vh; overflow: auto; }
 .documento-imprimible header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .documento-imprimible header p { margin: 0.15rem 0; }
 .documento-imprimible .recuadro { border: 2px solid var(--texto); padding: 0.5rem 1rem; text-align: center; }
@@ -124,14 +129,14 @@ td button { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
   position: absolute; inset: 0; display: grid; place-items: center; color: var(--sutil); pointer-events: none;
 }
 
-button {
+button:where(:not([data-slot])) {
   font: inherit; font-weight: 600; padding: 0.55rem 1.1rem; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--primario); background: var(--primario); color: #fff;
+  border: 1px solid var(--primario); background: var(--primario); color: var(--primary-foreground);
 }
-button:hover:not(:disabled) { background: var(--primario-oscuro); }
-button:disabled { opacity: 0.6; cursor: not-allowed; }
-button.secundario { background: transparent; color: inherit; border-color: var(--borde); }
-.barra button.secundario { border-color: #fff6; }
+button:where(:not([data-slot])):hover:not(:disabled) { background: var(--primario-oscuro); }
+button:where(:not([data-slot])):disabled { opacity: 0.6; cursor: not-allowed; }
+button:where(:not([data-slot])).secundario { background: transparent; color: inherit; border-color: var(--borde); }
+.barra button:where(:not([data-slot])).secundario { border-color: color-mix(in srgb, var(--primary-foreground) 40%, transparent); }
 
 .acciones { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
 
@@ -141,60 +146,60 @@ button.secundario { background: transparent; color: inherit; border-color: var(-
 .aviso { color: var(--sutil); }
 
 .tabla-scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--borde); white-space: nowrap; }
-th { color: var(--sutil); font-weight: 600; }
+table:where(:not([data-slot])) { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th:where(:not([data-slot])), td:where(:not([data-slot])) { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+th:where(:not([data-slot])) { color: var(--sutil); font-weight: 600; }
 
-.estado { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: #eef0f3; }
-.estado.CON_CLIENTE { background: #e6f0fb; color: #1f4f8a; }
+.estado { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: var(--muted); }
+.estado.CON_CLIENTE { background: var(--information-soft); color: var(--information-strong); }
 .estado.COMPROBANTE_EMITIDO { background: var(--exito-fondo); color: var(--exito-texto); }
 
 /* MOD-05 Clientes */
 .estado.ACTIVO { background: var(--exito-fondo); color: var(--exito-texto); }
-.estado.INACTIVO { background: #eef0f3; color: var(--sutil); }
-.busqueda select { width: auto; }
+.estado.INACTIVO { background: var(--muted); color: var(--sutil); }
+.busqueda select:where(:not([data-slot])) { width: auto; }
 .modal.amplio { width: min(960px, 100%); }
 .ficha { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; }
 .ficha dt { color: var(--sutil); font-weight: 600; font-size: 0.9rem; }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
 .pestanas-internas { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0 0.75rem; }
-.pestanas-internas button { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+.pestanas-internas button:where(:not([data-slot])) { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
 
 /* MOD-03 Inventario */
 .acciones.izquierda { justify-content: flex-start; margin: 0 0 1rem; }
-.mensaje.alerta { background: #fff4e0; color: #8a5a00; }
+.mensaje.alerta { background: var(--warning-soft); color: var(--warning-strong); }
 .semaforo { padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
 .semaforo::before { content: '●'; margin-right: 0.3rem; }
 .semaforo.VERDE { background: var(--exito-fondo); color: var(--exito-texto); }
-.semaforo.AMBAR { background: #fff4e0; color: #8a5a00; }
+.semaforo.AMBAR { background: var(--warning-soft); color: var(--warning-strong); }
 .semaforo.ROJO { background: var(--error-fondo); color: var(--error-texto); }
-.semaforo.SIN_CONFIGURAR { background: #eef0f3; color: var(--sutil); font-weight: 500; }
+.semaforo.SIN_CONFIGURAR { background: var(--muted); color: var(--sutil); font-weight: 500; }
 .estado.ENTRADA { background: var(--exito-fondo); color: var(--exito-texto); }
-.estado.SALIDA { background: #e6f0fb; color: #1f4f8a; }
+.estado.SALIDA { background: var(--information-soft); color: var(--information-strong); }
 .encabezado .pestanas-internas { margin: 0; }
 .nombre-producto { min-width: 15rem; }
-label.casilla.separada { margin-bottom: 0.9rem; }
-.rejilla select, .rejilla input { min-width: 0; max-width: 100%; }
-.rejilla > label { min-width: 0; }
+label:where(:not([data-slot])).casilla.separada { margin-bottom: 0.9rem; }
+.rejilla select:where(:not([data-slot])), .rejilla input:where(:not([data-slot])) { min-width: 0; max-width: 100%; }
+.rejilla > label:where(:not([data-slot])) { min-width: 0; }
 
 /* ILA-0005 — INT-005 repuestos de la orden */
-tr.fila-error td { background: var(--error-fondo); }
-input.cantidad-fila { width: 5rem; }
-table tfoot th { text-align: left; border-top: 2px solid #d9dde3; }
-tr.fila-retirada td { color: var(--sutil); text-decoration: line-through; }
-tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
+tr.fila-error td:where(:not([data-slot])) { background: var(--error-fondo); }
+input:where(:not([data-slot])).cantidad-fila { width: 5rem; }
+table:where(:not([data-slot])) tfoot:where(:not([data-slot])) th:where(:not([data-slot])) { text-align: left; border-top: 2px solid var(--border); }
+tr.fila-retirada td:where(:not([data-slot])) { color: var(--sutil); text-decoration: line-through; }
+tr.fila-retirada td:where(:not([data-slot])) input:where(:not([data-slot])), tr.fila-retirada td:where(:not([data-slot])) button:where(:not([data-slot])) { text-decoration: none; }
 
 /* EDU-0021 Proformas */
 .filtros { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-.filtros input { min-width: 14rem; }
+.filtros input:where(:not([data-slot])) { min-width: 14rem; }
 .acciones-fila { white-space: nowrap; }
-.estado.PENDIENTE { background: #fff4e0; color: #8a5a00; }
+.estado.PENDIENTE { background: var(--warning-soft); color: var(--warning-strong); }
 .estado.APROBADA { background: var(--exito-fondo); color: var(--exito-texto); }
 .estado.RECHAZADA { background: var(--error-fondo); color: var(--error-texto); }
 
 /* ILA-0028 — INP-55 en la misma línea que BTN-13 y BTN-16 */
 .busqueda.compacta { flex-wrap: nowrap; }
-.encabezado .busqueda.compacta input { width: 16rem; min-width: 0; }
+.encabezado .busqueda.compacta input:where(:not([data-slot])) { width: 16rem; min-width: 0; }
 
 /* ILA-0067 — estado de la cuenta en TBL-44 */
 .estado.ACTIVA { background: var(--exito-fondo); color: var(--exito-texto); }
@@ -202,17 +207,17 @@ tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 
 /* ILA-0045 — SEL-26, SEL-14 (desde/hasta), BTN-13 y BTN-16 alineados al pie de sus etiquetas */
 .filtros-pagos { align-items: flex-end; margin-bottom: 0.75rem; }
-.filtros-pagos label { display: flex; flex-direction: column; gap: 0.25rem; }
-.filtros.filtros-pagos input { min-width: 0; }
+.filtros-pagos label:where(:not([data-slot])) { display: flex; flex-direction: column; gap: 0.25rem; }
+.filtros.filtros-pagos input:where(:not([data-slot])) { min-width: 0; }
 /* ILA-0025: nombre y RUC en solo lectura */
-input[readonly] { background: var(--fondo); color: var(--sutil); }
+input:where(:not([data-slot]))[readonly] { background: var(--fondo); color: var(--sutil); }
 
 /* ILA-0031 — INP-57 a todo el ancho y CHK-01 en columnas */
-.rejilla > label.completo { grid-column: 1 / -1; }
+.rejilla > label:where(:not([data-slot])).completo { grid-column: 1 / -1; }
 .modulos-perfil { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.5rem 1rem; border: 1px solid var(--borde); border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0 0.5rem; }
 .modulos-perfil legend { padding: 0 0.25rem; font-weight: 600; }
 .modulos-perfil.invalido { border-color: var(--error-texto); background: var(--error-fondo); }
-.modulos-perfil label.casilla:has(input:disabled) { color: var(--sutil); }
+.modulos-perfil label:where(:not([data-slot])).casilla:has(input:disabled) { color: var(--sutil); }
 .estado.SOLO_GERENTE { background: var(--error-fondo); color: var(--error-texto); }
 
 /* ILA-0032 — módulos de MOD-11, uno por línea */
@@ -220,8 +225,8 @@ input[readonly] { background: var(--fondo); color: var(--sutil); }
 .modulos-detalle .estado.SOLO_GERENTE { margin-left: 0.4rem; }
 
 /* MOD-08 ciclo del comprobante (D1): aún sin numeración oficial */
-.estado.BORRADOR { background: #eef0f3; color: var(--sutil); }
-.estado.LISTO { background: #e6f0fb; color: #1f4f8a; }
+.estado.BORRADOR { background: var(--muted); color: var(--sutil); }
+.estado.LISTO { background: var(--information-soft); color: var(--information-strong); }
 
 /* ILA-0064 e ILA-0065: banner informativo de la sección */
 .banner { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--sutil); }
