@@ -69,6 +69,15 @@ describe('DataTable', () => {
     expect(nombres()).toEqual(['Álabe', 'Casco', 'Zapata']);
   });
 
+  it('la casilla de cabecera marca el estado intermedio', () => {
+    const { rerender } = render(tabla({ seleccion: { '1': true }, alSeleccionar: vi.fn() }));
+    const cabecera = () => screen.getByRole('checkbox', { name: 'Seleccionar la página' });
+    expect(cabecera().getAttribute('aria-checked')).toBe('mixed');
+    expect(cabecera().querySelector('.lucide-minus')).not.toBeNull();
+    rerender(tabla({ seleccion: { '1': true, '2': true }, alSeleccionar: vi.fn() }));
+    expect(cabecera().getAttribute('aria-checked')).toBe('true');
+  });
+
   it('selecciona filas cuando se pide', () => {
     const alSeleccionar = vi.fn();
     render(tabla({ seleccion: {}, alSeleccionar }));

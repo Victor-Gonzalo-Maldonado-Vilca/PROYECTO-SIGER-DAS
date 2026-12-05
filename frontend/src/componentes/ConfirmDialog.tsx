@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,9 +26,14 @@ interface Props {
 export function ConfirmDialog({
   abierto, titulo, descripcion, textoConfirmar, textoOcupado, ocupado = false, destructivo = false, alConfirmar, alCancelar, children,
 }: Props) {
+  // Se abre sin Trigger de Radix: hay que recordar quién tenía el foco.
+  const abridor = useRef<HTMLElement | null>(null);
   return (
     <AlertDialog open={abierto} onOpenChange={(abrir) => { if (!abrir && !ocupado) alCancelar(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onOpenAutoFocus={() => { abridor.current = document.activeElement as HTMLElement | null; }}
+        onCloseAutoFocus={(e) => { e.preventDefault(); abridor.current?.focus(); }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{titulo}</AlertDialogTitle>
           <AlertDialogDescription>{descripcion}</AlertDialogDescription>

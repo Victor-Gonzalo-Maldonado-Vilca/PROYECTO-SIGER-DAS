@@ -59,7 +59,7 @@ export function DataTable<T>({
     header: ({ table }) => (
       <Checkbox
         aria-label="Seleccionar la página"
-        checked={table.getIsAllPageRowsSelected()}
+        checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
         onCheckedChange={(v) => table.toggleAllPageRowsSelected(v === true)}
       />
     ),

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -28,6 +28,22 @@ describe('ConfirmDialog', () => {
     expect(alCancelar).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(alCancelar).toHaveBeenCalledOnce();
+  });
+
+  it('al cerrarse devuelve el foco a quien lo abrió', async () => {
+    const pantalla = (abierto: boolean) => (
+      <>
+        <button type="button">Abrir</button>
+        {abierto && dialogo({})}
+      </>
+    );
+    const { rerender } = render(pantalla(false));
+    const abridor = screen.getByRole('button', { name: 'Abrir' });
+    abridor.focus();
+    rerender(pantalla(true));
+    expect(document.activeElement?.textContent).toBe('Cancelar');
+    rerender(pantalla(false));
+    await waitFor(() => expect(document.activeElement).toBe(abridor));
   });
 
   it('mientras guarda deshabilita los botones y cambia el texto', () => {
