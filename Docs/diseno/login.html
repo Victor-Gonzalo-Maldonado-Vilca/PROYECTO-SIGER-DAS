@@ -11,9 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
 <style>
 /* VOICE calm and exact: the door to a workshop ERP
-   IDEA a screen recording of SIGER playing behind the form, with chapters like a product video
-   PICTURE the real app at desktop size (1440 wide, scaled down, never up), bleeding off the panel's bottom edge
-   COLOUR tokens from DESIGN.md; Notion blue only on primary actions and the playhead
+   IDEA a screen recording of SIGER playing behind the form, captioned one step at a time like a product film
+   PICTURE the real app at desktop size (1440x900, scaled down, never up), whole and centred under a centred caption
+   COLOUR tokens from DESIGN.md; Notion blue only on primary actions
    TYPE Inter, 4px grid
    LAYOUT 480px form column + full-width preview; stacked under 960px; form only under 640px */
 :root{color-scheme:light dark;
@@ -96,32 +96,31 @@ form{display:grid;gap:16px}
 .kbd{display:inline-flex;align-items:center;height:20px;min-width:20px;padding:0 5px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--muted-fg);font:500 12px/16px var(--font);box-shadow:0 1px 0 var(--border)}
 
 /* preview */
-.preview{position:relative;background:var(--sidebar);border-left:1px solid var(--border);display:flex;flex-direction:column;gap:24px;padding:48px 56px 0;overflow:hidden;isolation:isolate}
-.preview::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,var(--input) 1px,transparent 1.2px);background-size:24px 24px;mask-image:linear-gradient(180deg,#000,transparent 55%);opacity:.6}
-.pv-head{display:grid;gap:8px}
-.pv-head h2{font-size:32px;line-height:40px;font-weight:700;letter-spacing:-.02em}
-.pv-head p{color:var(--muted-fg);font-size:16px;line-height:24px;max-width:56ch}
+.preview{position:relative;background:var(--sidebar);border-left:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:28px;padding:40px 56px 48px;overflow:hidden;isolation:isolate}
+.preview::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,var(--input) 1px,transparent 1.2px);background-size:24px 24px;mask-image:radial-gradient(ellipse 70% 60% at 50% 55%,#000 30%,transparent 80%);opacity:.6}
 
-/* player: chapters like a product video */
-.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:10px 16px 10px 10px;border-radius:12px;background:var(--card);box-shadow:var(--sh-md)}
-.pp{width:36px;height:36px;border-radius:50%;border:0;background:var(--fg);color:var(--bg);display:grid;place-content:center;cursor:pointer;transition:transform 160ms var(--ease)}
-.pp:active{transform:scale(.94)}
-.pp svg.lucide{width:16px;height:16px;fill:currentColor}
-.chapters{display:flex;gap:4px;align-items:stretch}
-.ch{all:unset;flex:var(--w) 1 0;cursor:pointer;display:grid;gap:8px;padding:4px 0;border-radius:6px;position:relative}
-.ch:focus-visible{box-shadow:0 0 0 3px var(--ring)}
-.ch .bar{display:block;height:4px;border-radius:4px;background:var(--accent-2);overflow:hidden;transition:transform 150ms var(--ease)}
-.ch:hover .bar{transform:scaleY(1.5)}
-.ch .fill{display:block;height:100%;width:0;background:var(--fg);border-radius:inherit}
-.ch[aria-current] .fill{background:var(--primary)}
-.ch .lbl{display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden;font-size:12px;line-height:16px;color:var(--muted-fg);transition:color 150ms ease}
-.ch .lbl b{font-weight:600;font-variant-numeric:tabular-nums}
-.ch .lbl span{overflow:hidden;text-overflow:ellipsis}
-.ch[aria-current] .lbl,.ch:hover .lbl{color:var(--fg)}
-.time{font:500 12px/16px var(--font);font-variant-numeric:tabular-nums;color:var(--muted-fg);white-space:nowrap}
-.time b{color:var(--fg);font-weight:600}
-.stage{position:relative;flex:1;min-height:320px}
-.mock{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:12px 12px 0 0;background:var(--bg);box-shadow:var(--sh-win);overflow:hidden;display:flex;flex-direction:column;transition:opacity 260ms ease}
+/* caption: one step at a time, exits up and the next enters from below */
+.cap{display:grid;justify-items:center;gap:16px;text-align:center;width:100%;max-width:640px}
+.cap-txt{display:grid;gap:4px;min-height:60px}
+.cap-txt h2{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em;color:var(--fg)}
+.cap-txt p{font-size:16px;line-height:24px;color:var(--muted-fg)}
+.cap-txt h2,.cap-txt p{transition:opacity 300ms var(--ease),transform 300ms var(--ease),filter 300ms var(--ease)}
+.cap-txt p{transition-delay:100ms}
+.cap-txt.out h2,.cap-txt.out p{opacity:0;transform:translateY(-12px);filter:blur(4px);transition-duration:150ms;transition-delay:0ms}
+.cap-txt.pre h2,.cap-txt.pre p{opacity:0;transform:translateY(12px);filter:blur(4px);transition:none}
+.dots{display:flex;gap:4px}
+.dot{all:unset;cursor:pointer;height:20px;display:grid;align-items:center;border-radius:4px}
+.dot:focus-visible{box-shadow:0 0 0 3px var(--ring)}
+.dot b{display:block;width:16px;height:4px;border-radius:4px;background:var(--accent-2);overflow:hidden;transition:width 300ms var(--ease),background-color 150ms ease}
+.dot:hover b{background:var(--input)}
+.dot[aria-current] b{width:40px}
+.dot b span{display:block;height:100%;width:0;background:var(--fg);border-radius:inherit}
+.dot.done b span{width:100%;background:color-mix(in srgb,var(--fg) 35%,transparent)}
+.stage{position:relative;flex:1;width:100%;min-height:300px;cursor:pointer}
+.paused{position:absolute;left:50%;top:50%;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--fg) 88%,transparent);color:var(--bg);font-weight:500;box-shadow:var(--sh-lg);pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.97);transition:opacity 150ms var(--ease),transform 150ms var(--ease)}
+.paused svg.lucide{fill:currentColor;width:14px;height:14px}
+.stage.is-paused .paused{opacity:1;transform:translate(-50%,-50%)}
+.mock{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;border-radius:12px;background:var(--bg);box-shadow:var(--sh-win);overflow:hidden;display:flex;flex-direction:column;transition:opacity 260ms ease}
 .mock.fade{opacity:0}
 .mock.instant,.mock.instant *{transition:none!important}
 
@@ -267,14 +266,11 @@ form{display:grid;gap:16px}
 .cursor .note.on{opacity:1;transform:none}
 .cursor.hide{opacity:0}
 
-@media (max-width:1240px){.pv-head p{display:none}.ch .lbl span{display:none}}
 @media (max-width:959px){
 .login{grid-template-columns:minmax(0,1fr);height:auto}
 .form-side{min-height:100dvh}
 .preview{border-left:0;border-top:1px solid var(--border);padding:48px 32px}
-.stage{flex:none;aspect-ratio:1440/860;min-height:0}
-.mock{border-radius:12px}
-.pv-head p{display:block}
+.stage{flex:none;aspect-ratio:1440/900;min-height:0}
 }
 @media (max-width:639px){.preview{display:none}.form-side{padding:16px 20px}.head h1{font-size:28px;line-height:36px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:100ms!important;transition-property:opacity!important}.btn:active:not(:disabled){transform:none}.m-cmdk .caret{animation:none}}
@@ -324,19 +320,14 @@ form{display:grid;gap:16px}
   </section>
 
   <section class="preview" aria-label="Demostración del sistema">
-    <div class="pv-head">
-      <h2>Tu taller y tu tienda, en un solo lugar.</h2>
-      <p>Inventario, órdenes, ventas y finanzas con la calma de una página de notas.</p>
+    <div class="cap">
+      <div class="cap-txt" id="capTxt" aria-live="polite"><h2 id="capT">Busca con Ctrl K</h2><p id="capD">Escribe y salta a cualquier pantalla del sistema.</p></div>
+      <div class="dots" id="dots" role="group" aria-label="Pasos de la demostración"></div>
     </div>
 
-    <div class="player">
-      <button class="pp" type="button" id="pp" aria-label="Pausar demostración"><i data-lucide="pause"></i></button>
-      <div class="chapters" id="chapters" role="group" aria-label="Capítulos de la demostración"></div>
-      <span class="time" id="time" aria-hidden="true"><b>0:00</b> / 0:13</span>
-    </div>
-
-    <div class="stage" id="stage" aria-hidden="true">
-      <div class="mock loading" id="mock">
+    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Pausar o reanudar la demostración">
+      <div class="paused"><i data-lucide="play"></i>En pausa · clic para continuar</div>
+      <div class="mock loading" id="mock" aria-hidden="true">
         <div class="chrome"><span class="nav"><i data-lucide="chevron-left"></i><i data-lucide="chevron-right"></i></span><span class="url"><i data-lucide="lock"></i>siger.app/<b id="urlPath">inicio</b></span><span style="width:40px"></span></div>
         <div class="app">
           <aside class="m-side">
@@ -499,24 +490,24 @@ const tagOf=(s,m)=>s===0?['t-red','Agotado']:s<m?['t-yellow','Stock bajo']:['t-g
 const DELAYS=[0,30,60,80,100,120,140,160,170,180];
 $('#rows').innerHTML=ROWS.map((r,i)=>{const t=tagOf(r[6],r[5]);return `<tr class="r" ${r[6]<r[5]?'data-low="1"':''} ${i===0?'id="row0"':''} style="--d:${DELAYS[i]}ms"><td class="mono">${r[0]}</td><td class="name">${r[1]}<small>${r[2]}</small></td><td>${r[3]}</td><td class="mono">${r[4]}</td><td class="num">${r[5]}</td><td class="num"><span class="v" ${i===0?'id="rowStock"':''}>${r[6]}</span></td><td class="num">${money(r[7])}</td><td><span class="tag ${t[0]}" ${i===0?'id="rowTag"':''}><i></i><span>${t[1]}</span></span></td></tr>`}).join('');
 
-// chapters
+// steps
 const STEPS=[
- {t:'Busca con Ctrl K',ms:3600},
- {t:'Encuentra lo que falta',ms:2800},
- {t:'Abre el kardex',ms:2600},
- {t:'Registra un ingreso',ms:4200}];
-const TOTAL=STEPS.reduce((a,s)=>a+s.ms,0);
-$('#chapters').innerHTML=STEPS.map((s,i)=>`<button class="ch" type="button" data-i="${i}" style="--w:${s.ms}" aria-label="Capítulo ${i+1}: ${s.t}"><span class="bar"><span class="fill"></span></span><span class="lbl"><b>${i+1}</b><span>${s.t}</span></span></button>`).join('');
+ {t:'Busca con Ctrl K',d:'Escribe y salta a cualquier pantalla del sistema.',ms:3600},
+ {t:'Encuentra lo que falta',d:'Filtra en un clic los repuestos por reponer.',ms:2800},
+ {t:'Abre el kardex',d:'Cada movimiento del repuesto, en un panel.',ms:2800},
+ {t:'Registra un ingreso',d:'El stock y el estado se actualizan al instante.',ms:4200}];
+$('#dots').innerHTML=STEPS.map((s,i)=>`<button class="dot" type="button" data-i="${i}" aria-label="Paso ${i+1}: ${s.t}"><b><span></span></b></button>`).join('');
 icons();
 
 const mock=$('#mock'),stage=$('#stage'),cur=$('#cursor'),note=$('#note');
-// desktop-size app scaled down to the stage, never above 0.95, so it never looks zoomed
+// desktop-size app scaled down to fit whole and centred, never above 0.95 so it never looks zoomed
 let scale=1;
-const fit=()=>{const W=stage.clientWidth,H=stage.clientHeight,stacked=matchMedia('(max-width:959px)').matches;scale=Math.min(.95,W/1440);mock.style.width=(W/scale)+'px';mock.style.height=(stacked?H/scale:Math.max(860,H/scale+32))+'px';mock.style.transform=`scale(${scale})`};
+const fit=()=>{const W=stage.clientWidth,H=stage.clientHeight;scale=Math.min(.95,W/1440,H/900);mock.style.transform=`translate(${(W-1440*scale)/2}px,${(H-900*scale)/2}px) scale(${scale})`};
 const ro=new ResizeObserver(fit);ro.observe(stage);fit();
 
 const rows=$$('#rows .r');
-const pos=el=>{const m=mock.getBoundingClientRect(),r=el.getBoundingClientRect();return[(r.left-m.left+r.width/2)/scale,(r.top-m.top+r.height/2)/scale]};
+const pos=el=>{const m=mock.getBoundingClientRect(),r=el.getBoundingClientRect();// rects are scaled; divide back to design px
+ return[(r.left-m.left+r.width/2)/scale,(r.top-m.top+r.height/2)/scale]};
 const moveTo=(el,dx=0,dy=0)=>{const[x,y]=pos(el);cur.style.transform=`translate(${x+dx-4}px,${y+dy-3}px)`};
 const say=t=>{if(t){note.textContent=t;note.classList.add('on')}else note.classList.remove('on')};
 
@@ -545,16 +536,21 @@ function setState(n){
   void mock.offsetWidth;mock.classList.remove('instant');
 }
 
-// playhead
-let run=0,step=0,playing=true,t0=performance.now(),frozen=0;
-const fmt=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
-const paint=p=>{
-  $$('.ch').forEach((c,i)=>{c.toggleAttribute('aria-current',i===step);c.querySelector('.fill').style.width=(i<step?100:i===step?p*100:0)+'%'});
-  const done=STEPS.slice(0,step).reduce((a,s)=>a+s.ms,0)+p*STEPS[step].ms;
-  $('#time').innerHTML=`<b>${fmt(done)}</b> / ${fmt(TOTAL)}`;
+// caption and dots
+let run=0,step=0,playing=true,shown=0;
+const cap=$('#capTxt');
+const caption=async n=>{
+  if(n===shown&&$('#capT').textContent===STEPS[n].t)return;shown=n;
+  cap.classList.add('out');await new Promise(r=>setTimeout(r,150));
+  cap.classList.remove('out');cap.classList.add('pre');
+  $('#capT').textContent=STEPS[n].t;$('#capD').textContent=STEPS[n].d;
+  void cap.offsetWidth;cap.classList.remove('pre');
 };
-const tick=()=>{if(playing)paint(Math.min(1,(performance.now()-t0)/STEPS[step].ms));requestAnimationFrame(tick)};
-requestAnimationFrame(tick);
+const dots=(n,ms)=>$$('.dot').forEach((d,i)=>{
+  d.classList.toggle('done',i<n);d.toggleAttribute('aria-current',i===n);
+  const f=d.querySelector('span');f.getAnimations().forEach(a=>a.cancel());
+  if(i===n&&ms)f.animate([{width:'0%'},{width:'100%'}],{duration:ms,easing:'linear',fill:'forwards'});
+});
 
 async function play(from){
   const id=++run;
@@ -563,7 +559,7 @@ async function play(from){
   step=from;
   try{
     for(;;){
-      setState(step);t0=performance.now();
+      setState(step);caption(step);dots(step,STEPS[step].ms);const t0=performance.now();
       if(step===0){
         await w(500);
         $('#keyhint').classList.add('on');await w(600);
@@ -615,17 +611,18 @@ async function play(from){
     }
   }catch(e){if(e!==0)throw e}
 }
-const setPlaying=on=>{
-  if(!on)frozen=Math.min(1,(performance.now()-t0)/STEPS[step].ms);
-  playing=on;const b=$('#pp');b.innerHTML=`<i data-lucide="${on?'pause':'play'}"></i>`;b.setAttribute('aria-label',on?'Pausar demostración':'Reproducir demostración');icons();
-  if(on)play(step);else{run++;paint(frozen)}
-};
-$('#pp').addEventListener('click',()=>setPlaying(!playing));
-$('#chapters').addEventListener('click',e=>{const c=e.target.closest('.ch');if(!c)return;step=+c.dataset.i;if(playing)play(step);else{setState(step);frozen=0;paint(0)}});
+const pause=()=>{if(!playing)return;playing=false;run++;stage.classList.add('is-paused');$$('.dot span').forEach(f=>f.getAnimations().forEach(a=>a.pause()))};
+const resume=()=>{if(playing)return;playing=true;stage.classList.remove('is-paused');play(step)};
+// like a video: click or Space/Enter pauses and resumes (WCAG 2.2.2)
+const toggle=()=>playing?pause():resume();
+stage.addEventListener('click',toggle);
+stage.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle()}});
+let hiddenPause=false;
+$('#dots').addEventListener('click',e=>{const d=e.target.closest('.dot');if(!d)return;step=+d.dataset.i;if(playing)play(step);else{setState(step);caption(step);dots(step,0)}});
 // Sonner principle: pause while the tab is hidden
-document.addEventListener('visibilitychange',()=>{if(!playing)return;if(document.hidden)run++;else play(step)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){hiddenPause=true;playing=false;run++}else if(!document.hidden&&hiddenPause){hiddenPause=false;playing=true;play(step)}});
 
-if(matchMedia('(prefers-reduced-motion: reduce)').matches){step=2;setState(2);setPlaying(false)}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){playing=false;stage.classList.add('is-paused');step=2;setState(2);caption(2);dots(2,0)}
 else play(0);
 }
 </script>
