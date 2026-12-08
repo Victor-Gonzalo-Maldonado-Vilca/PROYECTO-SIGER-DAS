@@ -34,11 +34,12 @@ Estrategia **Restrained**: neutros cálidos más un acento. Los tokens siguen lo
 | `--border` | `#E9E9E7` | `#2F2F2F` | Bordes y divisores |
 | `--input` | `#DFDFDC` | `#373737` | Borde de campos |
 | `--primary` | `#1F74D0` | `#1F74D0` | Botón primario (texto blanco) |
-| `--primary-hover` | `#1A63B3` | `#2B80DB` | Hover del primario |
+| `--primary-hover` | `#1A63B3` | `#1A63B3` | Hover del primario (6.0:1 con blanco) |
 | `--link` | `#1F74D0` | `#5AA5F0` | Enlaces y texto de acción |
 | `--ring` | `rgba(31,116,208,0.40)` | `rgba(90,165,240,0.45)` | Anillo de foco de 3px |
 | `--selection` | `rgba(31,116,208,0.14)` | `rgba(90,165,240,0.22)` | Fila o ítem seleccionado, `::selection` |
-| `--destructive` | `#C9372C` | `#E5584D` | Acciones destructivas y errores |
+| `--destructive` | `#C9372C` | `#C9372C` | Fondo de acciones destructivas (hover `#B5302A`) |
+| `--destructive-text` | `#C9372C` | `#F2857B` | Texto y borde de error |
 
 El azul de marca de Notion (`#2383E2`) da 3.9:1 con texto blanco; por eso el primario se oscurece a `#1F74D0` (4.7:1).
 
@@ -50,7 +51,8 @@ El azul de marca de Notion (`#2383E2`) da 3.9:1 con texto blanco; por eso el pri
 | `--muted-foreground` sobre `--background` (claro) | 5.1:1 | 4.5 |
 | `--muted-foreground` sobre `--sidebar` (claro) | 4.8:1 | 4.5 |
 | Blanco sobre `--primary` | 4.7:1 | 4.5 |
-| Blanco sobre `--destructive` (claro) | 5.2:1 | 4.5 |
+| Blanco sobre `--destructive` | 5.2:1 | 4.5 |
+| `--destructive-text` sobre `--background` (oscuro) | 7.1:1 | 4.5 |
 | `--foreground` sobre `--background` (oscuro) | 14.1:1 | 4.5 |
 | `--muted-foreground` sobre `--sidebar` (oscuro) | 5.8:1 | 4.5 |
 | `--link` sobre `--background` (oscuro) | 6.8:1 | 4.5 |
@@ -150,7 +152,7 @@ Ninguna pantalla define estilos propios: compone estos componentes con los token
 
 ### Estados obligatorios
 
-Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con `--ring`), activo, deshabilitado (opacidad 50% y sin puntero), cargando (spinner en el botón y texto que nombra la acción) y error (borde `--destructive` y mensaje debajo).
+Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con `--ring`), activo, deshabilitado (opacidad 50% y sin puntero), cargando (spinner en el botón y texto que nombra la acción) y error (borde y mensaje en `--destructive-text`).
 
 ### Variantes de botón
 
