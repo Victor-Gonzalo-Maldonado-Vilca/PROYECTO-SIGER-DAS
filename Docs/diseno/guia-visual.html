@@ -162,7 +162,8 @@ section>p.lead{color:var(--muted-fg);font-size:16px;line-height:24px;margin-top:
 .mark span{font-size:12px;line-height:16px;opacity:.7;display:block;margin-top:6px;text-align:center}
 .lockup{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;line-height:28px;letter-spacing:-.01em}
 /* shell */
-.shell{display:grid;grid-template-columns:248px minmax(0,1fr);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--sh-md);background:var(--bg);height:600px;transition:grid-template-columns 240ms var(--ease)}
+.frame{position:relative;aspect-ratio:1440/900;border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--sh-md);background:var(--bg)}
+.shell{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0;display:grid;grid-template-columns:248px minmax(0,1fr);overflow:hidden;background:var(--bg);transition:grid-template-columns 240ms var(--ease)}
 .shell.collapsed{grid-template-columns:0 minmax(0,1fr)}
 .side{background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;white-space:nowrap}
 .side-h{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;font-weight:600}
@@ -184,7 +185,7 @@ section>p.lead{color:var(--muted-fg);font-size:16px;line-height:24px;margin-top:
 .crumbs a:hover{background:var(--accent);text-decoration:none;color:var(--fg)}
 .crumbs [aria-current]{color:var(--fg);padding:2px 6px}
 .crumbs svg.lucide{width:14px;height:14px}
-.page{overflow:auto;padding:24px 40px 32px;flex:1}
+.page{overflow:auto;padding:24px 48px 32px;flex:1}
 .ph{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .ph-icon{width:40px;height:40px;border-radius:10px;background:var(--muted);display:grid;place-content:center;color:var(--fg);flex:none}
 .ph-icon svg.lucide{width:20px;height:20px}
@@ -272,7 +273,8 @@ td.name{font-weight:500}
 .mobile-only{display:none}
 @media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.page{padding:20px 24px}}
 @media (max-width:767px){
-.shell,.shell.collapsed{grid-template-columns:minmax(0,1fr);height:620px;position:relative}
+.frame{aspect-ratio:auto}
+.shell,.shell.collapsed{grid-template-columns:minmax(0,1fr);height:620px;width:auto;position:relative;transform:none!important}
 .shell .side{position:absolute;inset:0 auto 0 0;width:248px;z-index:5;translate:-100% 0;transition:translate 240ms var(--ease);box-shadow:var(--sh-lg)}
 .shell.mopen .side{translate:0 0}
 .mobile-only{display:inline-flex}.desk-only{display:none}
@@ -307,7 +309,7 @@ td.name{font-weight:500}
   </div>
 
   <section id="vista" style="padding-top:8px">
-    <div class="shell" id="shell">
+    <div class="frame" id="frame"><div class="shell" id="shell">
       <aside class="side" aria-label="Menú principal">
         <div class="side-h">
           <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--fg)"/><path d="M22.5 8.5H13.5a3.75 3.75 0 0 0 0 7.5h5a3.75 3.75 0 0 1 0 7.5h-4.5" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.25" cy="23.5" r="2.25" fill="var(--link)"/></svg>
@@ -358,7 +360,8 @@ td.name{font-weight:500}
           <p class="note" style="margin-top:12px">Datos de ejemplo.</p>
         </div>
       </div>
-    </div>
+    </div></div>
+    <p class="note desk-only" style="margin-top:8px">Vista a tamaño de escritorio (1440 × 900) reducida para caber en la página; los componentes de abajo se muestran a su tamaño real.</p>
   </section>
 
   <section id="icono">
@@ -591,7 +594,10 @@ const item=(t,ic,cur)=>`<button class="item" type="button" ${cur?'aria-current="
 $('#sideNav').innerHTML=`<button class="item" type="button" data-open="cmdk"><i data-lucide="search"></i>Buscar<span class="kbd">Ctrl K</span></button>${item('Inicio','house')}<div class="grp">Favoritos</div>${item('Inventario','package',true)}${item('Órdenes de servicio','wrench')}`+AREAS.map(g=>`<div class="grp">${esc(g.a)}</div>`+g.items.filter(i=>!['Inventario','Órdenes de servicio'].includes(i[0])).map(i=>item(i[0],i[1])).join('')).join('');
 
 // sidebar collapse
-const shell=$('#shell');
+const shell=$('#shell'),frame=$('#frame');
+// desktop-size shell scaled down to the column, so proportions match a real screen
+const fitShell=()=>{shell.style.transform=matchMedia('(max-width:767px)').matches?'':`scale(${Math.min(1,frame.clientWidth/1440)})`};
+const frameRo=new ResizeObserver(fitShell);frameRo.observe(frame);fitShell();
 const collapse=on=>{if(matchMedia('(max-width:767px)').matches){shell.classList.toggle('mopen',!on);return}shell.classList.toggle('collapsed',on);$('[data-expand]').hidden=!on};
 $('[data-collapse]').addEventListener('click',()=>collapse(true));
 $('[data-expand]').addEventListener('click',()=>collapse(false));
@@ -605,7 +611,11 @@ const ROWS=[
  {id:'REP-0213',nombre:'Filtro de aceite',sub:'Bajaj Pulsar NS200',cat:'Motor',stock:0,min:10,precio:24.5},
  {id:'REP-0031',nombre:'Bujía NGK CR8E',sub:'Universal',cat:'Eléctrico',stock:56,min:20,precio:18},
  {id:'REP-0175',nombre:'Llanta Pirelli 100/90-17',sub:'Trasera',cat:'Llantas',stock:8,min:4,precio:289.9},
- {id:'REP-0198',nombre:'Kit de embrague',sub:'Yamaha FZ25',cat:'Transmisión',stock:3,min:5,precio:342}];
+ {id:'REP-0198',nombre:'Kit de embrague',sub:'Yamaha FZ25',cat:'Transmisión',stock:3,min:5,precio:342},
+ {id:'REP-0056',nombre:'Aceite Motul 5100 10W-40',sub:'1 L',cat:'Lubricantes',stock:48,min:24,precio:52},
+ {id:'REP-0120',nombre:'Batería Yuasa YTX7L-BS',sub:'12 V',cat:'Eléctrico',stock:9,min:4,precio:265},
+ {id:'REP-0164',nombre:'Manija de embrague',sub:'Honda XR150L',cat:'Controles',stock:14,min:6,precio:22},
+ {id:'REP-0209',nombre:'Retén de horquilla',sub:'31 × 43 × 10.3',cat:'Suspensión',stock:12,min:6,precio:35}];
 const st=r=>r.stock===0?['Agotado','t-red','agotado']:r.stock<r.min?['Stock bajo','t-yellow','bajo']:['Disponible','t-green','ok'];
 let filt='todos',sortK=null,sortD=1,query='';const sel=new Set();
 const render=()=>{
