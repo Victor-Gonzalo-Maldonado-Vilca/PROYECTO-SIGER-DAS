@@ -9,6 +9,9 @@ Un ADR registra una decisión que costaría cambiar: qué se decidió, por qué 
 | [0003](0003-sunat-simulada-y-outbox.md) | SUNAT simulada y envío con outbox | Aceptada |
 | [0004](0004-adopcion-gradual-de-librerias.md) | Adopción gradual de Zod, TanStack Query y Zustand | Aceptada |
 | [0005](0005-pnpm.md) | pnpm como gestor de paquetes | Aceptada |
+| [0006](0006-sistema-visual-notion-con-inter.md) | Sistema visual estilo Notion con Inter | Propuesta |
+| [0007](0007-tailwind-y-shadcn.md) | Tailwind CSS y shadcn/ui como base de componentes | Propuesta |
+| [0008](0008-paleta-de-comandos.md) | Paleta de comandos Ctrl+K | Propuesta |
 
 ## Agregar un ADR
 
