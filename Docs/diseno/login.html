@@ -100,20 +100,23 @@ form{display:grid;gap:16px}
 .preview::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,var(--input) 1px,transparent 1.2px);background-size:24px 24px;mask-image:radial-gradient(ellipse 70% 60% at 50% 55%,#000 30%,transparent 80%);opacity:.6}
 
 /* caption: one step at a time, exits up and the next enters from below */
-.cap{display:grid;justify-items:center;gap:16px;text-align:center;width:100%;max-width:640px}
-.cap-txt{display:grid;gap:4px;min-height:60px}
-.cap-txt h2{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em;color:var(--fg)}
-.cap-txt p{font-size:16px;line-height:24px;color:var(--muted-fg)}
+.cap{display:grid;justify-items:center;gap:16px;text-align:center;width:100%;max-width:760px}
+.cap-txt{display:grid;gap:8px;min-height:76px}
+.cap-txt h2{font-size:32px;line-height:40px;font-weight:700;letter-spacing:-.02em;color:var(--fg)}
+.cap-txt p{font-size:20px;line-height:28px;color:var(--muted-fg);text-wrap:balance}
 .cap-txt h2,.cap-txt p{transition:opacity 300ms var(--ease),transform 300ms var(--ease),filter 300ms var(--ease)}
 .cap-txt p{transition-delay:100ms}
 .cap-txt.out h2,.cap-txt.out p{opacity:0;transform:translateY(-12px);filter:blur(4px);transition-duration:150ms;transition-delay:0ms}
 .cap-txt.pre h2,.cap-txt.pre p{opacity:0;transform:translateY(12px);filter:blur(4px);transition:none}
-.dots{display:flex;gap:4px}
+.prog{display:flex;align-items:center;gap:12px}
+.count-step{font:500 14px/20px var(--font);font-variant-numeric:tabular-nums;color:var(--muted-fg);min-width:36px;text-align:right}
+.count-step b{color:var(--fg);font-weight:600}
+.dots{display:flex;gap:6px}
 .dot{all:unset;cursor:pointer;height:20px;display:grid;align-items:center;border-radius:4px}
 .dot:focus-visible{box-shadow:0 0 0 3px var(--ring)}
-.dot b{display:block;width:16px;height:4px;border-radius:4px;background:var(--accent-2);overflow:hidden;transition:width 300ms var(--ease),background-color 150ms ease}
+.dot b{display:block;width:24px;height:4px;border-radius:4px;background:var(--accent-2);overflow:hidden;transition:width 300ms var(--ease),background-color 150ms ease}
 .dot:hover b{background:var(--input)}
-.dot[aria-current] b{width:40px}
+.dot[aria-current] b{width:64px}
 .dot b span{display:block;height:100%;width:0;background:var(--fg);border-radius:inherit}
 .dot.done b span{width:100%;background:color-mix(in srgb,var(--fg) 35%,transparent)}
 .stage{position:relative;flex:1;width:100%;min-height:300px;cursor:pointer}
@@ -321,8 +324,8 @@ form{display:grid;gap:16px}
 
   <section class="preview" aria-label="Demostración del sistema">
     <div class="cap">
-      <div class="cap-txt" id="capTxt" aria-live="polite"><h2 id="capT">Busca con Ctrl K</h2><p id="capD">Escribe y salta a cualquier pantalla del sistema.</p></div>
-      <div class="dots" id="dots" role="group" aria-label="Pasos de la demostración"></div>
+      <div class="prog"><span class="count-step" id="countStep"><b>1</b> / 4</span><div class="dots" id="dots" role="group" aria-label="Pasos de la demostración"></div><span class="count-step" aria-hidden="true" style="visibility:hidden"><b>1</b> / 4</span></div>
+      <div class="cap-txt" id="capTxt" aria-live="polite"><h2 id="capT">Encuentra cualquier cosa en segundos</h2><p id="capD">Pulsa Ctrl K, escribe y llega a cualquier pantalla sin tocar el menú.</p></div>
     </div>
 
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Pausar o reanudar la demostración">
@@ -492,10 +495,10 @@ $('#rows').innerHTML=ROWS.map((r,i)=>{const t=tagOf(r[6],r[5]);return `<tr class
 
 // steps
 const STEPS=[
- {t:'Busca con Ctrl K',d:'Escribe y salta a cualquier pantalla del sistema.',ms:3600},
- {t:'Encuentra lo que falta',d:'Filtra en un clic los repuestos por reponer.',ms:2800},
- {t:'Abre el kardex',d:'Cada movimiento del repuesto, en un panel.',ms:2800},
- {t:'Registra un ingreso',d:'El stock y el estado se actualizan al instante.',ms:4200}];
+ {t:'Encuentra cualquier cosa en segundos',d:'Pulsa Ctrl K, escribe y llega a cualquier pantalla sin tocar el menú.',ms:3800},
+ {t:'Sabe qué reponer antes de que falte',d:'Los repuestos bajo el mínimo se separan solos en una pestaña.',ms:3200},
+ {t:'Cada movimiento, con nombre y fecha',d:'El kardex muestra quién movió el stock, cuándo y por qué.',ms:3200},
+ {t:'El stock al día, sin hojas de cálculo',d:'Registras un ingreso y el inventario se actualiza al instante.',ms:4600}];
 $('#dots').innerHTML=STEPS.map((s,i)=>`<button class="dot" type="button" data-i="${i}" aria-label="Paso ${i+1}: ${s.t}"><b><span></span></b></button>`).join('');
 icons();
 
@@ -536,14 +539,15 @@ function setState(n){
   void mock.offsetWidth;mock.classList.remove('instant');
 }
 
-// caption and dots
+// caption and dots; LAND = time until the new caption has fully entered
+const LAND=560;
 let run=0,step=0,playing=true,shown=0;
 const cap=$('#capTxt');
 const caption=async n=>{
   if(n===shown&&$('#capT').textContent===STEPS[n].t)return;shown=n;
   cap.classList.add('out');await new Promise(r=>setTimeout(r,150));
   cap.classList.remove('out');cap.classList.add('pre');
-  $('#capT').textContent=STEPS[n].t;$('#capD').textContent=STEPS[n].d;
+  $('#capT').textContent=STEPS[n].t;$('#capD').textContent=STEPS[n].d;$('#countStep').innerHTML=`<b>${n+1}</b> / ${STEPS.length}`;
   void cap.offsetWidth;cap.classList.remove('pre');
 };
 const dots=(n,ms)=>$$('.dot').forEach((d,i)=>{
@@ -561,7 +565,7 @@ async function play(from){
     for(;;){
       setState(step);caption(step);dots(step,STEPS[step].ms);const t0=performance.now();
       if(step===0){
-        await w(500);
+        await w(LAND);
         $('#keyhint').classList.add('on');await w(600);
         $('#kCtrl').classList.add('hit');await w(120);$('#kK').classList.add('hit');await w(180);
         $('#kCtrl').classList.remove('hit');$('#kK').classList.remove('hit');
@@ -580,20 +584,20 @@ async function play(from){
         await w(300);cur.classList.remove('hide');
       }
       if(step===1){
-        await w(200);moveTo($('#tabLow'));say('Ver lo que hay que reponer');await w(860);
+        await w(LAND);moveTo($('#tabLow'));say('Ver lo que hay que reponer');await w(860);
         $('#tabLow').classList.add('hover');await w(160);await click();say('');
         $('#tabLow').classList.remove('hover');$('#tabAll').classList.remove('on');$('#tabLow').classList.add('on');
         rows.forEach(r=>{if(!r.dataset.low)r.classList.add('gone')});
         $('#count').textContent='3 de 10 repuestos';
       }
       if(step===2){
-        await w(200);moveTo($('#row0 .name'),-60);say('Abrir el kardex');await w(860);
+        await w(LAND);moveTo($('#row0 .name'),-60);say('Abrir el kardex');await w(860);
         $('#row0').classList.add('hover');await w(240);await click();say('');
         $('#row0').classList.remove('hover');$('#row0').classList.add('sel');
         $('#scrim').classList.add('on');$('#sheet').classList.add('on');
       }
       if(step===3){
-        await w(300);const b=$('#btnIngreso');moveTo(b,-20);say('Registrar 12 unidades');await w(900);await click(b);say('');
+        await w(LAND);const b=$('#btnIngreso');moveTo(b,-20);say('Registrar 12 unidades');await w(900);await click(b);say('');
         b.innerHTML='<span class="mspin"></span><span>Registrando…</span>';await w(650);
         b.innerHTML='<i data-lucide="check"></i><span>Registrado</span>';icons();
         const kx=$('#kxNew');kx.classList.remove('hide');
