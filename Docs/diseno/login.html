@@ -101,16 +101,13 @@ form{display:grid;gap:16px}
 
 /* caption: one step at a time, exits up and the next enters from below */
 .cap{display:grid;justify-items:center;gap:16px;text-align:center;width:100%;max-width:760px}
-.cap-txt{display:grid;gap:8px;min-height:76px}
-.cap-txt h2{font-size:32px;line-height:40px;font-weight:700;letter-spacing:-.02em;color:var(--fg)}
-.cap-txt p{font-size:20px;line-height:28px;color:var(--muted-fg);text-wrap:balance}
+.cap-txt{display:grid;gap:4px;min-height:60px}
+.cap-txt h2{font-size:28px;line-height:36px;font-weight:700;letter-spacing:-.02em;color:var(--fg)}
+.cap-txt p{font-size:16px;line-height:24px;color:var(--muted-fg);text-wrap:balance}
 .cap-txt h2,.cap-txt p{transition:opacity 300ms var(--ease),transform 300ms var(--ease),filter 300ms var(--ease)}
 .cap-txt p{transition-delay:100ms}
 .cap-txt.out h2,.cap-txt.out p{opacity:0;transform:translateY(-12px);filter:blur(4px);transition-duration:150ms;transition-delay:0ms}
 .cap-txt.pre h2,.cap-txt.pre p{opacity:0;transform:translateY(12px);filter:blur(4px);transition:none}
-.prog{display:flex;align-items:center;gap:12px}
-.count-step{font:500 14px/20px var(--font);font-variant-numeric:tabular-nums;color:var(--muted-fg);min-width:36px;text-align:right}
-.count-step b{color:var(--fg);font-weight:600}
 .dots{display:flex;gap:6px}
 .dot{all:unset;cursor:pointer;height:20px;display:grid;align-items:center;border-radius:4px}
 .dot:focus-visible{box-shadow:0 0 0 3px var(--ring)}
@@ -324,8 +321,8 @@ form{display:grid;gap:16px}
 
   <section class="preview" aria-label="Demostración del sistema">
     <div class="cap">
-      <div class="prog"><span class="count-step" id="countStep"><b>1</b> / 4</span><div class="dots" id="dots" role="group" aria-label="Pasos de la demostración"></div><span class="count-step" aria-hidden="true" style="visibility:hidden"><b>1</b> / 4</span></div>
       <div class="cap-txt" id="capTxt" aria-live="polite"><h2 id="capT">Encuentra cualquier cosa en segundos</h2><p id="capD">Pulsa Ctrl K, escribe y llega a cualquier pantalla sin tocar el menú.</p></div>
+      <div class="dots" id="dots" role="group" aria-label="Pasos de la demostración"></div>
     </div>
 
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Pausar o reanudar la demostración">
@@ -547,7 +544,7 @@ const caption=async n=>{
   if(n===shown&&$('#capT').textContent===STEPS[n].t)return;shown=n;
   cap.classList.add('out');await new Promise(r=>setTimeout(r,150));
   cap.classList.remove('out');cap.classList.add('pre');
-  $('#capT').textContent=STEPS[n].t;$('#capD').textContent=STEPS[n].d;$('#countStep').innerHTML=`<b>${n+1}</b> / ${STEPS.length}`;
+  $('#capT').textContent=STEPS[n].t;$('#capD').textContent=STEPS[n].d;
   void cap.offsetWidth;cap.classList.remove('pre');
 };
 const dots=(n,ms)=>$$('.dot').forEach((d,i)=>{
