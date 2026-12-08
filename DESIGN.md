@@ -76,7 +76,7 @@ Fondo pastel y texto del mismo tono. Cada estado del dominio se asigna a un tono
 
 ### Temas
 
-Claro, oscuro y **sistema** (por defecto). La clase `.dark` en `<html>` activa el oscuro; el selector guarda la elección en `localStorage` (`siger-tema`). El navegador también se tematiza: `::selection`, `caret-color`, barras de desplazamiento finas y `color-scheme`.
+Claro, oscuro y **sistema** (por defecto). La clase `.dark` en `<html>` activa el oscuro (en los artefactos HTML se usa `data-tema`, porque el visor de claude.ai controla `data-theme`); el selector guarda la elección en `localStorage` (`siger-tema`). El navegador también se tematiza: `::selection`, `caret-color`, barras de desplazamiento finas y `color-scheme`.
 
 ## 3. Tipografía
 
@@ -191,7 +191,9 @@ Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con 
 
 | Dominio | Estado → tono |
 |---|---|
-| Stock | Disponible → verde · Stock bajo → amarillo · Agotado → rojo |
+| Semáforo de stock | Óptimo → verde · Preventivo → amarillo · Crítico → rojo · Sin configurar → gris |
+| Alerta de stock | Activa → rojo · Resuelta automáticamente → verde · Desactivada manualmente → gris |
+| Movimiento de kardex | Entrada → verde · Salida → azul |
 | Orden de servicio | Registrada → gris · En proceso → azul · Terminada → verde · Anulada → rojo |
 | Comprobante (SUNAT) | Pendiente → amarillo · Aceptado → verde · Rechazado → rojo · Reintentando → naranja |
 | Proforma | Vigente → azul · Vencida → gris · Convertida → morado |
