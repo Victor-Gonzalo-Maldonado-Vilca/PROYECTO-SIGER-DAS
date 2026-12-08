@@ -135,6 +135,16 @@ Carga la que corresponda antes de escribir.
 | Validación de entrada | [zod](.claude/skills/zod/SKILL.md) |
 | Datos del servidor en el frontend | [tanstack-query](.claude/skills/tanstack-query/SKILL.md) |
 | Estado global | [zustand](.claude/skills/zustand/SKILL.md) |
+| Componentes shadcn/ui y tokens | [shadcn](.claude/skills/shadcn/SKILL.md) |
+| Diseño, rediseño o auditoría de la interfaz | [impeccable](.claude/skills/impeccable/SKILL.md), [better-interface](.claude/skills/better-interface/SKILL.md) |
+| Acabado visual (radios, sombras, íconos) | [better-ui](.claude/skills/better-ui/SKILL.md), [emil-design-eng](.claude/skills/emil-design-eng/SKILL.md) |
+| Color, tipografía, layout y textos | [better-colors](.claude/skills/better-colors/SKILL.md), [better-typography](.claude/skills/better-typography/SKILL.md), [better-layout](.claude/skills/better-layout/SKILL.md), [better-writing](.claude/skills/better-writing/SKILL.md) |
+| Accesibilidad | [better-accessibility](.claude/skills/better-accessibility/SKILL.md) |
+| Animaciones | [animate](.claude/skills/animate/SKILL.md), [better-motion](.claude/skills/better-motion/SKILL.md), [choreograph](.claude/skills/choreograph/SKILL.md), [animation-performance](.claude/skills/animation-performance/SKILL.md) |
+| Toasts con Sonner | [ask-sonner](.claude/skills/ask-sonner/SKILL.md) |
+| Casos extremos y saltos de diseño | [break-ui](.claude/skills/break-ui/SKILL.md), [fix-layout-shift](.claude/skills/fix-layout-shift/SKILL.md) |
+
+El origen y los cambios locales de las skills de terceros están en [.claude/skills/ORIGEN.md](.claude/skills/ORIGEN.md).
 
 ## Agregar un caso de uso
 
