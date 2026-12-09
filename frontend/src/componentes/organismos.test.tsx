@@ -75,6 +75,14 @@ describe('PaletaComandos', () => {
     expect(alNavegar).toHaveBeenCalledWith('ordenes');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('busca por subcadena: "inv" no trae pantallas que solo comparten letras sueltas', async () => {
+    render(<PaletaComandos pantallas={[...pantallas, { clave: 'clientes', titulo: 'Clientes', grupo: 'Ventas', icono: BoxIcon }]} alNavegar={() => {}} alSalir={() => {}} />);
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await userEvent.type(screen.getByPlaceholderText('Buscar pantallas y acciones…'), 'inv');
+    expect(screen.queryByRole('option', { name: 'Clientes' })).toBeNull();
+    expect(screen.getByRole('option', { name: 'Inventario' })).toBeTruthy();
+  });
 });
 
 describe('EncabezadoPagina', () => {

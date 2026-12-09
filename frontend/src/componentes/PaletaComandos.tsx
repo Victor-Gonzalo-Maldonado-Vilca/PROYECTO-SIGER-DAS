@@ -8,6 +8,10 @@ import { useTema } from '@/estado/tema';
 // El sidebar abre la paleta con este evento; así no hace falta un estado compartido.
 export const EVENTO_ABRIR_PALETA = 'siger:abrir-paleta';
 
+// Coincidencia por subcadena sin tildes ni mayúsculas: la difusa de cmdk ponía "Clientes" primero al buscar "inv".
+const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const coincide = (valor: string, busqueda: string) => (normalizar(valor).includes(normalizar(busqueda.trim())) ? 1 : 0);
+
 interface PaletaComandosProps {
   pantallas: readonly PantallaNav[];
   alNavegar: (clave: string) => void;
@@ -49,7 +53,7 @@ export function PaletaComandos({ pantallas, alNavegar, alSalir }: PaletaComandos
           className="fixed top-[12dvh] left-1/2 z-50 w-[calc(100%-32px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-transparent bg-popover shadow-lg outline-none"
         >
           <DialogPrimitive.Title className="sr-only">Paleta de comandos</DialogPrimitive.Title>
-          <Command loop>
+          <Command loop filter={coincide}>
             <CommandInput placeholder="Buscar pantallas y acciones…" autoFocus />
             <CommandList>
               <CommandEmpty>Sin resultados.</CommandEmpty>
