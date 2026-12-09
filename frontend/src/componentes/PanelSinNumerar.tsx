@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { FileTextIcon, SearchIcon, SendIcon, Trash2Icon } from 'lucide-react';
+import { FileTextIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { ResultadoEmision } from './PanelEmision';
@@ -179,9 +179,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
             />
-            <Button type="submit" variant="secondary">
-              <SearchIcon data-icon="inline-start" /> Buscar
-            </Button>
+            <BotonBuscar />
           </form>
         </div>
         <TablaDatos

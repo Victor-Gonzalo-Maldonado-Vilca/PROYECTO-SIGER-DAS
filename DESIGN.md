@@ -158,7 +158,7 @@ Ninguna pantalla define estilos propios: compone estos componentes con los token
 | Nivel | Componentes | Ubicación |
 |---|---|---|
 | Átomos | Button, Input, Textarea, NativeSelect, Checkbox, RadioGroup, Switch, Label, Badge, Avatar, Separator, Skeleton, Tooltip, Kbd | `frontend/src/componentes/ui/` (shadcn) |
-| Moléculas | Campo (etiqueta + control + ayuda + error), Buscador, EtiquetaEstado, MenuAcciones, EstadoVacio, BotonNuevo | `frontend/src/componentes/` |
+| Moléculas | Campo (etiqueta + control + ayuda + error), Buscador, EtiquetaEstado, MenuAcciones, EstadoVacio, BotonNuevo, BotonBuscar, BotonLimpiarFiltros | `frontend/src/componentes/` |
 | Organismos | Sidebar, Breadcrumb, EncabezadoPagina, TablaDatos (orden, filtros, paginación, selección), Dialogo, DialogoDetalle, DialogoFormulario, DialogoConfirmacion, PaletaComandos, SelectorTema, Pestanas, Alerta, Toaster | `frontend/src/componentes/` |
 | Plantilla | PlantillaPantalla: breadcrumb + encabezado + barra de herramientas + contenido | `frontend/src/componentes/` |
 
@@ -197,6 +197,7 @@ Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con 
 - **Encabezado:** ícono Lucide de 20px en recuadro `--muted` de 40px con radio 10px, título `text-2xl`, descripción `text-sm` en `--muted-foreground`, acción primaria a la derecha.
 - **Ctrl+K:** paleta de comandos (`cmdk`) para saltar a cualquier pantalla y a acciones frecuentes.
 - **Alta:** un único `BotonNuevo` ("+ Nuevo cliente", "+ Nueva proforma") en las acciones del encabezado; siempre abre un modal, nunca un formulario en línea.
+- **Filtros:** `BotonBuscar` (primario con lupa, "Buscando…" mientras carga) y `BotonLimpiarFiltros` (fantasma, ícono y el texto "Limpiar filtro" de BTN-16); ninguna pantalla arma su propio Buscar o Limpiar.
 - **Acciones de fila:** todas en `MenuAcciones` ("⋯"), cada una con su ícono: Ver `EyeIcon`, Editar `PencilIcon`, Eliminar `Trash2Icon` (destructiva, al final y separada).
 - **Modales para todo:** sin paneles laterales. `Dialogo` tiene encabezado (ícono opcional en recuadro `--muted` de 36px, título, estado y descripción) y pie fijos con borde superior y fondo `--muted` al 40%; solo el cuerpo se desplaza.
   - `DialogoDetalle`: solo lectura; secciones con título en versalitas y `dl` en dos columnas; un valor vacío se muestra como "—".

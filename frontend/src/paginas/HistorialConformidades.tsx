@@ -10,6 +10,7 @@ import { DialogoDetalle } from '@/componentes/DialogoDetalle';
 import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardHeader } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
@@ -105,10 +106,8 @@ export default function HistorialConformidades() {
               <Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
             </Campo>
             <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 lg:col-span-3">
-              <Button type="button" variant="secondary" onClick={limpiar}>
-                Limpiar filtro
-              </Button>
-              <Button type="submit">Buscar</Button>
+              <BotonLimpiarFiltros onClick={limpiar} />
+              <BotonBuscar />
             </div>
           </form>
 

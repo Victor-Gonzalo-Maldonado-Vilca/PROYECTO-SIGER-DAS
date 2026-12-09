@@ -1,6 +1,7 @@
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { useCallback, useEffect, useState } from "react";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
-import { PencilIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { PencilIcon, SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alerta } from "@/componentes/Alerta";
 import { Campo } from "@/componentes/Campo";
@@ -148,19 +149,13 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
                 <option value="ROJO">Rojo</option>
               </NativeSelect>
             </Campo>
-            <Button onClick={() => void cargar(color)}>
-              <SearchIcon data-icon="inline-start" />
-              Buscar
-            </Button>
-            <Button
-              variant="secondary"
+            <BotonBuscar type="button" onClick={() => void cargar(color)} />
+            <BotonLimpiarFiltros
               onClick={() => {
                 setColor("");
                 void cargar("");
               }}
-            >
-              Limpiar filtros
-            </Button>
+            />
             {esAdmin && (
               <Button variant="secondary" onClick={() => abrir(null)}>
                 <SettingsIcon data-icon="inline-start" />

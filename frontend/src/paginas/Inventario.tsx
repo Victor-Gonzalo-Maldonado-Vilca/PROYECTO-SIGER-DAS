@@ -1,6 +1,7 @@
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { useCallback, useEffect, useState } from "react";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
-import { HistoryIcon, PackageIcon, PackageMinusIcon, PackagePlusIcon, PencilIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { HistoryIcon, PackageIcon, PackageMinusIcon, PackagePlusIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Alerta } from "@/componentes/Alerta";
 import { BotonNuevo } from "@/componentes/BotonNuevo";
@@ -403,21 +404,14 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                 </option>
               ))}
             </NativeSelect>
-            <Button type="submit">
-              <SearchIcon data-icon="inline-start" />
-              Buscar
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
+            <BotonBuscar />
+            <BotonLimpiarFiltros
               onClick={() => {
                 setBusqueda("");
                 setFiltroCategoria("");
                 void cargarProductos("", "");
               }}
-            >
-              Limpiar
-            </Button>
+            />
           </form>
           {errorListado && <Alerta tono="error">{errorListado}</Alerta>}
           <TablaDatos

@@ -12,7 +12,7 @@ import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -172,16 +172,13 @@ export default function Gastos() {
             value={criterios.hasta}
             onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
           />
-          <Button type="submit">Buscar</Button>
-          <Button
-            variant="secondary"
+          <BotonBuscar />
+          <BotonLimpiarFiltros
             onClick={abrir(() => {
               setCriterios(SIN_FILTRO);
               setFiltro(SIN_FILTRO);
             })}
-          >
-            Limpiar filtros
-          </Button>
+          />
         </form>
         <TablaDatos
           columnas={[

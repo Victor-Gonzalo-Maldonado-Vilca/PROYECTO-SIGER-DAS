@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BikeIcon, EyeIcon, PencilIcon, SearchIcon, Trash2Icon, UserCheckIcon } from 'lucide-react';
+import { BikeIcon, EyeIcon, PencilIcon, Trash2Icon, UserCheckIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { AsociarCliente } from '../componentes/AsociarCliente';
@@ -14,7 +14,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Checkbox } from '@/componentes/ui/checkbox';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
@@ -288,12 +288,8 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
             {campoFiltro('numeroMotor', 'N.° de motor', 'N.° de motor')}
             {campoFiltro('numeroChasis', 'N.° de chasis', 'N.° de chasis')}
             {campoFiltro('cliente', 'Nombre del cliente', 'Cliente')}
-            <Button type="submit" variant="secondary">
-              <SearchIcon data-icon="inline-start" /> Buscar
-            </Button>
-            <Button variant="secondary" onClick={limpiarFiltros}>
-              Limpiar filtro
-            </Button>
+            <BotonBuscar />
+            <BotonLimpiarFiltros onClick={limpiarFiltros} />
             <div className="flex items-center gap-2">
               <Checkbox id="venta-solo-sin-cliente" checked={soloSinCliente} onCheckedChange={(v) => setSoloSinCliente(v === true)} />
               <Label htmlFor="venta-solo-sin-cliente" className="whitespace-nowrap">

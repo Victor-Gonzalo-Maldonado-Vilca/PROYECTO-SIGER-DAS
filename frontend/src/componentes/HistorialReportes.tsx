@@ -10,7 +10,7 @@ import { Campo } from '@/componentes/Campo';
 import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -87,18 +87,14 @@ export function HistorialReportes({ alAbrir }: { alAbrir: (id: number, accion?: 
             value={criterios.hasta}
             onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
           />
-          <Button type="submit">Buscar</Button>
-          <Button
-            type="button"
-            variant="secondary"
+          <BotonBuscar />
+          <BotonLimpiarFiltros
             onClick={() => {
               limpiarAvisos();
               setCriterios(SIN_FILTRO);
               setFiltro(SIN_FILTRO);
             }}
-          >
-            Limpiar filtros
-          </Button>
+          />
         </form>
 
         <TablaDatos

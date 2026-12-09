@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Alerta } from '@/componentes/Alerta';
 import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
@@ -77,16 +78,12 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
           <Button type="submit" disabled={consultar.isPending}>
             {consultar.isPending ? 'Consultando…' : 'Consultar'}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
+          <BotonLimpiarFiltros
             onClick={() => {
               setFiltro(inicial());
               consultar.reset();
             }}
-          >
-            Limpiar Filtros
-          </Button>
+          />
         </form>
         {consultar.error && <Alerta tono="error">{leerErrorApi(consultar.error).mensaje}</Alerta>}
         {resultado && (

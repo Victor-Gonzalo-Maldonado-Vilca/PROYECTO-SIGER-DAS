@@ -14,7 +14,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Checkbox } from '@/componentes/ui/checkbox';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
@@ -195,10 +195,8 @@ export default function Perfiles() {
               alCambiar={setTexto}
               className="sm:w-72"
             />
-            <Button type="submit">Buscar</Button>
-            <Button variant="ghost" onClick={limpiarFiltro}>
-              Limpiar filtro
-            </Button>
+            <BotonBuscar />
+            <BotonLimpiarFiltros onClick={limpiarFiltro} />
           </form>
         </div>
         {avisoBusqueda && <Alerta tono="error">{avisoBusqueda}</Alerta>}

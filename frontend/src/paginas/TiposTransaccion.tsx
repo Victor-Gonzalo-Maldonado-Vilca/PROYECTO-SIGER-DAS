@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposTipoTransaccion, type FormularioTipo } from '../componentes/CamposTipoTransaccion';
 import { DetalleTipo, EliminarTipo, nombreEstado } from '../componentes/ModalesTipoTransaccion';
-import { EyeIcon, PencilIcon, SearchIcon, TagsIcon, Trash2Icon } from 'lucide-react';
+import { EyeIcon, PencilIcon, TagsIcon, Trash2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alerta } from '@/componentes/Alerta';
 import { BotonNuevo } from '@/componentes/BotonNuevo';
@@ -12,7 +12,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -138,20 +138,13 @@ export default function TiposTransaccion() {
             <option value="ACTIVO">Activo</option>
             <option value="INACTIVO">Inactivo</option>
           </NativeSelect>
-          <Button type="submit">
-            <SearchIcon data-icon="inline-start" />
-            Buscar
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
+          <BotonBuscar />
+          <BotonLimpiarFiltros
             onClick={abrir(() => {
               setBusqueda(SIN_FILTRO);
               setFiltro(SIN_FILTRO);
             })}
-          >
-            Limpiar Filtro
-          </Button>
+          />
         </form>
         <p className="text-sm text-muted-foreground">Total de registros: {tipos.length}</p>
         <TablaDatos

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Alerta } from '@/componentes/Alerta';
+import { BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
@@ -85,16 +86,12 @@ export function DesgloseMecanicos() {
           <Button type="submit" disabled={generar.isPending}>
             {generar.isPending ? 'Generando…' : 'Generar Desglose'}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
+          <BotonLimpiarFiltros
             onClick={() => {
               setFiltro(inicial());
               generar.reset();
             }}
-          >
-            Limpiar Filtros
-          </Button>
+          />
         </form>
         {error && <Alerta tono="error">{leerErrorApi(error).mensaje}</Alerta>}
         {resultado && (

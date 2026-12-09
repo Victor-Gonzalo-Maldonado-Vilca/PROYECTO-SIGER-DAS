@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { FileTextIcon, SearchIcon } from 'lucide-react';
+import { FileTextIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
 
@@ -140,9 +140,7 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
           <h2 className="text-base font-semibold">Ventas sin comprobante</h2>
           <form onSubmit={buscar} className="flex flex-wrap gap-2">
             <Input aria-label="Búsqueda" className="w-64 max-w-full" placeholder="N.° de venta o cliente" value={texto} onChange={(e) => setTexto(e.target.value)} />
-            <Button type="submit" variant="secondary">
-              <SearchIcon data-icon="inline-start" /> Buscar
-            </Button>
+            <BotonBuscar />
           </form>
         </div>
         <TablaDatos

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposProveedor, type FormularioProveedor } from '../componentes/CamposProveedor';
 import { ConfirmarEliminacion, DetalleProveedor } from '../componentes/ModalesProveedor';
-import { EyeIcon, PencilIcon, SearchIcon, Trash2Icon, TruckIcon } from 'lucide-react';
+import { EyeIcon, PencilIcon, Trash2Icon, TruckIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alerta } from '@/componentes/Alerta';
 import { BotonNuevo } from '@/componentes/BotonNuevo';
@@ -11,7 +11,7 @@ import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { Proveedor, Rubro } from '../tipos';
@@ -161,21 +161,14 @@ export default function Proveedores() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
-          <Button type="submit">
-            <SearchIcon data-icon="inline-start" />
-            Buscar
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
+          <BotonBuscar />
+          <BotonLimpiarFiltros
             onClick={() => {
               limpiarAvisos();
               setBusqueda('');
               setFiltro('');
             }}
-          >
-            Limpiar Filtro
-          </Button>
+          />
         </form>
         <TablaDatos
           columnas={['Código', 'Nombre', 'RUC', 'Rubro', 'Contacto', { contenido: <span className="sr-only">Acciones</span>, className: 'w-12' }]}

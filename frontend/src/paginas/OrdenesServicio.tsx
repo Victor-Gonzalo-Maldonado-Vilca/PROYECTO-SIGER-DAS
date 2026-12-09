@@ -11,7 +11,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -212,9 +212,7 @@ export default function OrdenesServicio() {
             }}
           >
             <Buscador etiqueta="Buscar órdenes" placeholder="N.° de orden, placa o cliente" valor={busqueda} alCambiar={setBusqueda} className="w-64" />
-            <Button type="submit" variant="secondary">
-              Buscar
-            </Button>
+            <BotonBuscar />
           </form>
         </div>
         <TablaDatos

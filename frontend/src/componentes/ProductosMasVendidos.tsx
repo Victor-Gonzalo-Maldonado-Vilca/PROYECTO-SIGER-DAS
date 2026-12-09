@@ -7,6 +7,7 @@ import { GraficoRanking } from './GraficoRanking';
 import { soles } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
 import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
@@ -94,16 +95,12 @@ export default function ProductosMasVendidos() {
             {consultar.isPending && <Spinner aria-hidden="true" role="presentation" />}
             {consultar.isPending ? 'Generando…' : 'Generar Estadística'}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
+          <BotonLimpiarFiltros
             onClick={() => {
               setFiltro(inicial());
               consultar.reset();
             }}
-          >
-            Limpiar Filtros
-          </Button>
+          />
         </form>
 
         {error && <Alerta tono="error">{leerErrorApi(error).mensaje}</Alerta>}

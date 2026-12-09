@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { EyeIcon, FileTextIcon, PencilIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import { EyeIcon, FileTextIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Usuario } from '../tipos';
@@ -13,6 +13,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -648,12 +649,8 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
               </option>
             ))}
           </NativeSelect>
-          <Button type="submit">
-            <SearchIcon data-icon="inline-start" /> Buscar
-          </Button>
-          <Button variant="secondary" onClick={limpiarFiltros}>
-            Limpiar
-          </Button>
+          <BotonBuscar />
+          <BotonLimpiarFiltros onClick={limpiarFiltros} />
         </form>
         {errorLista && <MensajeError error={errorLista} />}
         <TablaDatos

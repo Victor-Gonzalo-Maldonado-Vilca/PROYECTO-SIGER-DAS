@@ -15,6 +15,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
@@ -208,10 +209,8 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
               alCambiar={setTexto}
               className="sm:w-72"
             />
-            <Button type="submit">Buscar</Button>
-            <Button variant="ghost" onClick={limpiarFiltro}>
-              Limpiar filtro
-            </Button>
+            <BotonBuscar />
+            <BotonLimpiarFiltros onClick={limpiarFiltro} />
           </form>
         </div>
         {errorLista && <Alerta tono="error">{leerErrorApi(errorLista).mensaje}</Alerta>}

@@ -11,7 +11,7 @@ import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -472,12 +472,8 @@ function PagosSueldo({ abierto, alCerrarAlta }: { abierto: boolean; alCerrarAlta
               aria-invalid={!!errorFiltro}
             />
           </Campo>
-          <Button type="submit" disabled={lista.isFetching}>
-            Buscar
-          </Button>
-          <Button variant="ghost" onClick={limpiarFiltros}>
-            Limpiar filtros
-          </Button>
+          <BotonBuscar cargando={lista.isFetching} />
+          <BotonLimpiarFiltros onClick={limpiarFiltros} />
         </form>
         {errorFiltro && <Alerta tono="error">{errorFiltro}</Alerta>}
         <TablaDatos

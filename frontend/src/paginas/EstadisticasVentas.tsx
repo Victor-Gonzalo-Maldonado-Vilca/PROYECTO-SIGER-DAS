@@ -10,6 +10,7 @@ import type { ModelosVendidos } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
@@ -98,15 +99,12 @@ export default function EstadisticasVentas() {
               {consultar.isPending && <Spinner aria-hidden="true" role="presentation" />}
               {consultar.isPending ? 'Generando…' : 'Generar Estadística'}
             </Button>
-            <Button
-              variant="secondary"
+            <BotonLimpiarFiltros
               onClick={() => {
                 setFiltro(inicial());
                 consultar.reset();
               }}
-            >
-              Limpiar Filtros
-            </Button>
+            />
           </form>
 
           {consultar.error && <Alerta tono="error">{leerErrorApi(consultar.error).mensaje}</Alerta>}

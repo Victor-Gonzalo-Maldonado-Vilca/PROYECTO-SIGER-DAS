@@ -1,11 +1,11 @@
-import { SearchIcon, UserCheckIcon } from 'lucide-react';
+import { UserCheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { FilaVentaMoto } from '../tipos';
 import { Campo } from '@/componentes/Campo';
 import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { RadioGroup, RadioGroupItem } from '@/componentes/ui/radio-group';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -101,9 +101,7 @@ export function AsociarCliente({
             }}
           />
         </Campo>
-        <Button variant="secondary" onClick={() => void buscar()}>
-          <SearchIcon data-icon="inline-start" /> Buscar
-        </Button>
+        <BotonBuscar type="button" onClick={() => void buscar()} />
       </div>
 
       {resultados && (

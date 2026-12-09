@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { HistoryIcon, EyeIcon, PencilIcon, SearchIcon, UserMinusIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
+import { HistoryIcon, EyeIcon, PencilIcon, UserMinusIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Cliente, EstadoCliente, HistorialCliente, Usuario } from '../tipos';
@@ -13,7 +13,7 @@ import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
@@ -296,9 +296,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
             <option value="INACTIVO">Inactivos</option>
             <option value="">Todos</option>
           </NativeSelect>
-          <Button type="submit">
-            <SearchIcon data-icon="inline-start" /> Buscar
-          </Button>
+          <BotonBuscar />
         </form>
         {errorListado && <Alerta tono="error">{errorListado}</Alerta>}
         <TablaDatos

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { DesgloseMecanicos } from '../componentes/DesgloseMecanicos';
 import { TotalesIngresos } from '../componentes/TotalesIngresos';
-import { SearchIcon, Trash2Icon, TrendingUpIcon } from 'lucide-react';
+import { Trash2Icon, TrendingUpIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alerta } from '@/componentes/Alerta';
 import { BotonNuevo } from '@/componentes/BotonNuevo';
@@ -13,7 +13,7 @@ import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
-import { Button } from '@/componentes/ui/button';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -120,10 +120,7 @@ export default function Ingresos() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
-          <Button type="submit">
-            <SearchIcon data-icon="inline-start" />
-            Buscar
-          </Button>
+          <BotonBuscar />
         </form>
         <TablaDatos
           columnas={['Código', 'Fecha', 'Área', { contenido: 'Monto', className: 'text-right' }, 'Concepto', { contenido: <span className="sr-only">Acciones</span>, className: 'w-12' }]}

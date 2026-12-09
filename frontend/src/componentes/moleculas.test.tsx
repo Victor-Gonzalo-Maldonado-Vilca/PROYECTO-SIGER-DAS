@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
+import { BotonBuscar, BotonLimpiarFiltros } from './BotonesFiltro';
 import { Buscador } from './Buscador';
 import { Campo } from './Campo';
 import { EstadoVacio } from './EstadoVacio';
@@ -138,5 +139,41 @@ describe('MenuAcciones', () => {
     await usuario.click(await screen.findByRole('menuitem', { name: 'Eliminar' }));
     expect(eliminar).toHaveBeenCalledOnce();
     expect(editar).not.toHaveBeenCalled();
+  });
+});
+
+// S26: un solo estilo de Buscar y Limpiar en los filtros.
+describe('BotonBuscar y BotonLimpiarFiltros', () => {
+  it('Buscar es primario, de tipo submit y lleva la lupa', () => {
+    render(<BotonBuscar />);
+    const boton = screen.getByRole('button', { name: 'Buscar' });
+    expect(boton.getAttribute('type')).toBe('submit');
+    expect(boton.className).toContain('bg-primary');
+    expect(boton.querySelector('svg.lucide-search')).not.toBeNull();
+  });
+
+  it('Buscar muestra la carga y se deshabilita', () => {
+    render(<BotonBuscar cargando />);
+    const boton = screen.getByRole('button', { name: /Buscando/ });
+    expect((boton as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('Buscar acepta un clic sin enviar formulario', async () => {
+    const alBuscar = vi.fn();
+    render(<BotonBuscar type="button" onClick={alBuscar} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(alBuscar).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Buscar' }).getAttribute('type')).toBe('button');
+  });
+
+  it('Limpiar es fantasma, de tipo button, con ícono y el texto de BTN-16', async () => {
+    const limpiar = vi.fn();
+    render(<BotonLimpiarFiltros onClick={limpiar} />);
+    const boton = screen.getByRole('button', { name: 'Limpiar filtro' });
+    expect(boton.getAttribute('type')).toBe('button');
+    expect(boton.className).toContain('hover:bg-accent');
+    expect(boton.querySelector('svg')).not.toBeNull();
+    await userEvent.click(boton);
+    expect(limpiar).toHaveBeenCalledOnce();
   });
 });
