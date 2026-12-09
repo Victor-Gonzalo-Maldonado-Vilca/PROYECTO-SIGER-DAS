@@ -106,8 +106,8 @@ export default function HistorialConformidades() {
               <Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
             </Campo>
             <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 lg:col-span-3">
-              <BotonLimpiarFiltros onClick={limpiar} />
               <BotonBuscar />
+              <BotonLimpiarFiltros onClick={limpiar} />
             </div>
           </form>
 
@@ -218,10 +218,19 @@ function VerConformidad({ fila, alCerrar }: { fila: Fila; alCerrar: () => void }
     <DialogoDetalle
       icono={ClipboardCheckIcon}
       titulo={`Conformidad ${d.nroConformidad}`}
-      subtitulo={subtituloFila(d)}
+      subtitulo={`Emitida el ${new Date(d.fechaEmision).toLocaleString('es-PE')}`}
       ancho="amplio"
       alCerrar={alCerrar}
       secciones={[
+        {
+          titulo: 'Orden y cliente',
+          campos: [
+            { etiqueta: 'Orden', valor: d.nroOrden },
+            { etiqueta: 'Cliente', valor: d.cliente },
+            { etiqueta: 'Placa', valor: d.placa },
+            { etiqueta: 'Registrada por', valor: d.usuario },
+          ],
+        },
         {
           titulo: 'Servicio',
           campos: [

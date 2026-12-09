@@ -66,6 +66,36 @@ describe('HistorialConformidades', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
+  it('Buscar va antes que Limpiar filtro, como en el resto de pantallas', () => {
+    montar();
+
+    const botones = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(botones.indexOf('Buscar')).toBeLessThan(botones.indexOf('Limpiar filtro'));
+  });
+
+  it('el detalle deja bajo el título solo la fecha y ordena los datos en secciones', async () => {
+    const usuario = userEvent.setup();
+    montar();
+    await screen.findByText('CON-0005');
+
+    await usuario.click(screen.getByRole('button', { name: 'Acciones de CON-0005' }));
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Ver detalle' }));
+    const dialogo = await screen.findByRole('dialog');
+
+    const descripcion = dialogo.querySelector('[data-slot="dialog-description"]');
+    expect(descripcion?.textContent).toBe(`Emitida el ${new Date(fila.fechaEmision).toLocaleString('es-PE')}`);
+    const secciones = [...dialogo.querySelectorAll('h3')].map((h) => h.textContent);
+    expect(secciones).toEqual(['Orden y cliente', 'Servicio', 'Firma del cliente']);
+    for (const [etiqueta, valor] of [
+      ['Orden', 'ORD-1'],
+      ['Cliente', 'Ana'],
+      ['Placa', '1234-AB'],
+      ['Registrada por', 'ana'],
+    ]) {
+      expect(screen.getByText(etiqueta, { selector: 'dt' }).nextElementSibling?.textContent).toBe(valor);
+    }
+  });
+
   it('Editar guarda con la versión y muestra un toast', async () => {
     const usuario = userEvent.setup();
     const actualizar = vi.spyOn(api, 'put').mockResolvedValue(respuesta({ mensaje: 'Conformidad actualizada' }));
