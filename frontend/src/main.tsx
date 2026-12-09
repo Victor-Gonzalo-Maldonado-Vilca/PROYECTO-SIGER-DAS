@@ -4,8 +4,6 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { iniciarTema } from './estado/tema';
 import './index.css';
-// Pantallas sin migrar: estilos viejos hasta la Fase 5 del rediseño v2.
-import './estilos.css';
 
 iniciarTema();
 

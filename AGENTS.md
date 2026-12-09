@@ -1,6 +1,6 @@
 # AGENTS.md — Guía para escribir código en SIGER
 
-Reglas para personas y agentes de IA. Contexto del proyecto: [README](README.md) · [Docs](Docs/README.md). Antes de tocar la interfaz: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+Reglas para personas y agentes de IA. Contexto del proyecto: [README](README.md) · [Docs](Docs/README.md). Antes de tocar la interfaz: [DESIGN.md](DESIGN.md).
 
 ## Reglas generales
 
@@ -65,7 +65,7 @@ Las flechas entre capas del backend son dependencias: `dominio/` no importa a na
 | Estado global (Zustand) | `frontend/src/estado/` |
 | Cliente HTTP y sesión | `frontend/src/api/cliente.ts` |
 | Tipos del frontend | `frontend/src/tipos.ts` |
-| Estilos | `frontend/src/estilos.css` |
+| Estilos y tokens | `frontend/src/index.css`, `DESIGN.md` |
 | Requisitos y pendientes | `Docs/requisitos/`, `Docs/requisitos/estado.md` |
 | Hecho y pendiente de MOD-06 y MOD-09 (leer antes de tocarlos) | `Docs/integrante-1.md`, `Docs/I1-pendiente-I3.md` |
 

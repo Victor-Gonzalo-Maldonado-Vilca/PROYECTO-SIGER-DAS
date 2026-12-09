@@ -53,6 +53,8 @@ Trazabilidad: cada **educción (EDU)** es un requisito del cliente agrupado en u
 | MOD-09 Financiero y reportes | EDU-0016 | ILA-0065 | Modelos de motos con mayor salida por período y tipo de vehículo, con unidades, monto y barras (MSG-150, MSG-151); el tipo se elige al registrar la venta (script `066`) | ✅ |
 | MOD-08 Comprobantes de pago | EDU-0005 | ILA-0018 | Emitir boleta a persona natural: outbox, job de reintentos, conciliación y correlativo sin huecos (PRO-03 y PRO-04), con SUNAT simulada. Desde ILA-0007, la boleta de una orden ya no la pasa a Entregado: queda Finalizado hasta vincularla | ✅ |
 
+**Interfaz (rediseño v2, integrante 1).** Las 24 pantallas y el login usan React + Tailwind + shadcn/ui con los tokens de [DESIGN.md](../DESIGN.md), que reemplaza a `DESIGN_SYSTEM.md`; `estilos.css` se borró. Altas en modales con «+ Nuevo …», acciones de fila en el menú «⋯», detalles y confirmaciones en modales, reportes financieros en una vista A4 imprimible con gráficos (`recharts`) y menú lateral contraíble. Sin cambios en la lógica, la API, los permisos ni los textos `MSG-*`. Dependencias nuevas en las ADR 0006 a 0009 (Propuesta).
+
 > ⚠️ Pendientes de confirmar con el equipo:
 > - Si CU-TAL-03 pertenece a EDU-0001 o a EDU-0002 (ambas son de MOD-02).
 > - MOD-03: el «margen de holgura» del semáforo (CU-INV-08) no tiene valor en la ficha; se usa 1.5 (ámbar hasta 50 % por encima del mínimo). La Vista Lógica modela la subcategoría como relación reflexiva entre categorías, pero la ficha FD-DCU-03 la define como Repuesto/Accesorio; se siguió la ficha. Los códigos MSG-103 a MSG-106 se repiten entre las fichas de Clientes y de Categorías. Las alertas persistentes (CU-INV-07, CU-INV-09 y CU-INV-10, EDU-0012) quedan pendientes.

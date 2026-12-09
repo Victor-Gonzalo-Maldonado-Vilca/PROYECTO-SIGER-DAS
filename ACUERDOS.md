@@ -73,7 +73,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 
 Un script no puede depender de otro con número mayor.
 
-**Archivos compartidos.** `main.ts`, `rutas.ts`, `UnidadDeTrabajo.ts`, `UnidadDeTrabajoTypeORM.ts`, `esquemas.ts`, `permisos.ts`, `App.tsx`, `tipos.ts` y `estilos.css`: agrega tu bloque sin reordenar lo ajeno e integra pronto.
+**Archivos compartidos.** `main.ts`, `rutas.ts`, `UnidadDeTrabajo.ts`, `UnidadDeTrabajoTypeORM.ts`, `esquemas.ts`, `permisos.ts`, `App.tsx`, `tipos.ts` e `index.css`: agrega tu bloque sin reordenar lo ajeno e integra pronto.
 
 ## Definición de terminado
 
@@ -81,4 +81,4 @@ Un script no puede depender de otro con número mayor.
 - Permisos verificados en la ruta y en el caso de uso.
 - Pruebas del caso de uso en verde.
 - [avance.md](Docs/avance.md) y [estado.md](Docs/requisitos/estado.md) actualizados.
-- Sigue [AGENTS.md](AGENTS.md) y [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- Sigue [AGENTS.md](AGENTS.md) y [DESIGN.md](DESIGN.md).

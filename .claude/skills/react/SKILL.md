@@ -16,8 +16,8 @@ Al crear o modificar archivos en `frontend/src/`.
 - Pantallas en `paginas/` (export default); lo reutilizado en `componentes/`.
 - Toda petición usa `api` de `api/cliente.ts`; todo error pasa por `leerErrorApi`.
 - Tipos de la API en `tipos.ts`; sin `any`.
-- Clases de `DESIGN_SYSTEM.md`; sin `style={{}}`.
-- Un error con `campo` marca ese `label` con `invalido` y `aria-invalid`.
+- Componentes de `componentes/` y tokens de `DESIGN.md` (Tailwind); sin `style={{}}`.
+- Un error con `campo` se muestra en su `Campo` con `aria-invalid`.
 - Mientras se guarda, deshabilita los botones y cambia el texto.
 - Al editar, envía la `version` leída (bloqueo optimista).
 

@@ -23,7 +23,7 @@ import {
   WalletIcon,
   WrenchIcon,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
 import { api, sesionGuardada } from './api/cliente';
 import { BarraLateral } from './componentes/BarraLateral';
 import { EstadoVacio } from './componentes/EstadoVacio';
@@ -37,34 +37,36 @@ import { Spinner } from './componentes/ui/spinner';
 import { TooltipProvider } from './componentes/ui/tooltip';
 import { useSesion } from './estado/sesion';
 import { cn } from './lib/utils';
-import Clientes from './paginas/Clientes';
-import Comprobantes from './paginas/Comprobantes';
-import Conformidades from './paginas/Conformidades';
-import DatosFiscales from './paginas/DatosFiscales';
-import Inventario from './paginas/Inventario';
 import Login from './paginas/Login';
-import OrdenesServicio from './paginas/OrdenesServicio';
-import Personal from './paginas/Personal';
-import Sueldos from './paginas/Sueldos';
-import Usuarios from './paginas/Usuarios';
-import Perfiles from './paginas/Perfiles';
-import Proformas from './paginas/Proformas';
-import Proveedores from './paginas/Proveedores';
-import Gastos from './paginas/Gastos';
-import Ingresos from './paginas/Ingresos';
-import EstadisticasVentas from './paginas/EstadisticasVentas';
-import ReportesFinancieros from './paginas/ReportesFinancieros';
-import TiposTransaccion from './paginas/TiposTransaccion';
-import VentasMoto from './paginas/VentasMoto';
-import VincularComprobante from './paginas/VincularComprobante';
 import type { Usuario } from './tipos';
+
+// Una pieza por pantalla: el login no descarga el código de las 19 pantallas (ADR 0009).
+const Clientes = lazy(() => import('./paginas/Clientes'));
+const Comprobantes = lazy(() => import('./paginas/Comprobantes'));
+const Conformidades = lazy(() => import('./paginas/Conformidades'));
+const DatosFiscales = lazy(() => import('./paginas/DatosFiscales'));
+const Inventario = lazy(() => import('./paginas/Inventario'));
+const OrdenesServicio = lazy(() => import('./paginas/OrdenesServicio'));
+const Personal = lazy(() => import('./paginas/Personal'));
+const Sueldos = lazy(() => import('./paginas/Sueldos'));
+const Usuarios = lazy(() => import('./paginas/Usuarios'));
+const Perfiles = lazy(() => import('./paginas/Perfiles'));
+const Proformas = lazy(() => import('./paginas/Proformas'));
+const Proveedores = lazy(() => import('./paginas/Proveedores'));
+const Gastos = lazy(() => import('./paginas/Gastos'));
+const Ingresos = lazy(() => import('./paginas/Ingresos'));
+const EstadisticasVentas = lazy(() => import('./paginas/EstadisticasVentas'));
+const ReportesFinancieros = lazy(() => import('./paginas/ReportesFinancieros'));
+const TiposTransaccion = lazy(() => import('./paginas/TiposTransaccion'));
+const VentasMoto = lazy(() => import('./paginas/VentasMoto'));
+const VincularComprobante = lazy(() => import('./paginas/VincularComprobante'));
 
 /** Pantallas implementadas, el módulo que las habilita (RBAC), el único rol permitido si aplica y su lugar en el sidebar. */
 const PANTALLAS: ReadonlyArray<
   PantallaNav & {
     modulo: string;
     rol?: string;
-    componente: (props: { usuario: Usuario }) => JSX.Element;
+    componente: ComponentType<{ usuario: Usuario }>;
   }
 > = [
   { clave: 'ventas-moto', titulo: 'Venta de motos', grupo: 'Ventas', icono: BikeIcon, modulo: 'MOD-04', componente: VentasMoto },
@@ -238,7 +240,15 @@ export default function App() {
 
           <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6 md:py-8">
             {Pantalla ? (
-              <Pantalla key={actual.clave} usuario={usuario} />
+              <Suspense
+                fallback={
+                  <div className="grid min-h-[50dvh] place-items-center">
+                    <Spinner className="size-5 text-muted-foreground" />
+                  </div>
+                }
+              >
+                <Pantalla key={actual.clave} usuario={usuario} />
+              </Suspense>
             ) : (
               <EstadoVacio icono={LayoutGridIcon} titulo="Sin pantallas disponibles" descripcion="Su perfil no tiene módulos implementados todavía." />
             )}
