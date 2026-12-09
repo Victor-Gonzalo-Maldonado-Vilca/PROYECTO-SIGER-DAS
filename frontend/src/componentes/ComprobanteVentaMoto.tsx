@@ -4,12 +4,12 @@ import { FileTextIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
-import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoComprobante } from '@/componentes/DialogoComprobante';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
-import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 import { soles } from '@/lib/formato';
 
 /**
@@ -85,10 +85,10 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
       {error && <Alerta tono="error">{error.mensaje}</Alerta>}
 
       {vista && (
-        <DialogoConfirmacion
-          titulo={`Vista previa · ${vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}`}
-          descripcion={`Venta ${vista.transaccion.referencia} · ${new Date(vista.fecha).toLocaleString('es-PE')} · el número oficial se asigna al enviar a SUNAT`}
-          destructiva={false}
+        <DialogoComprobante
+          documento={{ ...vista, numeroCompleto: 'Sin numerar', fechaEmision: vista.fecha }}
+          descripcion={`Venta ${vista.transaccion.referencia}`}
+          vistaPrevia={{ nota: 'Vista previa: el número oficial se asigna al enviar a SUNAT.', etiquetaNumero: null }}
           etiquetaConfirmar="Emitir comprobante"
           etiquetaProcesando="Generando…"
           procesando={emitir.isPending}
@@ -98,41 +98,7 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
             emitir.reset();
             setVista(null);
           }}
-        >
-          <p className="text-sm">
-            <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
-          </p>
-          <TablaDatos
-            columnas={['Descripción', 'Cant.', { contenido: 'Importe', className: 'text-right' }]}
-            filas={vista.items.length}
-            pie={
-              <>
-                <TableRow>
-                  <TableCell colSpan={2}>Op. gravada</TableCell>
-                  <TableCell className="text-right">{soles(vista.subtotal)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={2}>IGV (18 %)</TableCell>
-                  <TableCell className="text-right">{soles(vista.igv)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableHead colSpan={2} className="text-sm text-foreground">
-                    Importe total
-                  </TableHead>
-                  <TableHead className="text-right text-sm text-foreground">{soles(vista.total)}</TableHead>
-                </TableRow>
-              </>
-            }
-          >
-            {vista.items.map((i, k) => (
-              <TableRow key={k}>
-                <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
-                <TableCell>{i.cantidad}</TableCell>
-                <TableCell className="text-right">{soles(i.importe)}</TableCell>
-              </TableRow>
-            ))}
-          </TablaDatos>
-        </DialogoConfirmacion>
+        />
       )}
 
       <div className="flex flex-col gap-3">

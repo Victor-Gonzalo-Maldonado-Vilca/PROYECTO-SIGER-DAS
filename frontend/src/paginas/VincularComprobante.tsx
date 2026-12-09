@@ -5,7 +5,7 @@ import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { ESTADO_ORDEN } from './EditarOrden';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
-import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoComprobante } from '@/componentes/DialogoComprobante';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
 import { TablaDatos } from '@/componentes/TablaDatos';
@@ -34,7 +34,7 @@ interface OrdenPorVincular {
 
 interface Comprobante {
   id: number;
-  tipo: string;
+  tipo: 'BOLETA' | 'FACTURA';
   numeroCompleto: string;
   fechaEmision: string;
   estado: string;
@@ -315,22 +315,16 @@ export default function VincularComprobante() {
 
       {/* LBL-05: vista previa y confirmación de la vinculación (flujo 5.a: Cancelar no cambia nada) */}
       {!vinculada && comprobante && (
-        <DialogoConfirmacion
-          titulo="Comprobante emitido"
-          descripcion={`${TIPO[comprobante.tipo] ?? comprobante.tipo} ${comprobante.numeroCompleto} · ${new Date(comprobante.fechaEmision).toLocaleString('es-PE')}`}
-          destructiva={false}
+        <DialogoComprobante
+          documento={comprobante}
+          descripcion="Revise el comprobante emitido antes de vincularlo a la orden."
           etiquetaConfirmar="Confirmar vinculación"
           etiquetaProcesando="Vinculando…"
           procesando={ocupado}
           error={error?.mensaje}
           alConfirmar={() => void confirmar()}
           alCerrar={cancelar}
-        >
-          <p className="text-sm text-muted-foreground">
-            {comprobante.cliente.nombre} · {comprobante.cliente.tipoDocumento} {comprobante.cliente.numeroDocumento}
-          </p>
-          <TablaComprobante documento={comprobante} etiquetaTotal="Total facturado" />
-        </DialogoConfirmacion>
+        />
       )}
     </section>
   );

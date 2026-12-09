@@ -105,6 +105,11 @@ describe('Comprobantes: migración al sistema de diseño v2', () => {
     await usuarioEv.click(screen.getByRole('button', { name: 'Acciones de VM-0003' }));
     await usuarioEv.click(await screen.findByRole('menuitem', { name: 'Emitir boleta' }));
     const alerta = await screen.findByRole('alertdialog');
+    // S27: la vista previa es el documento del comprobante con el número referencial.
+    const hoja = within(alerta).getByRole('article', { name: 'Boleta de venta electrónica B001-3' });
+    expect(hoja.textContent).toContain('Referencial');
+    expect(hoja.textContent).toContain('S/ 118.00');
+    expect(alerta.querySelector('[data-slot="dialogo-icono"]')).not.toBeNull();
     await usuarioEv.click(within(alerta).getByRole('button', { name: 'Confirmar emisión' }));
     expect(post).toHaveBeenCalledOnce();
     expect(toast.success).toHaveBeenCalledWith('Boleta emitida (B001-3)');

@@ -72,6 +72,9 @@ describe('VincularComprobante: migración al sistema de diseño v2', () => {
     await usuarioEv.selectOptions(screen.getByLabelText(/Orden de servicio Finalizada/), '1');
     await usuarioEv.click(await screen.findByRole('button', { name: 'Vincular comprobante' }));
     const alerta = await screen.findByRole('alertdialog');
+    // S27: el comprobante a vincular se muestra como documento en un modal amplio con ícono.
+    expect(within(alerta).getByRole('article', { name: 'Boleta de venta electrónica B001-8' })).toBeTruthy();
+    expect(alerta.querySelector('[data-slot="dialogo-icono"]')).not.toBeNull();
     await usuarioEv.click(within(alerta).getByRole('button', { name: 'Confirmar vinculación' }));
     expect(post).toHaveBeenCalledWith('/ordenes/1/vinculacion', { comprobanteId: 8 });
     expect(toast.success).toHaveBeenCalledWith('Comprobante vinculado');

@@ -1,6 +1,7 @@
 import { IconoSiger } from '@/componentes/IconoSiger';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { soles } from '@/lib/formato';
+import { cn } from '@/lib/utils';
 
 // BTN-22: representación impresa del comprobante en hoja clara, igual en pantalla y en papel (S20).
 
@@ -8,42 +9,52 @@ export interface DocumentoComprobanteDatos {
   tipo: 'BOLETA' | 'FACTURA';
   numeroCompleto: string;
   fechaEmision: string;
-  estado: string;
-  emisor: { ruc: string; razonSocial: string; direccionFiscal: string };
+  estado?: string;
+  // La vista previa no trae emisor: se muestra el nombre del sistema.
+  emisor?: { ruc: string; razonSocial: string; direccionFiscal: string };
   cliente: { tipoDocumento: string; numeroDocumento: string; nombre: string };
   items: Array<{ descripcion: string; cantidad: number; importe: number }>;
   subtotal: number;
   igv: number;
   total: number;
-  codigoRespuesta: string | null;
-  descripcionRespuesta: string | null;
+  codigoRespuesta?: string | null;
+  descripcionRespuesta?: string | null;
 }
-
 
 export const nombreComprobante = (tipo: DocumentoComprobanteDatos['tipo']) =>
   tipo === 'FACTURA' ? 'Factura electrónica' : 'Boleta de venta electrónica';
 
-export function DocumentoComprobante({ documento }: { documento: DocumentoComprobanteDatos }) {
+interface DocumentoComprobanteProps {
+  documento: DocumentoComprobanteDatos;
+  // Vista previa (S27): el número es referencial y la nota explica cuándo se vuelve definitivo.
+  vistaPrevia?: { nota: string; etiquetaNumero?: string | null };
+}
+
+export function DocumentoComprobante({ documento, vistaPrevia }: DocumentoComprobanteProps) {
   const nombre = nombreComprobante(documento.tipo);
   const derecha = 'text-right tabular-nums';
+  const emisor = documento.emisor;
 
   return (
     <article
       aria-label={`${nombre} ${documento.numeroCompleto}`}
-      className="documento-imprimible hoja-clara flex flex-col gap-6 rounded-lg border bg-background p-6 text-sm text-foreground"
+      className={cn(!vistaPrevia && 'documento-imprimible', 'hoja-clara flex flex-col gap-6 rounded-lg border bg-background p-6 text-sm text-foreground')}
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <IconoSiger className="size-10" />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <strong className="text-base font-semibold">{documento.emisor.razonSocial}</strong>
-            <span className="text-muted-foreground">{documento.emisor.direccionFiscal}</span>
+            <strong className="text-base font-semibold">{emisor?.razonSocial ?? 'SIGER'}</strong>
+            <span className="text-muted-foreground">{emisor?.direccionFiscal ?? 'Datos del emisor al emitir'}</span>
           </div>
         </div>
         <div className="flex flex-col items-center gap-0.5 rounded-lg border-2 border-foreground px-4 py-2 text-center">
-          <span className="tabular-nums">RUC {documento.emisor.ruc}</span>
+          {emisor && <span className="tabular-nums">RUC {emisor.ruc}</span>}
           <strong className="font-semibold uppercase">{nombre}</strong>
           <span className="text-base font-semibold tabular-nums">{documento.numeroCompleto}</span>
+          {vistaPrevia && vistaPrevia.etiquetaNumero !== null && (
+            <span className="text-xs text-muted-foreground">{vistaPrevia.etiquetaNumero ?? 'Referencial'}</span>
+          )}
         </div>
       </header>
 
@@ -100,7 +111,7 @@ export function DocumentoComprobante({ documento }: { documento: DocumentoCompro
       </Table>
 
       <footer className="flex flex-col gap-1 border-t pt-4 text-xs text-muted-foreground">
-        <span>Representación impresa de la {nombre.toLowerCase()}.</span>
+        <span>{vistaPrevia ? vistaPrevia.nota : `Representación impresa de la ${nombre.toLowerCase()}.`}</span>
         {documento.descripcionRespuesta && (
           <span>
             SUNAT: {documento.descripcionRespuesta}
