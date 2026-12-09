@@ -233,3 +233,11 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Impresión: solo el documento marcado (comprobantes, conformidades); el resto se oculta. */
+@media print {
+  body * { visibility: hidden; }
+  .documento-imprimible, .documento-imprimible * { visibility: visible; }
+  .documento-imprimible { position: absolute; inset: 0; padding: 24px; }
+  .no-imprimir { display: none; }
+}

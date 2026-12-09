@@ -1,3 +1,4 @@
+/* Transición (L23): solo clases de las pantallas aún sin migrar; las reglas por elemento pisaban a Tailwind. */
 :root {
   --fondo: #f4f5f7;
   --superficie: #ffffff;
@@ -10,14 +11,8 @@
   --exito-texto: #1e6b3a;
   --error-fondo: #fdecec;
   --error-texto: #a1251b;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--texto);
-  background: var(--fondo);
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; }
-h1, h2, h3 { margin: 0 0 0.75rem; }
 
 .centrado { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .sutil { color: var(--sutil); font-weight: normal; font-size: 0.85em; }
@@ -42,7 +37,6 @@ h1, h2, h3 { margin: 0 0 0.75rem; }
 }
 .barra .usuario { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
 
-main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 16px; }
 
 .tarjeta {
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px;
@@ -54,7 +48,6 @@ main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 16px; }
 .encabezado input { min-width: min(340px, 100%); }
 
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
-label { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; }
 label.invalido input { border-color: var(--error-texto); background: var(--error-fondo); }
 
 label.casilla { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; white-space: nowrap; }
@@ -62,20 +55,13 @@ label.casilla input, .encabezado label.casilla input { width: auto; min-width: 0
 .linea-tiempo { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; font-size: 0.9rem; }
 .estado.POR_ENTREGAR { background: #f1e8fb; color: #5b2a8a; }
 .estado.CANCELADO { background: #eef0f3; color: var(--sutil); text-decoration: line-through; }
-input:disabled, select:disabled, textarea:disabled { background: #f4f5f7; color: var(--sutil); }
 .subtitulo { margin: 1rem 0 0.5rem; color: var(--sutil); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
 label.ancho { margin-top: 1rem; }
 label.invalido select, label.invalido textarea { border-color: var(--error-texto); background: var(--error-fondo); }
-textarea { resize: vertical; }
 .estado.RECEPCIONADO { background: #fff4e0; color: #8a5a00; }
 .estado.EN_PROCESO { background: #e6f0fb; color: #1f4f8a; }
 .estado.FINALIZADO, .estado.ENTREGADO { background: var(--exito-fondo); color: var(--exito-texto); }
 
-input, select, textarea {
-  font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--borde); border-radius: 6px;
-  background: #fff; color: var(--texto);
-}
-input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 1px; }
 
 /* INT-075 */
 .resumen {
@@ -96,15 +82,12 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 /* INT-018 */
 .busqueda { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 tr.seleccionada td { background: #fff3f4; }
-tbody tr { cursor: default; }
 td.ajustar { white-space: normal; }
 .vista-previa { border-color: var(--primario); }
 .vista-previa table { margin-top: 0.5rem; }
 .sunat-dev { font-size: 0.8rem; display: flex; align-items: center; gap: 0.5rem; }
 .sunat-dev select { padding: 0.3rem 0.5rem; }
 button.enlinea { margin-left: 0.75rem; padding: 0.25rem 0.7rem; }
-td button + button { margin-left: 0.4rem; }
-td button { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 .estado.EMITIDO { background: var(--exito-fondo); color: var(--exito-texto); }
 .estado.RECHAZADO { background: var(--error-fondo); color: var(--error-texto); }
 .fondo-modal {
@@ -114,22 +97,10 @@ td button { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 .documento-imprimible header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .documento-imprimible header p { margin: 0.15rem 0; }
 .documento-imprimible .recuadro { border: 2px solid var(--texto); padding: 0.5rem 1rem; text-align: center; }
-@media print {
-  body * { visibility: hidden; }
-  .documento-imprimible, .documento-imprimible * { visibility: visible; }
-  .documento-imprimible { position: absolute; inset: 0; padding: 24px; }
-  .no-imprimir { display: none; }
-}
 .panel-firma .indicacion {
   position: absolute; inset: 0; display: grid; place-items: center; color: var(--sutil); pointer-events: none;
 }
 
-button {
-  font: inherit; font-weight: 600; padding: 0.55rem 1.1rem; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--primario); background: var(--primario); color: #fff;
-}
-button:hover:not(:disabled) { background: var(--primario-oscuro); }
-button:disabled { opacity: 0.6; cursor: not-allowed; }
 button.secundario { background: transparent; color: inherit; border-color: var(--borde); }
 .barra button.secundario { border-color: #fff6; }
 
@@ -141,9 +112,6 @@ button.secundario { background: transparent; color: inherit; border-color: var(-
 .aviso { color: var(--sutil); }
 
 .tabla-scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--borde); white-space: nowrap; }
-th { color: var(--sutil); font-weight: 600; }
 
 .estado { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: #eef0f3; }
 .estado.CON_CLIENTE { background: #e6f0fb; color: #1f4f8a; }
@@ -180,7 +148,6 @@ label.casilla.separada { margin-bottom: 0.9rem; }
 /* ILA-0005 — INT-005 repuestos de la orden */
 tr.fila-error td { background: var(--error-fondo); }
 input.cantidad-fila { width: 5rem; }
-table tfoot th { text-align: left; border-top: 2px solid #d9dde3; }
 tr.fila-retirada td { color: var(--sutil); text-decoration: line-through; }
 tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 
@@ -204,8 +171,6 @@ tr.fila-retirada td input, tr.fila-retirada td button { text-decoration: none; }
 .filtros-pagos { align-items: flex-end; margin-bottom: 0.75rem; }
 .filtros-pagos label { display: flex; flex-direction: column; gap: 0.25rem; }
 .filtros.filtros-pagos input { min-width: 0; }
-/* ILA-0025: nombre y RUC en solo lectura */
-input[readonly] { background: var(--fondo); color: var(--sutil); }
 
 /* ILA-0031 — INP-57 a todo el ancho y CHK-01 en columnas */
 .rejilla > label.completo { grid-column: 1 / -1; }
