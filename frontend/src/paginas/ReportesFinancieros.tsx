@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChartColumnIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import { HistorialReportes } from '../componentes/HistorialReportes';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
@@ -28,7 +29,10 @@ export default function ReportesFinancieros() {
   });
   const generar = useMutation({
     mutationFn: async (datos: typeof form) => (await api.post<ReporteGenerado>('/reportes', datos)).data,
-    onSuccess: () => consultas.invalidateQueries({ queryKey: ['reportes'] }),
+    onSuccess: (r) => {
+      toast.success(r.mensaje);
+      return consultas.invalidateQueries({ queryKey: ['reportes'] });
+    },
   });
   const error = generar.error ? leerErrorApi(generar.error) : null;
   const errorPagina = error ?? (areas.error ? leerErrorApi(areas.error) : null);
@@ -107,7 +111,6 @@ export default function ReportesFinancieros() {
       {generar.data && (
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <Alerta tono="exito">{generar.data.mensaje}</Alerta>
             <ResumenReporte reporte={generar.data} />
           </CardContent>
         </Card>

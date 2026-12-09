@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileTextIcon } from 'lucide-react';
+import { EyeIcon, FileDownIcon, FileTextIcon, PrinterIcon, Trash2Icon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import type { FilaReporte, ReporteCompleto } from '../tipos';
 import { ResumenReporte } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
-import { Dialogo } from '@/componentes/Dialogo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
@@ -37,7 +39,6 @@ export function HistorialReportes() {
   const [seleccion, setSeleccion] = useState<number | null>(null);
   const [aEliminar, setAEliminar] = useState<FilaReporte | null>(null);
   const [motivo, setMotivo] = useState('');
-  const [exito, setExito] = useState<string | null>(null);
 
   const lista = useQuery({
     queryKey: ['reportes', 'lista', filtro],
@@ -51,7 +52,7 @@ export function HistorialReportes() {
   const imprimir = useMutation({
     mutationFn: async (id: number) => (await api.post<{ mensaje: string }>(`/reportes/${id}/impresion`)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-143
+      toast.success(r.mensaje); // MSG-143
       window.print();
     },
   });
@@ -60,14 +61,14 @@ export function HistorialReportes() {
       (await api.post<{ mensaje: string; nombreArchivo: string; contenido: string }>(`/reportes/${id}/pdf`)).data,
     onSuccess: (r) => {
       descargarPdf(r.nombreArchivo, r.contenido);
-      setExito(r.mensaje); // MSG-143
+      toast.success(r.mensaje); // MSG-143
     },
   });
   const eliminar = useMutation({
     mutationFn: async (id: number) =>
       (await api.delete<{ mensaje: string }>(`/reportes/${id}`, { data: { motivo } })).data,
     onSuccess: (r, id) => {
-      setExito(r.mensaje); // MSG-147
+      toast.success(r.mensaje); // MSG-147
       setAEliminar(null);
       if (seleccion === id) setSeleccion(null);
       return consultas.invalidateQueries({ queryKey: ['reportes', 'lista'] });
@@ -75,7 +76,6 @@ export function HistorialReportes() {
   });
 
   const limpiarAvisos = () => {
-    setExito(null);
     imprimir.reset();
     exportar.reset();
     eliminar.reset();
@@ -102,7 +102,6 @@ export function HistorialReportes() {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {exito && <Alerta tono="exito">{exito}</Alerta>}
         {errorPagina && <Alerta tono="error">{leerErrorApi(errorPagina).mensaje}</Alerta>}
 
         <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
@@ -159,28 +158,32 @@ export function HistorialReportes() {
               <TableCell>{r.area}</TableCell>
               <TableCell className="tabular-nums">{new Date(r.fechaGeneracion).toLocaleString('es-PE')}</TableCell>
               <TableCell>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      limpiarAvisos();
-                      setSeleccion(r.id);
-                    }}
-                  >
-                    Ver
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      limpiarAvisos();
-                      setMotivo('');
-                      setAEliminar(r);
-                    }}
-                  >
-                    Eliminar
-                  </Button>
+                <div className="flex justify-end">
+                  <MenuAcciones
+                    etiqueta={`Acciones de ${r.codigo}`}
+                    acciones={[
+                      {
+                        etiqueta: 'Ver',
+                        icono: EyeIcon,
+                        alSeleccionar: () => {
+                          limpiarAvisos();
+                          setSeleccion(r.id);
+                        },
+                      },
+                      { etiqueta: 'Imprimir', icono: PrinterIcon, alSeleccionar: () => imprimir.mutate(r.id) },
+                      { etiqueta: 'Exportar PDF', icono: FileDownIcon, alSeleccionar: () => exportar.mutate(r.id) },
+                      {
+                        etiqueta: 'Eliminar',
+                        icono: Trash2Icon,
+                        destructiva: true,
+                        alSeleccionar: () => {
+                          limpiarAvisos();
+                          setMotivo('');
+                          setAEliminar(r);
+                        },
+                      },
+                    ]}
+                  />
                 </div>
               </TableCell>
             </TableRow>
@@ -229,51 +232,25 @@ export function HistorialReportes() {
       </CardContent>
 
       {aEliminar && (
-        <Dialogo
+        <DialogoConfirmacion
           titulo={`Eliminar reporte ${aEliminar.codigo}`}
+          descripcion="¿Está seguro de que desea eliminar el reporte seleccionado?"
+          etiquetaConfirmar="Confirmar Eliminación"
+          procesando={eliminar.isPending}
           alCerrar={() => {
             limpiarAvisos();
             setAEliminar(null);
           }}
-          pie={
-            <>
-              <Button
-                variant="secondary"
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setAEliminar(null);
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" form="form-eliminar-reporte" variant="destructive" disabled={eliminar.isPending}>
-                {eliminar.isPending && girando}
-                {eliminar.isPending ? 'Eliminando…' : 'Confirmar Eliminación'}
-              </Button>
-            </>
-          }
+          alConfirmar={() => eliminar.mutate(aEliminar.id)}
         >
-          <form
-            id="form-eliminar-reporte"
-            className="flex flex-col gap-4"
-            aria-label="Confirmar eliminación"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              eliminar.mutate(aEliminar.id);
-            }}
+          <Campo
+            id="motivo-eliminar-reporte"
+            etiqueta="Motivo de eliminación"
+            error={eliminar.error ? leerErrorApi(eliminar.error).mensaje : undefined}
           >
-            <p className="text-sm">¿Está seguro de que desea eliminar el reporte seleccionado?</p>
-            <Campo
-              id="motivo-eliminar-reporte"
-              etiqueta="Motivo de eliminación"
-              error={eliminar.error ? leerErrorApi(eliminar.error).mensaje : undefined}
-            >
-              <Input maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-            </Campo>
-          </form>
-        </Dialogo>
+            <Input maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          </Campo>
+        </DialogoConfirmacion>
       )}
     </Card>
   );
