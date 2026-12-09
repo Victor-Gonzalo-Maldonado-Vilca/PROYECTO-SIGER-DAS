@@ -42,4 +42,13 @@ describe('DemoSiger', () => {
     });
     expect(screen.getByText('Cada movimiento, con nombre y fecha')).toBeTruthy();
   });
+
+  it('reproduce la interfaz actual: menú por áreas, inventario con sus pestañas y columnas', () => {
+    const { container } = render(<DemoSiger />);
+    const texto = container.querySelector('[data-id="mock"]')?.textContent ?? '';
+    ['Datos fiscales', 'Vincular comprobante', 'Estadísticas de ventas', 'Personal y seguridad', 'Registrar salida', 'Nuevo producto'].forEach((t) => expect(texto).toContain(t));
+    ['Productos', 'Categorías', 'Alertas de stock', 'Venta de repuestos', 'Cód. barras', 'Semáforo', 'Ver kardex', 'Registrar entrada'].forEach((t) => expect(texto).toContain(t));
+    ['Favoritos', 'Exportar', 'Ubicación', 'Por reponer'].forEach((t) => expect(texto).not.toContain(t));
+    expect(container.querySelector('[data-nav="inicio"]')).toBeNull();
+  });
 });

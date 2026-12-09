@@ -1,61 +1,159 @@
 import {
-  ArrowDownToLineIcon,
-  ArrowUpFromLineIcon,
-  BanknoteIcon,
   BikeIcon,
   ChartColumnIcon,
-  CheckIcon,
+  ChartLineIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CircleCheckIcon,
-  CirclePlusIcon,
   ClipboardCheckIcon,
-  DownloadIcon,
-  EllipsisIcon,
   FileTextIcon,
   HistoryIcon,
-  HouseIcon,
+  IdCardIcon,
+  LandmarkIcon,
+  Link2Icon,
   LockIcon,
-  MinusIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  MoreHorizontalIcon,
   PackageIcon,
+  PackageMinusIcon,
+  PackagePlusIcon,
+  PanelLeftCloseIcon,
   PlayIcon,
   PlusIcon,
   ReceiptIcon,
   SearchIcon,
-  StarIcon,
-  Table2Icon,
-  TriangleAlertIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  SunIcon,
+  TagsIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
   TruckIcon,
+  UserCogIcon,
   UsersIcon,
   WalletIcon,
   WrenchIcon,
-  XIcon,
+  type LucideIcon,
 } from 'lucide-react';
 import { memo, useEffect, useRef } from 'react';
 import { IconoSiger } from '@/componentes/IconoSiger';
 import './demo-siger.css';
 
-// [código, repuesto, detalle, categoría, ubicación, mínimo, stock, precio]
-type Fila = readonly [string, string, string, string, string, number, number, number];
+// Mismas áreas y pantallas que PANTALLAS (App.tsx) y GRUPOS (navegacion.ts), con sus íconos.
+const MENU: readonly (readonly [string, readonly (readonly [string, string, LucideIcon])[]])[] = [
+  [
+    'Ventas',
+    [
+      ['ventas-moto', 'Venta de motos', BikeIcon],
+      ['proformas', 'Proformas', FileTextIcon],
+      ['clientes', 'Clientes', UsersIcon],
+      ['comprobantes', 'Comprobantes', ReceiptIcon],
+      ['datos-fiscales', 'Datos fiscales', LandmarkIcon],
+    ],
+  ],
+  [
+    'Taller',
+    [
+      ['ordenes', 'Órdenes de servicio', WrenchIcon],
+      ['conformidades', 'Conformidad de servicio', ClipboardCheckIcon],
+      ['vincular', 'Vincular comprobante', Link2Icon],
+    ],
+  ],
+  [
+    'Inventario',
+    [
+      ['inventario', 'Inventario', PackageIcon],
+      ['proveedores', 'Proveedores', TruckIcon],
+    ],
+  ],
+  [
+    'Finanzas',
+    [
+      ['tipos-transaccion', 'Tipos de transacción', TagsIcon],
+      ['gastos', 'Gastos operativos', TrendingDownIcon],
+      ['ingresos', 'Ingresos', TrendingUpIcon],
+      ['reportes', 'Reportes financieros', ChartColumnIcon],
+      ['estadisticas-ventas', 'Estadísticas de ventas', ChartLineIcon],
+    ],
+  ],
+  [
+    'Personal y seguridad',
+    [
+      ['personal', 'Personal', IdCardIcon],
+      ['sueldos', 'Sueldos', WalletIcon],
+      ['usuarios', 'Usuarios', UserCogIcon],
+      ['perfiles', 'Perfiles', ShieldCheckIcon],
+    ],
+  ],
+];
+
+// Pantallas que la paleta Ctrl K muestra en la demo; el valor de búsqueda incluye el grupo, como en PaletaComandos.
+const PALETA: readonly (readonly [string, readonly (readonly [string, LucideIcon])[]])[] = [
+  [
+    'Ventas',
+    [
+      ['Venta de motos', BikeIcon],
+      ['Proformas', FileTextIcon],
+      ['Clientes', UsersIcon],
+    ],
+  ],
+  ['Taller', [['Órdenes de servicio', WrenchIcon]]],
+  [
+    'Inventario',
+    [
+      ['Inventario', PackageIcon],
+      ['Proveedores', TruckIcon],
+    ],
+  ],
+  ['Finanzas', [['Ingresos', TrendingUpIcon]]],
+];
+
+type Nivel = 'ROJO' | 'AMBAR' | 'VERDE' | 'SIN_CONFIGURAR';
+// Mismos textos y tonos que SEMAFORO y TONO_SEMAFORO de Inventario.tsx.
+const SEMAFORO: Record<Nivel, readonly [string, string]> = {
+  ROJO: ['t-red', 'Crítico'],
+  AMBAR: ['t-yellow', 'Preventivo'],
+  VERDE: ['t-green', 'Óptimo'],
+  SIN_CONFIGURAR: ['t-gray', 'Sin configurar'],
+};
+// En la pestaña de alertas el panel real llama a los niveles por su color.
+const NIVEL_ALERTA: Record<Nivel, string> = { ROJO: 'Rojo', AMBAR: 'Ámbar', VERDE: 'Verde', SIN_CONFIGURAR: 'Sin configurar' };
+
+// [código, producto, tipo, categoría, stock, mínimo, precio, código de barras, semáforo]
+type Fila = readonly [string, string, string, string, number, number | null, number, string | null, Nivel];
 
 const FILAS: readonly Fila[] = [
-  ['REP-0142', 'Pastillas de freno delanteras', 'Honda CB190R', 'Frenos', 'A-12', 6, 4, 68],
-  ['REP-0087', 'Cadena de transmisión 428H', 'Universal', 'Transmisión', 'B-03', 8, 22, 95],
-  ['REP-0213', 'Filtro de aceite', 'Bajaj Pulsar NS200', 'Motor', 'A-04', 10, 0, 24.5],
-  ['REP-0031', 'Bujía NGK CR8E', 'Universal', 'Eléctrico', 'C-21', 20, 56, 18],
-  ['REP-0175', 'Llanta Pirelli 100/90-17', 'Trasera', 'Llantas', 'D-01', 4, 8, 289.9],
-  ['REP-0198', 'Kit de embrague', 'Yamaha FZ25', 'Transmisión', 'B-07', 5, 3, 342],
-  ['REP-0056', 'Aceite Motul 5100 10W-40', '1 L', 'Lubricantes', 'E-02', 24, 48, 52],
-  ['REP-0120', 'Batería Yuasa YTX7L-BS', '12 V', 'Eléctrico', 'C-05', 4, 9, 265],
-  ['REP-0164', 'Manija de embrague', 'Honda XR150L', 'Controles', 'A-18', 6, 14, 22],
-  ['REP-0209', 'Retén de horquilla', '31 × 43 × 10.3', 'Suspensión', 'B-15', 6, 12, 35],
+  ['PRD-00001', 'Pastillas de freno delanteras', 'Repuesto', 'Frenos', 4, 6, 68, '7750100000011', 'ROJO'],
+  ['PRD-00002', 'Cadena de transmisión 428H', 'Repuesto', 'Transmisión', 22, 8, 95, null, 'VERDE'],
+  ['PRD-00003', 'Filtro de aceite', 'Repuesto', 'Motor', 0, 10, 24.5, '7750100000035', 'ROJO'],
+  ['PRD-00004', 'Bujía NGK CR8E', 'Repuesto', 'Eléctrico', 56, 20, 18, null, 'VERDE'],
+  ['PRD-00005', 'Casco integral MT Thunder', 'Accesorio', 'Accesorios', 7, 6, 289.9, null, 'AMBAR'],
+  ['PRD-00006', 'Kit de embrague', 'Repuesto', 'Transmisión', 3, 5, 342, null, 'ROJO'],
+  ['PRD-00007', 'Aceite Motul 5100 10W-40', 'Repuesto', 'Lubricantes', 48, 24, 52, '7750100000073', 'VERDE'],
+  ['PRD-00008', 'Batería Yuasa YTX7L-BS', 'Repuesto', 'Eléctrico', 9, 4, 265, null, 'VERDE'],
+  ['PRD-00009', 'Guantes de protección', 'Accesorio', 'Accesorios', 12, null, 45, null, 'SIN_CONFIGURAR'],
+  ['PRD-00010', 'Retén de horquilla', 'Repuesto', 'Suspensión', 12, 6, 35, null, 'VERDE'],
 ];
+
+// La pestaña de alertas lista primero lo que más urge; los productos sin umbral no entran.
+const ORDEN_NIVEL: readonly Nivel[] = ['ROJO', 'AMBAR', 'VERDE'];
+const ALERTAS = ORDEN_NIVEL.flatMap((n) => FILAS.filter((f) => f[8] === n)).slice(0, 8);
+
+// [fecha, tipo, cantidad, saldo, destino o referencia, responsable]
+const KARDEX = [
+  ['6/12/2026, 4:10 p. m.', 'Salida', '−2', 4, 'Orden de servicio OS-0318', 'Ana Quispe'],
+  ['4/12/2026, 11:42 a. m.', 'Salida', '−4', 6, 'Cliente: Rosa Huamán', 'Ana Quispe'],
+  ['28/11/2026, 3:30 p. m.', 'Salida', '−2', 10, 'Orden de servicio OS-0302', 'Carlos Ramos'],
+  ['20/11/2026, 9:05 a. m.', 'Entrada', '+12', 12, 'Guía F001-0790', 'Ana Quispe'],
+] as const;
 
 const PASOS = [
   { t: 'Encuentra cualquier cosa en segundos', d: 'Pulsa Ctrl K, escribe y llega a cualquier pantalla sin tocar el menú.', ms: 3800 },
-  { t: 'Sabe qué reponer antes de que falte', d: 'Los repuestos bajo el mínimo se separan solos en una pestaña.', ms: 3200 },
-  { t: 'Cada movimiento, con nombre y fecha', d: 'El kardex muestra quién movió el stock, cuándo y por qué.', ms: 3200 },
-  { t: 'El stock al día, sin hojas de cálculo', d: 'Registras un ingreso y el inventario se actualiza al instante.', ms: 4600 },
+  { t: 'Sabe qué reponer antes de que falte', d: 'El semáforo marca lo crítico y lo preventivo, y las alertas lo reúnen en una pestaña.', ms: 3800 },
+  { t: 'Cada movimiento, con nombre y fecha', d: 'El kardex muestra quién movió el stock, cuándo y por qué.', ms: 5200 },
+  { t: 'El stock al día, sin hojas de cálculo', d: 'Registras una entrada y el stock y el semáforo se actualizan al instante.', ms: 8600 },
 ] as const;
 
 // Hasta que el texto nuevo terminó de entrar (150 ms de salida + 300 ms de entrada + 100 ms de la descripción).
@@ -63,8 +161,6 @@ const LAND = 560;
 const CORTE = Symbol('corte');
 
 const dinero = (n: number) => 'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const etiquetaStock = (stock: number, minimo: number) =>
-  stock === 0 ? (['t-red', 'Agotado'] as const) : stock < minimo ? (['t-yellow', 'Stock bajo'] as const) : (['t-green', 'Disponible'] as const);
 
 // El marcado es estático: React lo pinta una vez y la animación lo mueve con clases y refs, sin volver a renderizar.
 function DemoSigerBase() {
@@ -80,8 +176,8 @@ function DemoSigerBase() {
     const cursor = q('cursor');
     const nota = q('note');
     const leyenda = q('capTxt');
-    const filas = qa('[data-id="rows"] .r');
     const puntos = qa('.dot');
+    const fila0 = q('row0');
 
     const temporizadores = new Set<number>();
     const espera = (ms: number) =>
@@ -110,6 +206,8 @@ function DemoSigerBase() {
     const moverA = (objetivo: HTMLElement, dx = 0, dy = 0) => {
       const [x, y] = posicion(objetivo);
       cursor.style.transform = `translate(${x + dx - 4}px,${y + dy - 3}px)`;
+      // Cerca del borde derecho la nota va a la izquierda del cursor para no salirse de la ventana.
+      cursor.classList.toggle('izq', x + dx > 1100);
     };
     const decir = (texto: string) => {
       if (texto) {
@@ -117,55 +215,69 @@ function DemoSigerBase() {
         nota.classList.add('on');
       } else nota.classList.remove('on');
     };
-    const botonIngreso = (estado: 'normal' | 'cargando' | 'listo') => {
-      q('bPlus').hidden = estado !== 'normal';
+    const botonGuardar = (estado: 'normal' | 'cargando') => {
       q('bSpin').hidden = estado !== 'cargando';
-      q('bCheck').hidden = estado !== 'listo';
-      q('bLabel').textContent = { normal: 'Registrar ingreso', cargando: 'Registrando…', listo: 'Registrado' }[estado];
+      q('bLabel').textContent = estado === 'cargando' ? 'Registrando…' : 'Registrar entrada';
     };
-    const etiquetar = (tono: string, texto: string) => {
+    const etiquetar = (nivel: Nivel) => {
+      const [tono, texto] = SEMAFORO[nivel];
       q('rowTag').className = `tag ${tono}`;
       q('rowTagTxt').textContent = texto;
+    };
+    const rebote = (e: HTMLElement) => {
+      e.classList.remove('bump');
+      void e.offsetWidth;
+      e.classList.add('bump');
+    };
+    const abrirMenu = () => {
+      q('menu').classList.add('on');
+      q('btn0').classList.add('open');
+    };
+    const cerrarMenu = () => {
+      q('menu').classList.remove('on');
+      q('btn0').classList.remove('open');
+      qa('[data-id="menu"] .hl').forEach((e) => e.classList.remove('hl'));
+    };
+    const verPestana = (cual: 'prod' | 'alertas') => {
+      q('tabProd').classList.toggle('on', cual === 'prod');
+      q('tabAl').classList.toggle('on', cual === 'alertas');
+      q('pProd').hidden = cual !== 'prod';
+      q('pAl').hidden = cual !== 'alertas';
     };
 
     // Coloca el cursor del capítulo n sin transición.
     const colocarCursor = (n: number) => {
-      if (n === 1) moverA(el.querySelector<HTMLElement>('.fake-in') as HTMLElement, 60);
-      if (n === 2) moverA(q('tabLow'));
-      if (n === 3) moverA(q('row0').querySelector<HTMLElement>('.name') as HTMLElement, -60);
+      if (n === 1) moverA(q('fIn'), 60);
+      if (n === 2) moverA(q('tabAl'));
+      if (n >= 3) moverA(q('btn0'), -40);
     };
 
     // Pinta el estado del inicio del capítulo n, sin transiciones.
     const pintar = (n: number) => {
       mock.classList.add('instant');
       const inv = n >= 1;
-      q('vHome').hidden = inv;
-      q('vHome').classList.remove('off');
+      q('vOtra').hidden = inv;
+      q('vOtra').classList.remove('off');
       q('vInv').hidden = !inv;
       mock.classList.toggle('loading', !inv);
-      qa('.m-side [data-nav]').forEach((e) => e.toggleAttribute('aria-current', e.dataset.nav === (inv ? 'inv' : 'home')));
-      q('crumb').textContent = inv ? 'Inventario' : 'Inicio';
-      q('urlPath').textContent = inv ? 'inventario' : 'inicio';
-      filas.forEach((f) => {
-        f.classList.toggle('gone', n >= 2 && !f.dataset.low);
-        f.classList.remove('hover', 'sel');
-      });
-      q('tabAll').classList.toggle('on', n < 2);
-      q('tabLow').classList.toggle('on', n >= 2);
-      q('tabLow').classList.remove('hover');
-      q('count').textContent = n >= 2 ? '3 de 10 repuestos' : '10 repuestos';
-      q('lowCount').textContent = '3';
-      q('row0').classList.toggle('sel', n >= 3);
-      q('sheet').classList.toggle('on', n >= 3);
-      q('scrim').classList.toggle('on', n >= 3);
+      qa('.m-side [data-nav]').forEach((e) => e.toggleAttribute('aria-current', e.dataset.nav === (inv ? 'inventario' : 'clientes')));
+      q('crumbG').textContent = inv ? 'Inventario' : 'Ventas';
+      q('crumb').textContent = inv ? 'Inventario' : 'Clientes';
+      q('urlPath').textContent = inv ? 'inventario' : 'clientes';
+      verPestana('prod');
+      fila0.classList.remove('hover');
+      cerrarMenu();
+      q('btn0').classList.remove('pressed');
       q('rowStock').textContent = '4';
-      q('shStock').textContent = '4';
-      etiquetar('t-yellow', 'Stock bajo');
-      q('kxNew').classList.add('hide');
-      q('kxNew').classList.remove('settle');
-      botonIngreso('normal');
+      etiquetar('ROJO');
+      q('scrim').classList.remove('on');
+      q('dlgK').classList.remove('on');
+      q('dlgE').classList.remove('on');
+      q('typedQ').textContent = '';
+      q('fCant').classList.remove('focus');
+      botonGuardar('normal');
       q('toast').classList.remove('on');
-      q('cmdk').hidden = true;
+      q('cmdk').classList.remove('on');
       q('keyhint').classList.remove('on');
       q('typed').textContent = '';
       q('cmdkPh').hidden = false;
@@ -173,6 +285,7 @@ function DemoSigerBase() {
         e.hidden = false;
         e.removeAttribute('aria-selected');
       });
+      qa('[data-id="cmdk"] [data-g]').forEach((e) => (e.hidden = false));
       decir('');
       cursor.classList.toggle('hide', n === 0);
       colocarCursor(n);
@@ -238,6 +351,29 @@ function DemoSigerBase() {
         cursor.classList.remove('down');
         boton?.classList.remove('pressed');
       };
+      // Los capítulos 3 y 4 abren el menú "⋯" de la primera fila y eligen una opción.
+      const elegirDelMenu = async (opcion: string, nota1: string, nota2: string) => {
+        moverA(q('btn0'));
+        decir(nota1);
+        await w(860);
+        fila0.classList.add('hover');
+        await w(160);
+        await clic(q('btn0'));
+        decir('');
+        abrirMenu();
+        await w(380);
+        const item = q(opcion);
+        moverA(item);
+        decir(nota2);
+        await w(860);
+        item.classList.add('hl');
+        await w(160);
+        await clic();
+        decir('');
+        cerrarMenu();
+        fila0.classList.remove('hover');
+        q('scrim').classList.add('on');
+      };
       paso = desde;
       try {
         for (;;) {
@@ -256,7 +392,8 @@ function DemoSigerBase() {
             q('kCtrl').classList.remove('hit');
             q('kK').classList.remove('hit');
             q('keyhint').classList.remove('on');
-            q('cmdk').hidden = false;
+            q('cmdk').classList.add('on');
+            q('scrim').classList.add('on');
             q('cmdkPh').hidden = true;
             const palabra = 'inven';
             for (let i = 1; i <= palabra.length; i++) {
@@ -273,19 +410,22 @@ function DemoSigerBase() {
                   primero = false;
                 }
               });
+              qa('[data-id="cmdk"] [data-g]').forEach((g) => (g.hidden = !g.querySelector('[data-k]:not([hidden])')));
             }
             await w(450);
             q('kEnter').classList.add('hit');
             await w(140);
             q('kEnter').classList.remove('hit');
-            q('cmdk').hidden = true;
-            q('vHome').classList.add('off');
+            q('cmdk').classList.remove('on');
+            q('scrim').classList.remove('on');
+            q('vOtra').classList.add('off');
             await w(180);
-            q('vHome').hidden = true;
+            q('vOtra').hidden = true;
             q('vInv').hidden = false;
+            q('crumbG').textContent = 'Inventario';
             q('crumb').textContent = 'Inventario';
             q('urlPath').textContent = 'inventario';
-            qa('.m-side [data-nav]').forEach((e) => e.toggleAttribute('aria-current', e.dataset.nav === 'inv'));
+            qa('.m-side [data-nav]').forEach((e) => e.toggleAttribute('aria-current', e.dataset.nav === 'inventario'));
             void mock.offsetWidth;
             mock.classList.remove('loading');
             cursor.style.transition = 'none';
@@ -298,61 +438,47 @@ function DemoSigerBase() {
           if (paso === 1) {
             await w(LAND);
             colocarCursor(2);
-            decir('Ver lo que hay que reponer');
+            decir('Ver las alertas de stock');
             await w(860);
-            q('tabLow').classList.add('hover');
+            q('tabAl').classList.add('hover');
             await w(160);
             await clic();
             decir('');
-            q('tabLow').classList.remove('hover');
-            q('tabAll').classList.remove('on');
-            q('tabLow').classList.add('on');
-            filas.forEach((f) => {
-              if (!f.dataset.low) f.classList.add('gone');
-            });
-            q('count').textContent = '3 de 10 repuestos';
+            q('tabAl').classList.remove('hover');
+            verPestana('alertas');
           }
           if (paso === 2) {
             await w(LAND);
-            colocarCursor(3);
-            decir('Abrir el kardex');
-            await w(860);
-            q('row0').classList.add('hover');
-            await w(240);
-            await clic();
-            decir('');
-            q('row0').classList.remove('hover');
-            q('row0').classList.add('sel');
-            q('scrim').classList.add('on');
-            q('sheet').classList.add('on');
+            await elegirDelMenu('miKardex', 'Abrir las acciones del producto', 'Ver kardex');
+            q('dlgK').classList.add('on');
           }
           if (paso === 3) {
             await w(LAND);
-            const boton = q('btnIngreso');
-            moverA(boton, -20);
+            await elegirDelMenu('miEntrada', 'Abrir las acciones del producto', 'Registrar entrada');
+            q('dlgE').classList.add('on');
+            await w(420);
+            moverA(q('fCant'), 40);
+            await w(860);
+            q('fCant').classList.add('focus');
+            for (const digito of ['1', '12']) {
+              await w(150);
+              q('typedQ').textContent = digito;
+            }
+            await w(350);
+            const boton = q('btnGuardar');
+            moverA(boton, -10);
             decir('Registrar 12 unidades');
             await w(900);
             await clic(boton);
             decir('');
-            botonIngreso('cargando');
-            await w(650);
-            botonIngreso('listo');
-            const nuevo = q('kxNew');
-            nuevo.classList.remove('hide');
-            const rebote = (e: HTMLElement) => {
-              e.classList.remove('bump');
-              void e.offsetWidth;
-              e.classList.add('bump');
-            };
-            q('shStock').textContent = '16';
-            rebote(q('shStock'));
+            botonGuardar('cargando');
+            await w(600);
+            q('dlgE').classList.remove('on');
+            q('scrim').classList.remove('on');
             q('rowStock').textContent = '16';
             rebote(q('rowStock'));
-            etiquetar('t-green', 'Disponible');
-            q('lowCount').textContent = '2';
+            etiquetar('VERDE');
             q('toast').classList.add('on');
-            await w(400);
-            nuevo.classList.add('settle');
           }
           const resto = PASOS[paso].ms - (performance.now() - t0);
           if (resto > 0) await w(resto);
@@ -473,269 +599,102 @@ function DemoSigerBase() {
             </span>
             <span className="url">
               <LockIcon />
-              siger.app/<b data-id="urlPath">inicio</b>
+              siger.app/<b data-id="urlPath">clientes</b>
             </span>
             <span className="w-10" />
           </div>
           <div className="app">
             <aside className="m-side">
               <div className="m-ws">
-                <IconoSiger className="size-7" />
-                <div>
-                  SIGER<small>Moto Rider Arequipa</small>
+                <IconoSiger className="size-6" />
+                <span>SIGER</span>
+                <span className="ic-btn">
+                  <PanelLeftCloseIcon />
+                </span>
+              </div>
+              <div className="m-find">
+                <div className="m-item">
+                  <SearchIcon />
+                  Buscar<span className="kbd">Ctrl K</span>
                 </div>
               </div>
-              <div className="m-item">
-                <SearchIcon />
-                Buscar<span className="kbd">Ctrl K</span>
+              <div className="m-nav">
+                {MENU.map(([grupo, pantallas]) => (
+                  <div key={grupo} className="m-sec">
+                    <div className="m-grp">{grupo}</div>
+                    {pantallas.map(([clave, titulo, Icono]) => (
+                      <div key={clave} className="m-item" data-nav={clave}>
+                        <Icono />
+                        {titulo}
+                      </div>
+                    ))}
+                  </div>
+                ))}
               </div>
-              <div className="m-item" data-nav="home" aria-current="page">
-                <HouseIcon />
-                Inicio
-              </div>
-              <div className="m-grp">Favoritos</div>
-              <div className="m-item" data-nav="inv">
-                <PackageIcon />
-                Inventario
-              </div>
-              <div className="m-item">
-                <WrenchIcon />
-                Órdenes de servicio
-              </div>
-              <div className="m-grp">Ventas</div>
-              <div className="m-item">
-                <BikeIcon />
-                Venta de motos
-              </div>
-              <div className="m-item">
-                <FileTextIcon />
-                Proformas
-              </div>
-              <div className="m-item">
-                <UsersIcon />
-                Clientes
-              </div>
-              <div className="m-item">
-                <ReceiptIcon />
-                Comprobantes
-              </div>
-              <div className="m-grp">Taller e inventario</div>
-              <div className="m-item">
-                <ClipboardCheckIcon />
-                Conformidad de servicio
-              </div>
-              <div className="m-item">
-                <TriangleAlertIcon />
-                Alertas de stock
-              </div>
-              <div className="m-item">
-                <TruckIcon />
-                Proveedores
-              </div>
-              <div className="m-grp">Finanzas</div>
-              <div className="m-item">
-                <WalletIcon />
-                Gastos operativos
-              </div>
-              <div className="m-item">
-                <BanknoteIcon />
-                Ingresos
-              </div>
-              <div className="m-item">
-                <ChartColumnIcon />
-                Reportes financieros
-              </div>
-              <div className="m-user">
-                <span className="av">AQ</span>
-                <div>
-                  Ana Quispe<small>Gerente</small>
+              <div className="m-foot">
+                <div className="m-tema">
+                  <span className="t-claro">
+                    <SunIcon />
+                    Claro
+                  </span>
+                  <span className="t-oscuro">
+                    <MoonIcon />
+                    Oscuro
+                  </span>
+                  <span>
+                    <MonitorIcon />
+                    Sistema
+                  </span>
+                </div>
+                <div className="m-user">
+                  <span className="av">AQ</span>
+                  <div>
+                    Ana Quispe<small>Gerente</small>
+                  </div>
+                  <span className="ic-btn">
+                    <LogOutIcon />
+                  </span>
                 </div>
               </div>
             </aside>
 
             <div className="m-main">
               <div className="m-bar">
-                <span>SIGER</span>
+                <span data-id="crumbG">Ventas</span>
                 <ChevronRightIcon />
                 <span data-id="crumb" aria-current="page">
-                  Inicio
+                  Clientes
                 </span>
                 <span className="spacer" />
-                <span className="ic">
-                  <StarIcon />
-                </span>
-                <span className="ic">
-                  <EllipsisIcon />
+                <span className="ic-btn">
+                  <SearchIcon />
                 </span>
               </div>
               <div className="m-page">
-                <div className="view" data-id="vHome">
+                <div className="view" data-id="vOtra">
                   <div className="m-ph">
                     <span className="ic">
-                      <HouseIcon />
+                      <UsersIcon />
                     </span>
                     <div>
-                      <h3>Buenos días, Ana</h3>
-                      <p>Lunes 8 de diciembre · Esto es lo que pasa hoy en el taller y la tienda.</p>
+                      <h3>Clientes</h3>
                     </div>
                     <div className="acts">
-                      <span className="mb sec">
-                        <FileTextIcon />
-                        Nueva proforma
-                      </span>
                       <span className="mb pri">
                         <PlusIcon />
-                        Nueva orden
+                        Nuevo cliente
                       </span>
                     </div>
                   </div>
-                  <div className="stats">
-                    <div className="stat">
-                      <span>Ventas del mes</span>
-                      <strong>S/ 48 320.00</strong>
-                      <em>+12% frente a noviembre</em>
-                    </div>
-                    <div className="stat">
-                      <span>Órdenes abiertas</span>
-                      <strong>14</strong>
-                      <em className="mut">5 listas para entregar</em>
-                    </div>
-                    <div className="stat">
-                      <span>Comprobantes pendientes</span>
-                      <strong>2</strong>
-                      <em className="mut">Reintento automático a SUNAT</em>
-                    </div>
-                    <div className="stat">
-                      <span>Repuestos por reponer</span>
-                      <strong>3</strong>
-                      <em className="warn">Revisar esta semana</em>
-                    </div>
-                  </div>
-                  <div className="cols">
-                    <div className="box">
-                      <h4>Órdenes de hoy</h4>
-                      <div className="list">
-                        <div>
-                          <span className="mono">OS-0321</span>
-                          <span className="t">
-                            Mantenimiento 10 000 km<small>Honda CB190R · Luis Mamani</small>
-                          </span>
-                          <span className="av sm b">JC</span>
-                          <span className="tag t-blue">
-                            <i />
-                            En proceso
-                          </span>
-                        </div>
-                        <div>
-                          <span className="mono">OS-0320</span>
-                          <span className="t">
-                            Cambio de kit de arrastre<small>Bajaj Pulsar NS200 · Rosa Huamán</small>
-                          </span>
-                          <span className="av sm p">MT</span>
-                          <span className="tag t-green">
-                            <i />
-                            Lista
-                          </span>
-                        </div>
-                        <div>
-                          <span className="mono">OS-0319</span>
-                          <span className="t">
-                            Afinamiento y cambio de bujía<small>Yamaha YBR125 · Pedro Ccori</small>
-                          </span>
-                          <span className="av sm b">JC</span>
-                          <span className="tag t-blue">
-                            <i />
-                            En proceso
-                          </span>
-                        </div>
-                        <div>
-                          <span className="mono">OS-0318</span>
-                          <span className="t">
-                            Revisión de frenos<small>Yamaha FZ25 · Carla Pinto</small>
-                          </span>
-                          <span className="av sm g">RV</span>
-                          <span className="tag t-gray">
-                            <i />
-                            Recibida
-                          </span>
-                        </div>
-                        <div>
-                          <span className="mono">OS-0317</span>
-                          <span className="t">
-                            Cambio de llanta trasera<small>Honda XR150L · Jorge Apaza</small>
-                          </span>
-                          <span className="av sm p">MT</span>
-                          <span className="tag t-purple">
-                            <i />
-                            Esperando repuesto
-                          </span>
-                        </div>
-                        <div>
-                          <span className="mono">OS-0316</span>
-                          <span className="t">
-                            Diagnóstico eléctrico<small>TVS Apache RTR 200 · Lucía Flores</small>
-                          </span>
-                          <span className="av sm g">RV</span>
-                          <span className="tag t-green">
-                            <i />
-                            Lista
-                          </span>
-                        </div>
+                  <div className="esq">
+                    {[78, 62, 70, 54, 66, 58, 74].map((ancho, i) => (
+                      <div key={i}>
+                        <i style={{ width: `${ancho * 0.9}px` }} />
+                        <i style={{ width: `${ancho * 1.6}px` }} />
+                        <i style={{ width: `${ancho}px` }} />
+                        <i style={{ width: `${ancho * 0.7}px` }} />
                       </div>
-                    </div>
-                    <div className="box">
-                      <h4>Ventas de la semana</h4>
-                      <div className="week">
-                        <header>
-                          <span>Del 2 al 8 de diciembre</span>
-                          <strong>S/ 11 840.00</strong>
-                        </header>
-                        <div className="bars">
-                          {[
-                            ['Mar', 46],
-                            ['Mié', 62],
-                            ['Jue', 38],
-                            ['Vie', 84],
-                            ['Sáb', 100],
-                            ['Dom', 18],
-                            ['Lun', 30],
-                          ].map(([dia, alto]) => (
-                            <div key={dia} className={dia === 'Lun' ? 'today' : undefined}>
-                              <i style={{ height: `${alto}%` }} />
-                              <span>{dia}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <h4>Por reponer</h4>
-                      <div className="list">
-                        <div>
-                          <span className="t">
-                            Filtro de aceite<small>A-04</small>
-                          </span>
-                          <span className="tag t-red">
-                            <i />
-                            Agotado
-                          </span>
-                        </div>
-                        <div>
-                          <span className="t">
-                            Kit de embrague<small>B-07</small>
-                          </span>
-                          <span className="tag t-yellow">
-                            <i />3 de 5
-                          </span>
-                        </div>
-                        <div>
-                          <span className="t">
-                            Pastillas de freno delanteras<small>A-12</small>
-                          </span>
-                          <span className="tag t-yellow">
-                            <i />4 de 6
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
@@ -746,255 +705,322 @@ function DemoSigerBase() {
                     </span>
                     <div>
                       <h3>Inventario</h3>
-                      <p>Repuestos, stock y movimientos del almacén.</p>
+                      <p>Existencias, categorías, alertas de stock y venta de repuestos.</p>
                     </div>
                     <div className="acts">
                       <span className="mb sec">
-                        <DownloadIcon />
-                        Exportar
+                        <PackageMinusIcon />
+                        Registrar salida
                       </span>
                       <span className="mb pri">
                         <PlusIcon />
-                        Nuevo repuesto
+                        Nuevo producto
                       </span>
                     </div>
                   </div>
                   <div className="tabs">
-                    <span className="tab on" data-id="tabAll">
-                      <Table2Icon />
-                      Todos <span className="badge">10</span>
+                    <span className="tab on" data-id="tabProd">
+                      Productos
                     </span>
-                    <span className="tab" data-id="tabLow">
-                      <TriangleAlertIcon />
-                      Por reponer{' '}
-                      <span className="badge" data-id="lowCount">
-                        3
+                    <span className="tab">Categorías</span>
+                    <span className="tab" data-id="tabAl">
+                      Alertas de stock
+                    </span>
+                    <span className="tab">Venta de repuestos</span>
+                  </div>
+
+                  <div className="panel" data-id="pProd">
+                    <h2>Existencias</h2>
+                    <div className="tb">
+                      <span className="fake-in" data-id="fIn">
+                        <SearchIcon />
+                        Nombre, código o código de barras
                       </span>
-                    </span>
-                    <span className="tab">
-                      <HistoryIcon />
-                      Movimientos
-                    </span>
+                      <span className="fake-sel">Todas las categorías</span>
+                      <span className="mb pri">
+                        <SearchIcon />
+                        Buscar
+                      </span>
+                      <span className="mb sec">Limpiar</span>
+                    </div>
+                    <table className="mt">
+                      <thead>
+                        <tr>
+                          <th>Código</th>
+                          <th>Producto</th>
+                          <th>Categoría</th>
+                          <th className="num">Stock</th>
+                          <th className="num">Mínimo</th>
+                          <th className="num">Precio</th>
+                          <th>Semáforo</th>
+                          <th>Cód. barras</th>
+                          <th className="act-h" />
+                        </tr>
+                      </thead>
+                      <tbody data-id="rows">
+                        {FILAS.map((f, i) => {
+                          const primera = i === 0;
+                          const [tono, texto] = SEMAFORO[f[8]];
+                          return (
+                            <tr key={f[0]} className="r" data-id={primera ? 'row0' : undefined}>
+                              <td>{f[0]}</td>
+                              <td className="name">
+                                <span>{f[1]}</span>
+                                <small>{f[2]}</small>
+                              </td>
+                              <td>{f[3]}</td>
+                              <td className="num">
+                                <strong className="v" data-id={primera ? 'rowStock' : undefined}>
+                                  {f[4]}
+                                </strong>
+                              </td>
+                              <td className="num">{f[5] ?? '—'}</td>
+                              <td className="num">{dinero(f[6])}</td>
+                              <td>
+                                <span className={`tag ${tono}`} data-id={primera ? 'rowTag' : undefined}>
+                                  <i />
+                                  <span data-id={primera ? 'rowTagTxt' : undefined}>{texto}</span>
+                                </span>
+                              </td>
+                              <td>{f[7] ?? '—'}</td>
+                              <td className="act">
+                                <span className="ic-btn" data-id={primera ? 'btn0' : undefined}>
+                                  <MoreHorizontalIcon />
+                                </span>
+                                {primera && (
+                                  <div className="menu" data-id="menu">
+                                    <div className="mi" data-id="miKardex">
+                                      <HistoryIcon />
+                                      Ver kardex
+                                    </div>
+                                    <div className="mi" data-id="miEntrada">
+                                      <PackagePlusIcon />
+                                      Registrar entrada
+                                    </div>
+                                    <div className="mi">
+                                      <PackageMinusIcon />
+                                      Registrar salida
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                  <div className="tb">
-                    <span className="fake-in">
-                      <SearchIcon />
-                      Buscar por nombre o código
-                    </span>
-                    <span className="chip">
-                      <CirclePlusIcon />
-                      Categoría
-                    </span>
-                    <span className="chip">
-                      <CirclePlusIcon />
-                      Proveedor
-                    </span>
-                    <span className="count" data-id="count">
-                      10 repuestos
-                    </span>
-                  </div>
-                  <table className="mt">
-                    <thead>
-                      <tr>
-                        <th>Código</th>
-                        <th>Repuesto</th>
-                        <th>Categoría</th>
-                        <th>Ubicación</th>
-                        <th className="num">Mínimo</th>
-                        <th className="num">Stock</th>
-                        <th className="num">Precio</th>
-                        <th>Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody data-id="rows">
-                      {FILAS.map((f, i) => {
-                        const [tono, texto] = etiquetaStock(f[6], f[5]);
-                        const primera = i === 0;
-                        return (
-                          <tr
-                            key={f[0]}
-                            className="r"
-                            data-low={f[6] < f[5] ? '1' : undefined}
-                            data-id={primera ? 'row0' : undefined}
-                          >
-                            <td className="mono">{f[0]}</td>
-                            <td className="name">
-                              {f[1]}
-                              <small>{f[2]}</small>
-                            </td>
-                            <td>{f[3]}</td>
-                            <td className="mono">{f[4]}</td>
-                            <td className="num">{f[5]}</td>
-                            <td className="num">
-                              <span className="v" data-id={primera ? 'rowStock' : undefined}>
-                                {f[6]}
-                              </span>
-                            </td>
-                            <td className="num">{dinero(f[7])}</td>
-                            <td>
-                              <span className={`tag ${tono}`} data-id={primera ? 'rowTag' : undefined}>
-                                <i />
-                                <span data-id={primera ? 'rowTagTxt' : undefined}>{texto}</span>
-                              </span>
-                            </td>
+
+                  <div className="panel" data-id="pAl" hidden>
+                    <div className="card">
+                      <h2>Estado de stock</h2>
+                      <div className="tb end">
+                        <div className="fld">
+                          <span>Nivel de stock</span>
+                          <span className="fake-sel">Todos</span>
+                        </div>
+                        <span className="mb pri">
+                          <SearchIcon />
+                          Buscar
+                        </span>
+                        <span className="mb sec">Limpiar filtros</span>
+                        <span className="mb sec">
+                          <SettingsIcon />
+                          Configurar umbral
+                        </span>
+                      </div>
+                      <table className="mt">
+                        <thead>
+                          <tr>
+                            <th>Producto</th>
+                            <th className="num">Stock actual</th>
+                            <th className="num">Umbral mínimo</th>
+                            <th>Semáforo</th>
+                            <th className="act-h" />
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                        </thead>
+                        <tbody>
+                          {ALERTAS.map((f) => (
+                            <tr key={f[0]} className="a">
+                              <td>
+                                {f[0]} · {f[1]}
+                              </td>
+                              <td className="num">{f[4]}</td>
+                              <td className="num">{f[5]}</td>
+                              <td>
+                                <span className={`tag ${SEMAFORO[f[8]][0]}`}>
+                                  <i />
+                                  {NIVEL_ALERTA[f[8]]}
+                                </span>
+                              </td>
+                              <td className="act">
+                                <span className="ic-btn">
+                                  <MoreHorizontalIcon />
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div className="scrim" data-id="scrim" />
-              <div className="sheet" data-id="sheet">
-                <div className="sh-h">
-                  <span className="mono">REP-0142 · Frenos · Ubicación A-12</span>
-                  <strong>Pastillas de freno delanteras</strong>
-                  <XIcon className="x" />
-                  <div className="sh-acts">
-                    <span className="mb pri sm" data-id="btnIngreso">
-                      <span className="contents" data-id="bPlus">
-                        <PlusIcon />
-                      </span>
-                      <span className="mspin" data-id="bSpin" hidden />
-                      <span className="contents" data-id="bCheck" hidden>
-                        <CheckIcon />
-                      </span>
-                      <span data-id="bLabel">Registrar ingreso</span>
-                    </span>
-                    <span className="mb sec sm">
-                      <MinusIcon />
-                      Registrar salida
-                    </span>
-                  </div>
-                </div>
-                <div className="sh-stats">
-                  <div>
-                    <span>Stock actual</span>
-                    <strong data-id="shStock">4</strong>
-                  </div>
-                  <div>
-                    <span>Mínimo</span>
-                    <strong>6</strong>
-                  </div>
-                  <div>
-                    <span>Costo promedio</span>
-                    <strong>S/ 41.20</strong>
-                  </div>
-                </div>
-                <div className="sh-t">Kardex · últimos movimientos</div>
-                <div className="kx new hide" data-id="kxNew">
-                  <span className="k-ic in-ic">
-                    <ArrowDownToLineIcon />
-                  </span>
-                  <div>
-                    Ingreso · Compra F001-0915<small>Hoy, 10:24 · Ana Quispe</small>
-                  </div>
-                  <b>+12</b>
-                </div>
-                <div className="kx">
-                  <span className="k-ic out-ic">
-                    <ArrowUpFromLineIcon />
-                  </span>
-                  <div>
-                    Salida · Orden OS-0318<small>06 dic, 16:10 · Taller</small>
-                  </div>
-                  <b>−2</b>
-                </div>
-                <div className="kx">
-                  <span className="k-ic out-ic">
-                    <ArrowUpFromLineIcon />
-                  </span>
-                  <div>
-                    Venta de mostrador B001-2290<small>04 dic, 11:42 · Caja</small>
-                  </div>
-                  <b>−4</b>
-                </div>
-                <div className="kx">
-                  <span className="k-ic in-ic">
-                    <ArrowDownToLineIcon />
-                  </span>
-                  <div>
-                    Ingreso · Compra F001-0842<small>02 dic, 09:05 · Ana Quispe</small>
-                  </div>
-                  <b>+10</b>
-                </div>
-                <div className="kx">
-                  <span className="k-ic out-ic">
-                    <ArrowUpFromLineIcon />
-                  </span>
-                  <div>
-                    Salida · Orden OS-0302<small>28 nov, 15:30 · Taller</small>
-                  </div>
-                  <b>−2</b>
-                </div>
-              </div>
+          <div className="over">
+            <div className="scrim" data-id="scrim" />
 
-              <div className="m-cmdk" data-id="cmdk" hidden>
-                <div className="in">
-                  <SearchIcon />
-                  <span data-id="typed" />
-                  <span className="caret" />
-                  <span className="ph" data-id="cmdkPh">
-                    Buscar pantallas, repuestos, clientes…
-                  </span>
-                </div>
-                <div className="lst">
-                  <div className="m-grp">Pantallas</div>
-                  <div className="m-item" data-k="inventario">
-                    <PackageIcon />
-                    Inventario
-                  </div>
-                  <div className="m-item" data-k="alertas de stock">
-                    <TriangleAlertIcon />
-                    Alertas de stock
-                  </div>
-                  <div className="m-item" data-k="ordenes de servicio">
-                    <WrenchIcon />
-                    Órdenes de servicio
-                  </div>
-                  <div className="m-item" data-k="clientes">
-                    <UsersIcon />
-                    Clientes
-                  </div>
-                  <div className="m-item" data-k="ingresos">
-                    <BanknoteIcon />
-                    Ingresos
-                  </div>
-                </div>
-                <div className="ft">
-                  <span>
-                    <span className="kbd">↑</span>
-                    <span className="kbd">↓</span>Navegar
-                  </span>
-                  <span>
-                    <span className="kbd" data-id="kEnter">
-                      Enter
-                    </span>
-                    Abrir
-                  </span>
-                  <span>
-                    <span className="kbd">Esc</span>Cerrar
-                  </span>
-                </div>
-              </div>
-
-              <div className="keyhint" data-id="keyhint">
-                <span className="kbd" data-id="kCtrl">
-                  Ctrl
+            <div className="m-cmdk" data-id="cmdk">
+              <div className="in">
+                <SearchIcon />
+                <span data-id="typed" />
+                <span className="caret" />
+                <span className="ph" data-id="cmdkPh">
+                  Buscar pantallas y acciones…
                 </span>
-                <span className="kbd" data-id="kK">
-                  K
-                </span>
-                Buscar en todo SIGER
               </div>
-              <div className="m-toast" data-id="toast">
-                <CircleCheckIcon />
+              <div className="lst">
+                {PALETA.map(([grupo, items]) => (
+                  <div key={grupo} data-g>
+                    <div className="m-grp">{grupo}</div>
+                    {items.map(([titulo, Icono]) => (
+                      <div key={titulo} className="m-item" data-k={`${titulo} ${grupo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()}>
+                        <Icono />
+                        {titulo}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+                <div data-g>
+                  <div className="m-grp">Preferencias</div>
+                  <div className="m-item" data-k="tema claro">
+                    <SunIcon />
+                    Tema claro
+                  </div>
+                  <div className="m-item" data-k="tema oscuro">
+                    <MoonIcon />
+                    Tema oscuro
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="dlg ext" data-id="dlgK">
+              <div className="dlg-h">
+                <span className="dlg-ic">
+                  <HistoryIcon />
+                </span>
                 <div>
-                  <strong>Ingreso registrado</strong>
-                  <p>+12 unidades de Pastillas de freno delanteras.</p>
+                  <div className="dlg-t">
+                    <strong>Kardex de Pastillas de freno delanteras</strong>
+                    <span className="tag t-red">
+                      <i />
+                      Stock 4 · Crítico
+                    </span>
+                  </div>
+                  <p>Entradas y salidas del producto, con el saldo después de cada movimiento.</p>
                 </div>
               </div>
+              <div className="dlg-b">
+                <dl>
+                  <div>
+                    <dt>Código</dt>
+                    <dd>PRD-00001</dd>
+                  </div>
+                  <div>
+                    <dt>Categoría</dt>
+                    <dd>Frenos</dd>
+                  </div>
+                </dl>
+                <table className="mt">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Movimiento</th>
+                      <th className="num">Cantidad</th>
+                      <th className="num">Saldo</th>
+                      <th>Destino / referencia</th>
+                      <th>Responsable</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {KARDEX.map((m) => (
+                      <tr key={m[0]} className="a">
+                        <td>{m[0]}</td>
+                        <td>
+                          <span className={`tag ${m[1] === 'Entrada' ? 't-green' : 't-blue'}`}>{m[1]}</span>
+                        </td>
+                        <td className="num">{m[2]}</td>
+                        <td className="num">{m[3]}</td>
+                        <td>{m[4]}</td>
+                        <td>{m[5]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="dlg-f">
+                <span className="mb sec">Cerrar</span>
+              </div>
+            </div>
+
+            <div className="dlg" data-id="dlgE">
+              <div className="dlg-h">
+                <span className="dlg-ic">
+                  <PackagePlusIcon />
+                </span>
+                <div>
+                  <div className="dlg-t">
+                    <strong>Entrada de producto al almacén</strong>
+                  </div>
+                </div>
+              </div>
+              <div className="dlg-b">
+                <div className="sw">
+                  <i />
+                  Es producto nuevo
+                </div>
+                <div className="grid2">
+                  <div className="fld">
+                    <span>Producto</span>
+                    <span className="fake-sel">PRD-00001 · Pastillas de freno delanteras (stock 4)</span>
+                  </div>
+                  <div className="fld">
+                    <span>Cantidad ingresada</span>
+                    <span className="fake-in" data-id="fCant">
+                      <span data-id="typedQ" />
+                      <span className="caret" />
+                    </span>
+                  </div>
+                  <div className="fld">
+                    <span>Referencia (proveedor, guía)</span>
+                    <span className="fake-in">Guía F001-0915</span>
+                  </div>
+                </div>
+              </div>
+              <div className="dlg-f">
+                <span className="mb sec">Cancelar</span>
+                <span className="mb pri" data-id="btnGuardar">
+                  <span className="mspin" data-id="bSpin" hidden />
+                  <span data-id="bLabel">Registrar entrada</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="keyhint" data-id="keyhint">
+              <span className="kbd" data-id="kCtrl">
+                Ctrl
+              </span>
+              <span className="kbd" data-id="kK">
+                K
+              </span>
+              Buscar en todo SIGER
+            </div>
+            <div className="m-toast" data-id="toast">
+              <CircleCheckIcon />
+              Entrada registrada correctamente: Pastillas de freno delanteras queda con 16 unidades.
             </div>
           </div>
           <div className="cursor hide" data-id="cursor">
