@@ -12,6 +12,7 @@ Un ADR registra una decisión que costaría cambiar: qué se decidió, por qué 
 | [0006](0006-sistema-visual-notion-con-inter.md) | Sistema visual estilo Notion con Inter | Propuesta |
 | [0007](0007-tailwind-y-shadcn.md) | Tailwind CSS y shadcn/ui como base de componentes | Propuesta |
 | [0008](0008-paleta-de-comandos.md) | Paleta de comandos Ctrl+K | Propuesta |
+| [0009](0009-graficos-con-recharts.md) | Gráficos con shadcn/ui Chart y recharts | Propuesta |
 
 ## Agregar un ADR
 

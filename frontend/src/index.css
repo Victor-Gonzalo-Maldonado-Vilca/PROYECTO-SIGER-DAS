@@ -61,6 +61,13 @@
   --tono-rosa-texto: #4c2337;
   --tono-rojo: #ffe2dd;
   --tono-rojo-texto: #5d1715;
+
+  /* Series de gráficos en orden fijo, validadas para daltonismo (DESIGN.md §2). */
+  --chart-1: #1f74d0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
 }
 
 .dark {
@@ -111,9 +118,20 @@
   --tono-rosa-texto: #edbcd2;
   --tono-rojo: #522e2a;
   --tono-rojo-texto: #f5bdb6;
+
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
 }
 
 @theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Escala tipográfica sobre 4px (DESIGN.md §3). */

@@ -74,6 +74,18 @@ Fondo pastel y texto del mismo tono. Cada estado del dominio se asigna a un tono
 | rosa | `#F5E0E9` / `#4C2337` | `#4E2C3C` / `#EDBCD2` |
 | rojo | `#FFE2DD` / `#5D1715` | `#522E2A` / `#F5BDB6` |
 
+### Gráficos
+
+Series en orden fijo (nunca rotado ni por ranking): `--chart-1` a `--chart-5`. Validadas con el validador de la skill `dataviz` (CVD ΔE ≥ 11 y visión normal ≥ 20 entre vecinos, en ambos temas). En claro, las series 2-5 quedan bajo 3:1 sobre blanco: todo gráfico lleva leyenda o etiquetas visibles y su tabla de datos. Los colores de estado (verde, rojo) no se usan como serie. Componente: `componentes/ui/chart.tsx` (shadcn sobre `recharts`, ADR 0009).
+
+| Serie | Claro | Oscuro |
+|---|---|---|
+| 1 (azul, primaria) | `#1F74D0` | `#338CED` |
+| 2 (naranja) | `#F47230` | `#E76624` |
+| 3 (aguamarina) | `#00B894` | `#00A888` |
+| 4 (amarillo) | `#F2A600` | `#D28E05` |
+| 5 (magenta) | `#EE7FAC` | `#E24D8B` |
+
 ### Temas
 
 Claro, oscuro y **sistema** (por defecto). La clase `.dark` en `<html>` activa el oscuro (en los artefactos HTML se usa `data-tema`, porque el visor de claude.ai controla `data-theme`); el selector guarda la elección en `localStorage` (`siger-tema`). El navegador también se tematiza: `::selection`, `caret-color`, barras de desplazamiento finas y `color-scheme`.
