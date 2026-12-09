@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PackageIcon } from 'lucide-react';
+import { PackageIcon, SendIcon, UserPlusIcon } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { BotonNuevo } from '@/componentes/BotonNuevo';
 import { Dialogo } from '@/componentes/Dialogo';
@@ -72,7 +72,7 @@ describe('DialogoFormulario', () => {
   it('enfoca el primer campo, envía con Enter y muestra el error sin código', async () => {
     const alEnviar = vi.fn();
     const { rerender } = render(
-      <DialogoFormulario titulo="Nuevo cliente" alCerrar={() => {}} alEnviar={alEnviar}>
+      <DialogoFormulario icono={UserPlusIcon} titulo="Nuevo cliente" alCerrar={() => {}} alEnviar={alEnviar}>
         <Input aria-label="Nombre" />
       </DialogoFormulario>,
     );
@@ -81,7 +81,7 @@ describe('DialogoFormulario', () => {
     expect(alEnviar).toHaveBeenCalledOnce();
 
     rerender(
-      <DialogoFormulario titulo="Nuevo cliente" alCerrar={() => {}} alEnviar={alEnviar} enviando error="El DNI ya existe.">
+      <DialogoFormulario icono={UserPlusIcon} titulo="Nuevo cliente" alCerrar={() => {}} alEnviar={alEnviar} enviando error="El DNI ya existe.">
         <Input aria-label="Nombre" />
       </DialogoFormulario>,
     );
@@ -92,6 +92,13 @@ describe('DialogoFormulario', () => {
 });
 
 describe('DialogoConfirmacion', () => {
+  it('las confirmaciones no destructivas también llevan ícono (S27)', () => {
+    render(
+      <DialogoConfirmacion titulo="Confirmar envío a SUNAT" icono={SendIcon} destructiva={false} etiquetaConfirmar="Enviar" alConfirmar={() => {}} alCerrar={() => {}} />,
+    );
+    expect(screen.getByRole('alertdialog').querySelector('[data-slot="dialogo-icono"] svg.lucide-send')).not.toBeNull();
+  });
+
   it('es un alertdialog que enfoca Cancelar y confirma con el botón destructivo', async () => {
     const alConfirmar = vi.fn();
     const alCerrar = vi.fn();

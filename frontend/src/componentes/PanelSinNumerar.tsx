@@ -142,6 +142,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
       {vistaEnvio && (
         <DialogoConfirmacion
           titulo="Confirmar envío a SUNAT"
+          icono={SendIcon}
           destructiva={false}
           etiquetaConfirmar="Confirmar envío a SUNAT"
           etiquetaProcesando="Enviando a SUNAT…"

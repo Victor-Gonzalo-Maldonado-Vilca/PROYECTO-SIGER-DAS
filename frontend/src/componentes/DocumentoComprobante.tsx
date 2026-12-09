@@ -38,7 +38,7 @@ export function DocumentoComprobante({ documento, vistaPrevia }: DocumentoCompro
   return (
     <article
       aria-label={`${nombre} ${documento.numeroCompleto}`}
-      className={cn(!vistaPrevia && 'documento-imprimible', 'hoja-clara flex flex-col gap-6 rounded-lg border bg-background p-6 text-sm text-foreground')}
+      className={cn(!vistaPrevia && 'documento-imprimible', 'hoja-clara flex flex-col gap-6 rounded-lg border bg-background p-3 text-sm text-foreground sm:p-6')}
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
@@ -75,10 +75,10 @@ export function DocumentoComprobante({ documento, vistaPrevia }: DocumentoCompro
         </div>
       </dl>
 
-      <Table>
+      <Table className="[&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-3 sm:[&_th]:px-3">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-16">Cant.</TableHead>
+            <TableHead className="w-12">Cant.</TableHead>
             <TableHead>Descripción</TableHead>
             <TableHead className="text-right">Importe</TableHead>
           </TableRow>
@@ -87,7 +87,7 @@ export function DocumentoComprobante({ documento, vistaPrevia }: DocumentoCompro
           {documento.items.map((item, k) => (
             <TableRow key={k}>
               <TableCell className="tabular-nums">{item.cantidad}</TableCell>
-              <TableCell className="whitespace-normal">{item.descripcion}</TableCell>
+              <TableCell className="whitespace-normal break-words">{item.descripcion}</TableCell>
               <TableCell className={derecha}>{soles(item.importe)}</TableCell>
             </TableRow>
           ))}

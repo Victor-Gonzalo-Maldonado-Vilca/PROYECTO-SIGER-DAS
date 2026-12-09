@@ -1,4 +1,4 @@
-import { AlertTriangleIcon } from 'lucide-react';
+import { AlertTriangleIcon, CircleHelpIcon, type LucideIcon } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import { Alerta } from '@/componentes/Alerta';
 import { Dialogo } from '@/componentes/Dialogo';
@@ -14,6 +14,8 @@ interface DialogoConfirmacionProps {
   error?: string | null;
   // Las acciones no destructivas (aprobar, enviar) usan el botón primario.
   destructiva?: boolean;
+  // Por defecto, triángulo de alerta si es destructiva y signo de pregunta si no (S27: todo modal lleva ícono).
+  icono?: LucideIcon;
   alConfirmar: () => void;
   alCerrar: () => void;
   // Contenido extra, como el motivo de una anulación.
@@ -29,6 +31,7 @@ export function DialogoConfirmacion({
   procesando = false,
   error,
   destructiva = true,
+  icono,
   alConfirmar,
   alCerrar,
   children,
@@ -39,7 +42,7 @@ export function DialogoConfirmacion({
   return (
     <Dialogo
       rol="alertdialog"
-      icono={destructiva ? AlertTriangleIcon : undefined}
+      icono={icono ?? (destructiva ? AlertTriangleIcon : CircleHelpIcon)}
       titulo={titulo}
       descripcion={descripcion}
       enfoqueInicial={cancelar}

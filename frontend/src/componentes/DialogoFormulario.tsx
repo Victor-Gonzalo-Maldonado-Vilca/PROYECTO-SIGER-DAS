@@ -8,7 +8,7 @@ import { Spinner } from '@/componentes/ui/spinner';
 interface DialogoFormularioProps {
   titulo: ReactNode;
   descripcion?: ReactNode;
-  icono?: LucideIcon;
+  icono: LucideIcon;
   alCerrar: () => void;
   alEnviar: () => void;
   etiquetaEnviar?: string;

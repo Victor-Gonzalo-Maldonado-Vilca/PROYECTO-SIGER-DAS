@@ -199,10 +199,12 @@ Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con 
 - **Alta:** un único `BotonNuevo` ("+ Nuevo cliente", "+ Nueva proforma") en las acciones del encabezado; siempre abre un modal, nunca un formulario en línea.
 - **Filtros:** `BotonBuscar` (primario con lupa, "Buscando…" mientras carga) y `BotonLimpiarFiltros` (fantasma, ícono y el texto "Limpiar filtro" de BTN-16); ninguna pantalla arma su propio Buscar o Limpiar.
 - **Acciones de fila:** todas en `MenuAcciones` ("⋯"), cada una con su ícono: Ver `EyeIcon`, Editar `PencilIcon`, Eliminar `Trash2Icon` (destructiva, al final y separada).
-- **Modales para todo:** sin paneles laterales. `Dialogo` tiene encabezado (ícono opcional en recuadro `--muted` de 36px, título, estado y descripción) y pie fijos con borde superior y fondo `--muted` al 40%; solo el cuerpo se desplaza.
+- **Modales para todo:** sin paneles laterales. `Dialogo` tiene encabezado (ícono en recuadro `--muted` de 36px, título, estado y descripción) y pie fijos con borde superior y fondo `--muted` al 40%; solo el cuerpo se desplaza. Relleno horizontal de 16px en móvil y 24px desde `sm`.
+  - Regla del modal (S27): todo modal lleva ícono; ancho `normal` (512px) para confirmaciones y formularios cortos, `amplio` (672px) para formularios en dos columnas, detalles y comprobantes, `extra` (896px) para tablas editables; el contenido largo va en secciones con subtítulo; montos siempre con `soles()` de `lib/formato.ts` ("S/ 5,490.00").
   - `DialogoDetalle`: solo lectura; secciones con título en versalitas y `dl` en dos columnas; un valor vacío se muestra como "—".
   - `DialogoFormulario`: alta y edición; cuerpo y pie son un solo `form` (Enter envía), el foco va al primer campo, Cancelar y Guardar se bloquean mientras se guarda y el error general aparece al final del cuerpo.
-  - `DialogoConfirmacion`: `alertdialog` con el foco en Cancelar; botón destructivo por defecto.
+  - `DialogoConfirmacion`: `alertdialog` con el foco en Cancelar; botón destructivo por defecto con triángulo de alerta; si no es destructiva, ícono propio (`SendIcon` para enviar) o signo de pregunta.
+  - `DialogoComprobante`: vista previa o confirmación de un comprobante; muestra `DocumentoComprobante` (la hoja impresa) en un modal `amplio` con `ReceiptIcon`; en vista previa el número lleva "Referencial" y el pie explica cuándo se vuelve definitivo.
 - **Éxito:** toast de Sonner (`toast.success`) abajo a la derecha, 4s; los errores siguen en línea con `Alerta`.
 - **Sin códigos del catálogo:** ningún texto visible muestra `MSG-`, `CHK-`, `INP-`, `SEL-`, `TBL-`, `LBL-`, `ILA-` ni el `codigo` de un error; el texto del mensaje se copia literal.
 

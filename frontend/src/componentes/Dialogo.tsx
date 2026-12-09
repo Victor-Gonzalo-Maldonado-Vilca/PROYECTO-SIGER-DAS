@@ -48,11 +48,11 @@ export function Dialogo({
   const cuerpoYPie = (
     <>
       {children !== undefined && children !== null && children !== false && (
-        <div data-slot="dialogo-cuerpo" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-6">
+        <div data-slot="dialogo-cuerpo" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6">
           {children}
         </div>
       )}
-      {pie && <DialogFooter className="border-t bg-muted/40 px-6 py-4">{pie}</DialogFooter>}
+      {pie && <DialogFooter className="border-t bg-muted/40 px-4 py-4 sm:px-6">{pie}</DialogFooter>}
     </>
   );
 
@@ -70,7 +70,7 @@ export function Dialogo({
             : undefined
         }
       >
-        <DialogHeader className="flex-row items-start gap-3 pt-6 pr-12 pb-4 pl-6">
+        <DialogHeader className="flex-row items-start gap-3 pt-6 pr-12 pb-4 pl-4 sm:pl-6">
           {Icono && (
             <span data-slot="dialogo-icono" aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
               <Icono className="size-[18px]" strokeWidth={1.75} />
