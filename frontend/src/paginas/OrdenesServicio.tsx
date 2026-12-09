@@ -59,7 +59,7 @@ const ESTADO: Record<string, string> = {
 };
 const SERVICIO: Record<string, string> = { MANTENIMIENTO: 'Mantenimiento', REPARACION: 'Reparación' };
 const CAMPOS = ['nombresCliente', 'telefono', 'documento', 'placa', 'color', 'modelo', 'tipoServicio', 'descripcion'];
-const textoError = (e: ErrorApi) => (e.codigo ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
+const textoError = (e: ErrorApi) => e.mensaje;
 const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
 const rejilla = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
@@ -176,8 +176,8 @@ export default function OrdenesServicio() {
 
   const errorDe = (nombre: string) => (error?.campo === nombre ? textoError(error) : undefined);
   const errorEnCampo = error?.campo !== undefined && CAMPOS.includes(error.campo);
-  const campo = (nombre: keyof Formulario, etiqueta: string, codigo: string, props: ComponentProps<'input'> = {}) => (
-    <Campo id={`orden-${nombre}`} etiqueta={`${etiqueta} (${codigo})`} error={errorDe(nombre)}>
+  const campo = (nombre: keyof Formulario, etiqueta: string, props: ComponentProps<'input'> = {}) => (
+    <Campo id={`orden-${nombre}`} etiqueta={etiqueta} error={errorDe(nombre)}>
       <Input value={form[nombre]} onChange={(e) => setForm({ ...form, [nombre]: e.target.value })} {...props} />
     </Campo>
   );
@@ -225,21 +225,21 @@ export default function OrdenesServicio() {
             <CardContent className="flex flex-col gap-4">
               <h3 className={subtitulo}>Cliente</h3>
               <div className={rejilla}>
-                {campo('nombresCliente', 'Nombres', 'INP-01', { autoFocus: true, maxLength: 150 })}
-                {campo('telefono', 'Teléfono', 'INP-02', { inputMode: 'tel', placeholder: '959123456' })}
-                {campo('documento', 'DNI / RUC (opcional)', 'no figura en INT-001', { inputMode: 'numeric', maxLength: 11 })}
+                {campo('nombresCliente', 'Nombres', { autoFocus: true, maxLength: 150 })}
+                {campo('telefono', 'Teléfono', { inputMode: 'tel', placeholder: '959123456' })}
+                {campo('documento', 'DNI / RUC (opcional)', { inputMode: 'numeric', maxLength: 11 })}
               </div>
 
               <h3 className={subtitulo}>Motocicleta</h3>
               <div className={rejilla}>
-                {campo('placa', 'Placa', 'INP-03', { placeholder: '1234-AB', className: 'uppercase' })}
-                {campo('color', 'Color (opcional)', 'INP-04', { maxLength: 30 })}
-                {campo('modelo', 'Modelo (opcional)', 'INP-05', { maxLength: 50 })}
+                {campo('placa', 'Placa', { placeholder: '1234-AB', className: 'uppercase' })}
+                {campo('color', 'Color (opcional)', { maxLength: 30 })}
+                {campo('modelo', 'Modelo (opcional)', { maxLength: 50 })}
               </div>
 
               <h3 className={subtitulo}>Servicio</h3>
               <div className={rejilla}>
-                <Campo id="orden-tipoServicio" etiqueta="Tipo de servicio (SEL-01)" error={errorDe('tipoServicio')}>
+                <Campo id="orden-tipoServicio" etiqueta="Tipo de servicio" error={errorDe('tipoServicio')}>
                   <NativeSelect value={form.tipoServicio} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
                     <option value="">Seleccione…</option>
                     <option value="MANTENIMIENTO">Mantenimiento</option>
@@ -247,13 +247,12 @@ export default function OrdenesServicio() {
                   </NativeSelect>
                 </Campo>
               </div>
-              <Campo id="orden-descripcion" etiqueta="Descripción de la falla o requerimiento (INP-06)" error={errorDe('descripcion')}>
+              <Campo id="orden-descripcion" etiqueta="Descripción de la falla o requerimiento" error={errorDe('descripcion')}>
                 <Textarea rows={3} maxLength={500} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} />
               </Campo>
 
               {error && !errorEnCampo && (
                 <Alerta tono="error">
-                  {error.codigo && <strong>{error.codigo}: </strong>}
                   {error.mensaje}
                 </Alerta>
               )}

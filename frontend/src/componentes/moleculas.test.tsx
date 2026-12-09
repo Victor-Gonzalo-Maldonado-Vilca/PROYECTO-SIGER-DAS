@@ -39,14 +39,14 @@ describe('Campo', () => {
 
   it('con error marca el control y muestra el mensaje en lugar de la ayuda', () => {
     render(
-      <Campo id="stock" etiqueta="Stock mínimo" ayuda="Unidades." error="MSG-105 El stock mínimo debe ser mayor que cero.">
+      <Campo id="stock" etiqueta="Stock mínimo" ayuda="Unidades." error="El stock mínimo debe ser mayor que cero.">
         <Input />
       </Campo>,
     );
     const control = screen.getByLabelText('Stock mínimo');
     expect(control.getAttribute('aria-invalid')).toBe('true');
     expect(control.getAttribute('aria-describedby')).toBe('stock-error');
-    expect(screen.getByText('MSG-105 El stock mínimo debe ser mayor que cero.').id).toBe('stock-error');
+    expect(screen.getByText('El stock mínimo debe ser mayor que cero.').id).toBe('stock-error');
     expect(screen.queryByText('Unidades.')).toBeNull();
   });
 

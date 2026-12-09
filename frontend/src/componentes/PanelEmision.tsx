@@ -58,24 +58,24 @@ const CONFIG: Record<
     endpoint: '/comprobantes/boletas',
     boton: 'Emitir boleta',
     placeholder: 'N.° de transacción, cliente o DNI',
-    sinDatos: 'MSG-59: No existen transacciones pendientes de emisión de boleta para clientes personas naturales.',
-    sinResultados: 'MSG-60: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones pendientes de emisión de boleta para clientes personas naturales.',
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
   },
   FACTURA: {
     titulo: 'Transacciones pendientes de factura',
     endpoint: '/comprobantes/facturas',
     boton: 'Emitir factura',
     placeholder: 'N.° de transacción, razón social o RUC',
-    sinDatos: 'MSG-63: No existen transacciones pendientes de emisión de factura para clientes con personería jurídica.',
-    sinResultados: 'MSG-64: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones pendientes de emisión de factura para clientes con personería jurídica.',
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
   },
   GENERAL: {
     titulo: 'Transacciones aceptadas pendientes de comprobante',
     endpoint: '/comprobantes/generar',
     boton: 'Generar comprobante',
     placeholder: 'N.° de transacción, nombre o razón social',
-    sinDatos: 'MSG-65: No existen transacciones con presupuesto aceptado o compra confirmada pendientes de emisión de comprobante.',
-    sinResultados: 'MSG-66: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones con presupuesto aceptado o compra confirmada pendientes de emisión de comprobante.',
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
   },
 };
 
@@ -137,13 +137,11 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
     <div className="flex flex-col gap-4">
       {resultado && (
         <Alerta tono={resultado.emitido ? 'exito' : 'error'}>
-          <strong>{resultado.codigo}: </strong>
           {resultado.mensaje} ({resultado.numeroCompleto})
         </Alerta>
       )}
       {error && (
         <Alerta tono="error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </Alerta>
       )}

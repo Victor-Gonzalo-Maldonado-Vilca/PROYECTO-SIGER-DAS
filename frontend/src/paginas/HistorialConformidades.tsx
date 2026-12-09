@@ -45,7 +45,7 @@ interface Filtro {
 
 const VACIO: Filtro = { q: '', desde: '', hasta: '' };
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
-const textoError = (e: ErrorApi) => (e.codigo ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
+const textoError = (e: ErrorApi) => e.mensaje;
 const MSG_06 = 'No se encontraron conformidades con los criterios ingresados.';
 
 export default function HistorialConformidades() {
@@ -88,13 +88,13 @@ export default function HistorialConformidades() {
           {aviso && <Alerta tono="exito">{aviso}</Alerta>}
 
           <form className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={buscar} noValidate>
-            <Campo id="historial-q" etiqueta="Orden, placa o cliente (INP-18)">
+            <Campo id="historial-q" etiqueta="Orden, placa o cliente">
               <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} />
             </Campo>
-            <Campo id="historial-desde" etiqueta="Fecha inicio (INP-19)" error={errorDe('desde')}>
+            <Campo id="historial-desde" etiqueta="Fecha inicio" error={errorDe('desde')}>
               <Input type="date" value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} />
             </Campo>
-            <Campo id="historial-hasta" etiqueta="Fecha fin (INP-20)" error={errorDe('hasta')}>
+            <Campo id="historial-hasta" etiqueta="Fecha fin" error={errorDe('hasta')}>
               <Input type="date" value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
             </Campo>
             <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 lg:col-span-3">
@@ -107,11 +107,10 @@ export default function HistorialConformidades() {
 
           {error && !errorEnCampo && (
             <Alerta tono="error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
             </Alerta>
           )}
-          {!error && !lista.isPending && <p className="text-sm text-muted-foreground">Total de registros encontrados: {lista.data?.total ?? 0} (LBL-06)</p>}
+          {!error && !lista.isPending && <p className="text-sm text-muted-foreground">Total de registros encontrados: {lista.data?.total ?? 0}</p>}
 
           <TablaDatos
             columnas={['N.° conformidad', 'Fecha de emisión', 'Orden', 'Placa', 'Cliente', 'Km', 'Total', '']}
@@ -273,7 +272,7 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
             <Input type="number" min={0} step={1} value={editando ? kilometraje : d.kilometraje} disabled={!editando || ocupado} onChange={(e) => setKilometraje(e.target.value)} />
           </Campo>
         </div>
-        <Campo id="detalle-observaciones" etiqueta="Observaciones (INP-94)" error={errorDe('observaciones')}>
+        <Campo id="detalle-observaciones" etiqueta="Observaciones" error={errorDe('observaciones')}>
           <Textarea rows={2} maxLength={500} value={editando ? observaciones : (d.observaciones ?? '')} disabled={!editando || ocupado} onChange={(e) => setObservaciones(e.target.value)} />
         </Campo>
 
@@ -290,13 +289,11 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
 
         {confirmacion && (
           <Alerta tono="error">
-            <strong>LBL-04: </strong>
             {confirmacion}
           </Alerta>
         )}
         {error && !errorEnCampo && (
           <Alerta tono="error">
-            {error.codigo && <strong>{error.codigo}: </strong>}
             {error.mensaje}
           </Alerta>
         )}

@@ -62,8 +62,6 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
   );
 }
 
-const Codigo = ({ children }: { children: ReactNode }) => <span className="text-sm font-normal text-muted-foreground">{children}</span>;
-
 export default function Perfiles() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
@@ -218,7 +216,7 @@ export default function Perfiles() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="perfil-nombre" etiqueta="Nombre del perfil (INP-56)" error={errorCampo('nombre')}>
+                <Campo id="perfil-nombre" etiqueta="Nombre del perfil" error={errorCampo('nombre')}>
                   <Input
                     maxLength={60}
                     value={datos.nombre}
@@ -226,7 +224,7 @@ export default function Perfiles() {
                     disabled={guardando}
                   />
                 </Campo>
-                <Campo id="perfil-rol" etiqueta="Rol asociado (SEL-17)" error={errorCampo('rol')}>
+                <Campo id="perfil-rol" etiqueta="Rol asociado" error={errorCampo('rol')}>
                   <NativeSelect value={datos.rol} onChange={(e) => elegirRol(e.target.value as Rol | '')} disabled={guardando}>
                     <option value="">Seleccione un rol…</option>
                     {(Object.keys(ROLES) as Rol[]).map((r) => (
@@ -236,7 +234,7 @@ export default function Perfiles() {
                     ))}
                   </NativeSelect>
                 </Campo>
-                <Campo id="perfil-descripcion" etiqueta="Descripción del perfil (INP-57)" error={errorCampo('descripcion')} className="sm:col-span-2">
+                <Campo id="perfil-descripcion" etiqueta="Descripción del perfil" error={errorCampo('descripcion')} className="sm:col-span-2">
                   <Textarea
                     rows={2}
                     maxLength={200}
@@ -275,11 +273,11 @@ export default function Perfiles() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">
-            Perfiles registrados <Codigo>(TBL-26)</Codigo>
+            Perfiles registrados
           </h2>
           <form className="flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={buscar}>
             <Buscador
-              etiqueta="Buscar perfil por nombre o rol (INP-58)"
+              etiqueta="Buscar perfil por nombre o rol"
               placeholder="Nombre del perfil o rol"
               valor={texto}
               alCambiar={setTexto}
@@ -335,7 +333,7 @@ export default function Perfiles() {
         <Dialogo
           titulo={
             <>
-              Detalle del perfil de permisos <Codigo>(MOD-11)</Codigo>
+              Detalle del perfil de permisos
             </>
           }
           alCerrar={() => setDetalle(null)}
@@ -378,7 +376,7 @@ export default function Perfiles() {
         <Dialogo
           titulo={
             <>
-              Eliminar perfil de permisos <Codigo>(MOD-13)</Codigo>
+              Eliminar perfil de permisos
             </>
           }
           alCerrar={() => !baja.isPending && setAEliminar(null)}
@@ -447,7 +445,7 @@ function CasillasModulos(props: {
         disabled={props.deshabilitado}
       >
         <legend className={cn('px-1 text-sm font-medium', props.invalido && 'text-destructive-text')}>
-          Módulos habilitados <span className="font-normal text-muted-foreground">(CHK-01)</span>
+          Módulos habilitados
         </legend>
         {props.cargando && <p className="text-sm text-muted-foreground">Cargando…</p>}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -520,7 +518,7 @@ function ModalEdicionPerfil(props: {
     <Dialogo
       titulo={
         <>
-          Editar perfil {perfil.codigo} <Codigo>(MOD-12)</Codigo>
+          Editar perfil {perfil.codigo}
         </>
       }
       alCerrar={() => !guardando && props.alCerrar()}
@@ -528,7 +526,7 @@ function ModalEdicionPerfil(props: {
     >
       <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="edicion-nombre" etiqueta="Nombre del perfil (INP-56)" error={errorCampo('nombre')}>
+          <Campo id="edicion-nombre" etiqueta="Nombre del perfil" error={errorCampo('nombre')}>
             <Input
               maxLength={60}
               value={datos.nombre}
@@ -536,10 +534,10 @@ function ModalEdicionPerfil(props: {
               disabled={guardando}
             />
           </Campo>
-          <Campo id="edicion-rol" etiqueta="Rol asociado (SEL-17)">
+          <Campo id="edicion-rol" etiqueta="Rol asociado">
             <Input value={ROLES[perfil.rol]} disabled readOnly />
           </Campo>
-          <Campo id="edicion-descripcion" etiqueta="Descripción del perfil (INP-57)" error={errorCampo('descripcion')} className="sm:col-span-2">
+          <Campo id="edicion-descripcion" etiqueta="Descripción del perfil" error={errorCampo('descripcion')} className="sm:col-span-2">
             <Textarea
               rows={2}
               maxLength={200}

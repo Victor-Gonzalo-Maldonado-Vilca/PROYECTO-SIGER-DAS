@@ -13,7 +13,7 @@ const PRODUCTOS = [
   { id: 2, codigo: 'REP-2', nombre: 'Cadena', precioVenta: 40, stockActual: 3 },
   { id: 3, codigo: 'REP-3', nombre: 'Sin precio', precioVenta: 0, stockActual: 5 },
 ];
-const ALERTA = 'MSG-136 alerta de stock';
+const ALERTA = 'Bujía NGK llegó a su stock mínimo.';
 
 const respuesta = <T,>(data: T) => ({ data }) as AxiosResponse<T>;
 

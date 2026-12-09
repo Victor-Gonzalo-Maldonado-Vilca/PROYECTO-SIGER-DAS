@@ -51,13 +51,13 @@ const NOMBRE_TIPO = { BOLETA: 'Boleta', FACTURA: 'Factura' } as const;
 const TEXTOS = {
   envio: {
     titulo: 'Comprobantes listos para emisión',
-    sinDatos: 'MSG-71: No existen comprobantes listos para envío a la plataforma de la SUNAT.',
-    sinResultados: 'MSG-72: No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen comprobantes listos para envío a la plataforma de la SUNAT.',
+    sinResultados: 'No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
   },
   eliminar: {
     titulo: 'Comprobantes pendientes o en borrador',
-    sinDatos: 'MSG-67: No existen comprobantes en estado Pendiente o Borrador disponibles para eliminación.',
-    sinResultados: 'MSG-68: No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen comprobantes en estado Pendiente o Borrador disponibles para eliminación.',
+    sinResultados: 'No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
   },
 } as const;
 
@@ -134,13 +134,11 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
     <div className="flex flex-col gap-4">
       {aviso && (
         <Alerta tono={aviso.ok ? 'exito' : 'error'}>
-          {aviso.codigo && <strong>{aviso.codigo}: </strong>}
           {aviso.mensaje}
         </Alerta>
       )}
       {error && (
         <Alerta tono="error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </Alerta>
       )}

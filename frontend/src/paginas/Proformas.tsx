@@ -115,18 +115,17 @@ const TONO_ESTADO: Record<Estado, Tono> = { PENDIENTE: 'azul', APROBADA: 'verde'
 function MensajeError({ error }: { error: ErrorApi }) {
   return (
     <Alerta tono="error">
-      {error.codigo && <strong>{error.codigo}: </strong>}
       {error.mensaje}
     </Alerta>
   );
 }
 
 // Etiqueta con código del catálogo, control y ayuda; el control recibe su id desde la pantalla.
-function CampoLocal({ id, etiqueta, codigo, ayuda, children }: { id: string; etiqueta: string; codigo?: string; ayuda?: string; children: React.ReactNode }) {
+function CampoLocal({ id, etiqueta, ayuda, children }: { id: string; etiqueta: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>
-        {etiqueta} {codigo && <span className="font-normal text-muted-foreground">({codigo})</span>}
+        {etiqueta}
       </Label>
       {children}
       {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
@@ -461,7 +460,6 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                     <CampoLocal
                       id="proforma-orden"
                       etiqueta="Orden de servicio"
-                      codigo="SEL-04"
                       ayuda={ordenElegida ? `Cliente: ${ordenElegida.cliente}` : undefined}
                     >
                       <NativeSelect
@@ -481,7 +479,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                   </div>
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <CampoLocal id="proforma-busca-cliente" etiqueta="Buscar cliente" codigo="DNI, RUC o nombre">
+                    <CampoLocal id="proforma-busca-cliente" etiqueta="Buscar cliente" ayuda="DNI, RUC o nombre">
                       <Input
                         id="proforma-busca-cliente"
                         value={buscaCliente}
@@ -512,7 +510,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
 
             <Subtitulo>Agregar repuesto</Subtitulo>
             <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CampoLocal id="proforma-repuesto" etiqueta="Repuesto" codigo="SEL-05">
+              <CampoLocal id="proforma-repuesto" etiqueta="Repuesto">
                 <NativeSelect
                   id="proforma-repuesto"
                   value={nuevoRepuesto.productoId}
@@ -526,7 +524,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                   ))}
                 </NativeSelect>
               </CampoLocal>
-              <CampoLocal id="proforma-repuesto-cantidad" etiqueta="Cantidad" codigo="INP-09">
+              <CampoLocal id="proforma-repuesto-cantidad" etiqueta="Cantidad">
                 <Input
                   id="proforma-repuesto-cantidad"
                   inputMode="numeric"
@@ -534,7 +532,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                   onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, cantidad: e.target.value })}
                 />
               </CampoLocal>
-              <CampoLocal id="proforma-repuesto-costo" etiqueta="Costo unitario ajustado" codigo="INP-24, opcional">
+              <CampoLocal id="proforma-repuesto-costo" etiqueta="Costo unitario ajustado (opcional)" >
                 <Input
                   id="proforma-repuesto-costo"
                   inputMode="decimal"
@@ -557,7 +555,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
 
             <Subtitulo>Agregar servicio</Subtitulo>
             <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CampoLocal id="proforma-servicio" etiqueta="Servicio" codigo="SEL-08">
+              <CampoLocal id="proforma-servicio" etiqueta="Servicio">
                 <Input
                   id="proforma-servicio"
                   maxLength={200}
@@ -566,7 +564,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                   onChange={(e) => setNuevoServicio({ ...nuevoServicio, descripcion: e.target.value })}
                 />
               </CampoLocal>
-              <CampoLocal id="proforma-servicio-cantidad" etiqueta="Cantidad" codigo="INP-09">
+              <CampoLocal id="proforma-servicio-cantidad" etiqueta="Cantidad">
                 <Input
                   id="proforma-servicio-cantidad"
                   inputMode="numeric"
@@ -574,7 +572,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                   onChange={(e) => setNuevoServicio({ ...nuevoServicio, cantidad: e.target.value })}
                 />
               </CampoLocal>
-              <CampoLocal id="proforma-servicio-costo" etiqueta="Costo unitario" codigo="INP-24">
+              <CampoLocal id="proforma-servicio-costo" etiqueta="Costo unitario">
                 <Input
                   id="proforma-servicio-costo"
                   inputMode="decimal"
@@ -674,7 +672,6 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
               <CampoLocal
                 id="proforma-estado"
                 etiqueta="Estado"
-                codigo="SEL-09"
                 ayuda={
                   !editando
                     ? 'Toda proforma nueva se registra Pendiente.'
@@ -728,7 +725,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
           <Input
             aria-label="N.° de proforma u orden"
             className="w-72 max-w-full"
-            placeholder="N.° de proforma u orden (INP-25)"
+            placeholder="N.° de proforma u orden"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
@@ -761,7 +758,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
               !cargado
                 ? 'Cargando…'
                 : busqueda || filtroEstado
-                  ? 'MSG-14: No se encontraron proformas registradas con los criterios ingresados.'
+                  ? 'No se encontraron proformas registradas con los criterios ingresados.'
                   : 'No hay proformas registradas.',
             icono: FileTextIcon,
           }}

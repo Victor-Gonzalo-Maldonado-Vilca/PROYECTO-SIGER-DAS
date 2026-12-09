@@ -41,7 +41,7 @@ export default function ProductosMasVendidos() {
       <CardHeader>
         <div className="flex flex-col gap-1">
           <CardTitle className="flex flex-wrap items-center gap-2">
-            Productos más vendidos <span className="text-xs font-normal text-muted-foreground">ILA-0064</span>
+            Productos más vendidos
           </CardTitle>
           <CardDescription>
             Ranking de repuestos vendidos en el período, de mayor a menor cantidad. Elija el rango y la categoría.

@@ -77,7 +77,7 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
       setFilas(estado.data.filas);
       setVacio(
         estado.data.mensaje
-          ? `${estado.data.mensaje.codigo}: ${estado.data.mensaje.mensaje}`
+          ? estado.data.mensaje.mensaje
           : null,
       );
       setAlertas(historial.data);
@@ -118,7 +118,7 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
       setExito(r.data.mensaje); // MSG-135
       setAviso(
         r.data.notificacion
-          ? `${r.data.notificacion.codigo}: ${r.data.notificacion.mensaje}`
+          ? r.data.notificacion.mensaje
           : null,
       );
       setEditando(false);
@@ -197,7 +197,6 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
               </div>
               {error && !['productoId', 'umbral'].includes(error.campo ?? '') && (
                 <Alerta tono="error">
-                  {error.codigo && <strong>{error.codigo}: </strong>}
                   {error.mensaje}
                 </Alerta>
               )}

@@ -161,7 +161,6 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
 
       {error && (
         <Alerta tono="error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </Alerta>
       )}

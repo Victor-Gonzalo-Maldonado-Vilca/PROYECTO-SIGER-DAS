@@ -55,7 +55,7 @@ export const TONO_ORDEN: Record<string, Tono> = {
 };
 
 const CAMPOS = ['nombresCliente', 'telefono', 'placa', 'color', 'modelo', 'tipoServicio', 'estado', 'descripcion'];
-const textoError = (e: ErrorApi) => (e.codigo ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
+const textoError = (e: ErrorApi) => e.mensaje;
 
 export default function EditarOrden({
   ordenId,
@@ -132,8 +132,8 @@ export default function EditarOrden({
   const bloqueado = !detalle.editable || soloLectura;
   const errorDe = (nombre: string) => (error?.campo === nombre ? textoError(error) : undefined);
   const errorEnCampo = error?.campo !== undefined && CAMPOS.includes(error.campo);
-  const campo = (nombre: string, etiqueta: string, codigo: string) => (
-    <Campo id={`editar-${nombre}`} etiqueta={`${etiqueta} (${codigo})`} error={errorDe(nombre)}>
+  const campo = (nombre: string, etiqueta: string) => (
+    <Campo id={`editar-${nombre}`} etiqueta={etiqueta} error={errorDe(nombre)}>
       <Input value={form[nombre] ?? ''} disabled={bloqueado} onChange={(e) => setForm({ ...form, [nombre]: e.target.value })} />
     </Campo>
   );
@@ -157,15 +157,15 @@ export default function EditarOrden({
 
           <h3 className={subtitulo}>Cliente</h3>
           <div className={rejilla}>
-            {campo('nombresCliente', 'Nombres', 'INP-01')}
-            {campo('telefono', 'Teléfono', 'INP-02')}
+            {campo('nombresCliente', 'Nombres')}
+            {campo('telefono', 'Teléfono')}
           </div>
 
           <h3 className={subtitulo}>Motocicleta</h3>
           <div className={rejilla}>
             <Campo
               id="editar-placa"
-              etiqueta={`Placa (INP-03${detalle.conformidad ? ', bloqueada por la firma' : ''})`}
+              etiqueta={detalle.conformidad ? 'Placa (bloqueada por la firma)' : 'Placa'}
               error={errorDe('placa')}
             >
               <Input
@@ -175,19 +175,19 @@ export default function EditarOrden({
                 onChange={(e) => setForm({ ...form, placa: e.target.value })}
               />
             </Campo>
-            {campo('color', 'Color (opcional)', 'INP-04')}
-            {campo('modelo', 'Modelo (opcional)', 'INP-05')}
+            {campo('color', 'Color (opcional)')}
+            {campo('modelo', 'Modelo (opcional)')}
           </div>
 
           <h3 className={subtitulo}>Servicio y avance</h3>
           <div className={rejilla}>
-            <Campo id="editar-tipoServicio" etiqueta="Tipo de servicio (SEL-01)" error={errorDe('tipoServicio')}>
+            <Campo id="editar-tipoServicio" etiqueta="Tipo de servicio" error={errorDe('tipoServicio')}>
               <NativeSelect value={form.tipoServicio} disabled={bloqueado} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
                 <option value="MANTENIMIENTO">Mantenimiento</option>
                 <option value="REPARACION">Reparación</option>
               </NativeSelect>
             </Campo>
-            <Campo id="editar-estado" etiqueta="Estado (SEL-02)" error={errorDe('estado')}>
+            <Campo id="editar-estado" etiqueta="Estado" error={errorDe('estado')}>
               <NativeSelect value={form.estado} disabled={bloqueado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>
                 {detalle.estadosPermitidos.map((e) => (
                   <option key={e} value={e}>
@@ -199,7 +199,7 @@ export default function EditarOrden({
             </Campo>
           </div>
           <p className="text-sm text-muted-foreground">Finalizado se registra con la conformidad del cliente y Entregado al emitir el comprobante.</p>
-          <Campo id="editar-descripcion" etiqueta="Descripción (INP-06)" error={errorDe('descripcion')}>
+          <Campo id="editar-descripcion" etiqueta="Descripción" error={errorDe('descripcion')}>
             <Textarea
               rows={3}
               maxLength={500}
@@ -211,7 +211,6 @@ export default function EditarOrden({
 
           {error && !errorEnCampo && (
             <Alerta tono="error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
               {error.mensaje}
               {error.codigo === 'ORDEN-MODIFICADA' && (
                 <Button type="button" variant="secondary" size="sm" className="ml-3" onClick={() => void cargar()}>

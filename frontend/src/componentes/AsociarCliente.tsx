@@ -89,7 +89,7 @@ export function AsociarCliente({
             autoFocus
             aria-label="DNI, RUC o nombres del cliente"
             className="min-w-48 flex-1 sm:max-w-96"
-            placeholder="DNI, RUC o nombres del cliente (INP-01)"
+            placeholder="DNI, RUC o nombres del cliente"
             value={criterio}
             onChange={(e) => setCriterio(e.target.value)}
           />
@@ -104,7 +104,7 @@ export function AsociarCliente({
             filas={resultados.length}
             vacio={{
               titulo:
-                'MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en Clientes (MOD-05).',
+                'No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en Clientes.',
               icono: UserCheckIcon,
             }}
           >
@@ -138,7 +138,6 @@ export function AsociarCliente({
 
         {error && (
           <Alerta tono="error">
-            {error.codigo && <strong>{error.codigo}: </strong>}
             {error.mensaje}
           </Alerta>
         )}

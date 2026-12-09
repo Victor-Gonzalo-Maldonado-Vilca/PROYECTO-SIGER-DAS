@@ -38,7 +38,7 @@ interface VistaPrevia {
 }
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
-const MSG_54 = 'MSG-54: No existen ventas de motos pendientes de generación de comprobante.';
+const MSG_54 = 'No existen ventas de motos pendientes de generación de comprobante.';
 
 export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
   const consultas = useQueryClient();
@@ -86,13 +86,11 @@ export function ComprobanteVentaMoto({ alGenerar }: { alGenerar: () => void }) {
     <div className="flex flex-col gap-4">
       {aviso && (
         <Alerta tono="exito">
-          <strong>{aviso.codigo}: </strong>
           {aviso.mensaje}
         </Alerta>
       )}
       {error && (
         <Alerta tono="error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </Alerta>
       )}

@@ -196,7 +196,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
       await recargar();
     } catch (err) {
       const e = leerErrorApi(err);
-      setErrorAccion(e.codigo ? `${e.codigo}: ${e.mensaje}` : e.mensaje); // MSG-106
+      setErrorAccion(e.mensaje); // MSG-106
     }
   };
 
@@ -293,7 +293,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
               </div>
               {error && (
                 <Alerta tono="error">
-                  {error.codigo && <strong>{error.codigo}: </strong>}
                   {error.mensaje}
                 </Alerta>
               )}
@@ -346,7 +345,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
           columnas={['Documento', 'Nombres / Razón social', 'Teléfono', 'Correo', 'Estado', '']}
           filas={clientes.length}
           vacio={{
-            titulo: cargado ? 'MSG-103: No se encontraron clientes que coincidan con la búsqueda.' : 'Cargando…',
+            titulo: cargado ? 'No se encontraron clientes que coincidan con la búsqueda.' : 'Cargando…',
             icono: UsersIcon,
           }}
         >

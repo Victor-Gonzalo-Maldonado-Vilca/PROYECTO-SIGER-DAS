@@ -65,7 +65,7 @@ interface FilaGrilla {
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
-const textoError = (e: ErrorApi) => (e.codigo ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
+const textoError = (e: ErrorApi) => e.mensaje;
 const enteroPositivo = (v: string) => /^\d+$/.test(v.trim()) && Number(v) > 0;
 
 export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number; alCerrar: (mensaje?: string) => void }) {
@@ -282,7 +282,6 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
             <Alerta tono="exito">{exito.mensaje}</Alerta>
             {exito.alertas.map((a) => (
               <Alerta key={a.mensaje} tono="aviso">
-                <strong>{a.codigo}: </strong>
                 {a.mensaje}
               </Alerta>
             ))}
@@ -299,7 +298,7 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
               <Campo id="repuesto-buscar" etiqueta="Buscar (nombre, código o código de barras)">
                 <Input value={busqueda} placeholder="Escanee o digite" onChange={(e) => setBusqueda(e.target.value)} />
               </Campo>
-              <Campo id="repuesto-producto" etiqueta="Repuesto (SEL-05)" error={errorDe('productoId')}>
+              <Campo id="repuesto-producto" etiqueta="Repuesto" error={errorDe('productoId')}>
                 <NativeSelect value={productoId} onChange={(e) => setProductoId(e.target.value)}>
                   <option value="">Seleccione… ({opciones.length})</option>
                   {opciones.map((p) => (
@@ -309,7 +308,7 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
                   ))}
                 </NativeSelect>
               </Campo>
-              <Campo id="repuesto-cantidad" etiqueta="Cantidad (INP-09)" error={errorDe('cantidad')}>
+              <Campo id="repuesto-cantidad" etiqueta="Cantidad" error={errorDe('cantidad')}>
                 <Input inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
               </Campo>
               <div className="flex flex-wrap justify-end gap-2 sm:col-span-2 lg:col-span-3">
@@ -491,7 +490,6 @@ export default function RepuestosOrden({ ordenId, alCerrar }: { ordenId: number;
 function MensajeError({ error }: { error: ErrorApi }) {
   return (
     <Alerta tono="error">
-      {error.codigo && <strong>{error.codigo}: </strong>}
       {error.mensaje}
     </Alerta>
   );

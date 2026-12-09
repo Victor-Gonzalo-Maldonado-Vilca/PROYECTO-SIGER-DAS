@@ -29,15 +29,15 @@ import { TableCell, TableRow } from '@/componentes/ui/table';
 const VACIO = { marca: '', modelo: '', anio: '', color: '', numeroMotor: '', numeroChasis: '', precio: '', tipoVehiculo: 'MOTO' };
 type Formulario = typeof VACIO;
 
-const CAMPOS: Array<{ campo: keyof Formulario; id: string; etiqueta: string; tipo?: string; ayuda?: string }> = [
-  { campo: 'marca', id: 'INP-30', etiqueta: 'Marca' },
-  { campo: 'modelo', id: 'INP-31', etiqueta: 'Modelo' },
-  { campo: 'anio', id: 'INP-32', etiqueta: 'Año', tipo: 'number' },
-  { campo: 'color', id: 'INP-33', etiqueta: 'Color' },
-  { campo: 'numeroMotor', id: 'INP-34', etiqueta: 'N.° de motor' },
-  { campo: 'numeroChasis', id: 'INP-35', etiqueta: 'N.° de chasis' },
+const CAMPOS: Array<{ campo: keyof Formulario; etiqueta: string; tipo?: string; ayuda?: string }> = [
+  { campo: 'marca', etiqueta: 'Marca' },
+  { campo: 'modelo', etiqueta: 'Modelo' },
+  { campo: 'anio', etiqueta: 'Año', tipo: 'number' },
+  { campo: 'color', etiqueta: 'Color' },
+  { campo: 'numeroMotor', etiqueta: 'N.° de motor' },
+  { campo: 'numeroChasis', etiqueta: 'N.° de chasis' },
   // Adición al catálogo: ILA-0012 no lo pide, pero la boleta (ILA-0018) necesita el monto.
-  { campo: 'precio', id: 'nuevo', etiqueta: 'Precio de venta (S/, IGV incluido)', ayuda: 'Ej.: 5490.00' },
+  { campo: 'precio', etiqueta: 'Precio de venta (S/, IGV incluido)', ayuda: 'Ej.: 5490.00' },
 ];
 
 const FILTROS_VACIOS = { nroVenta: '', numeroMotor: '', numeroChasis: '', cliente: '' };
@@ -94,7 +94,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
         if (soloSinCliente) params.sinCliente = '1';
         const r = await api.get<ListadoVentas>('/ventas-moto/consulta', { params });
         setVentas(r.data.ventas);
-        setMensajeVacio(r.data.mensaje ? `${r.data.mensaje.codigo}: ${r.data.mensaje.texto}` : null);
+        setMensajeVacio(r.data.mensaje ? r.data.mensaje.texto : null);
         setErrorListado(null);
       } catch (err) {
         setErrorListado(leerErrorApi(err).mensaje);
@@ -128,7 +128,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
 
   const terminarEliminacion = (mensaje: string) => {
     setAEliminar(null);
-    setExito(`MSG-53: ${mensaje}`);
+    setExito(`${mensaje}`);
     void cargarVentas(filtros);
   };
 
@@ -282,10 +282,10 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                     <option value="MOTOCARGUERO">Motocarguero</option>
                   </NativeSelect>
                 </div>
-                {CAMPOS.map(({ campo, id, etiqueta, tipo, ayuda }) => (
+                {CAMPOS.map(({ campo, etiqueta, tipo, ayuda }) => (
                   <div key={campo} className="flex flex-col gap-1.5">
                     <Label htmlFor={`venta-${campo}`}>
-                      {etiqueta} <span className="font-normal text-muted-foreground">({id})</span>
+                      {etiqueta}
                     </Label>
                     <Input
                       id={`venta-${campo}`}
@@ -301,7 +301,6 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
               </div>
               {error && (
                 <Alerta tono="error">
-                  {error.codigo && <strong>{error.codigo}: </strong>}
                   {error.mensaje}
                 </Alerta>
               )}
@@ -359,7 +358,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
             filas={ventas.length}
             vacio={{
               titulo: soloSinCliente
-                ? 'MSG-56: No existen ventas pendientes de asociación de cliente en el sistema.'
+                ? 'No existen ventas pendientes de asociación de cliente en el sistema.'
                 : (mensajeVacio ?? 'Cargando…'),
               icono: BikeIcon,
             }}

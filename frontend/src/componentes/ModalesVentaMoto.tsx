@@ -88,7 +88,6 @@ export function ModalEliminarVenta({
       <p className="text-sm">{advertencia}</p>
       {error && (
         <Alerta tono="error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
         </Alerta>
       )}

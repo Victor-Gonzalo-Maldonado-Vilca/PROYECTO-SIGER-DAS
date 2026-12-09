@@ -66,7 +66,7 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
     }
   };
 
-  const errorMotivo = error?.campo === 'motivo' ? `${error.codigo ? `${error.codigo}: ` : ''}${error.mensaje}` : undefined;
+  const errorMotivo = error?.campo === 'motivo' ? error.mensaje : undefined;
 
   return (
     <Card>
@@ -79,7 +79,6 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
           {!datos &&
             (error ? (
               <Alerta tono="error">
-                {error.codigo && <strong>{error.codigo}: </strong>}
                 {error.mensaje}
               </Alerta>
             ) : (
@@ -89,10 +88,10 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
           {datos && (
             <>
               <p>
-                <strong>{datos.resumen}</strong> <span className="text-sm text-muted-foreground">(LBL-03)</span>
+                <strong>{datos.resumen}</strong>
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <Campo id="eliminar-motivo" etiqueta="Motivo de eliminación (SEL-03)" error={errorMotivo}>
+                <Campo id="eliminar-motivo" etiqueta="Motivo de eliminación" error={errorMotivo}>
                   <NativeSelect value={motivo} disabled={confirmando} onChange={(e) => setMotivo(e.target.value)}>
                     <option value="">Seleccione…</option>
                     {datos.motivos.map((m) => (
@@ -103,19 +102,17 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
                   </NativeSelect>
                 </Campo>
               </div>
-              <Campo id="eliminar-observaciones" etiqueta="Observaciones (opcional) (INP-08)">
+              <Campo id="eliminar-observaciones" etiqueta="Observaciones (opcional)">
                 <Textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
               </Campo>
 
               {confirmando && (
                 <Alerta tono="error">
-                  <strong>LBL-04: </strong>
                   {datos.advertencia}
                 </Alerta>
               )}
               {error && !errorMotivo && (
                 <Alerta tono="error">
-                  {error.codigo && <strong>{error.codigo}: </strong>}
                   {error.mensaje}
                 </Alerta>
               )}

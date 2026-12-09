@@ -161,7 +161,7 @@ export default function VincularComprobante() {
         <CardContent className="flex flex-col gap-4 pt-6">
           <div className="flex max-w-xl flex-col gap-1.5">
             <Label htmlFor="vincular-orden">
-              Orden de servicio Finalizada <span className="font-normal text-muted-foreground">(SEL-04)</span>
+              Orden de servicio Finalizada
             </Label>
             <NativeSelect id="vincular-orden" value={ordenId} onChange={(e) => seleccionar(e.target.value)}>
               <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes finalizadas por vincular'}</option>
@@ -189,7 +189,7 @@ export default function VincularComprobante() {
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
-                <Subtitulo>Cliente (TBL-05)</Subtitulo>
+                <Subtitulo>Cliente</Subtitulo>
                 <p className="text-sm">{detalle.cliente.nombre}</p>
                 <p className="text-sm text-muted-foreground">
                   {detalle.cliente.tipoDocumento
@@ -199,7 +199,7 @@ export default function VincularComprobante() {
                 </p>
               </div>
               <div className="flex flex-col gap-1">
-                <Subtitulo>Vehículo (TBL-06)</Subtitulo>
+                <Subtitulo>Vehículo</Subtitulo>
                 <p className="text-sm">Placa {detalle.vehiculo.placa ?? '—'}</p>
                 <p className="text-sm text-muted-foreground">
                   {detalle.vehiculo.modelo ?? 'Modelo —'} · {detalle.vehiculo.color ?? 'Color —'}
@@ -207,7 +207,7 @@ export default function VincularComprobante() {
               </div>
             </div>
 
-            <Subtitulo>Servicios realizados (TBL-07)</Subtitulo>
+            <Subtitulo>Servicios realizados</Subtitulo>
             <Caja>
               <Table>
                 <TableHeader className="bg-muted/40">
@@ -247,7 +247,7 @@ export default function VincularComprobante() {
               </Table>
             </Caja>
 
-            <Subtitulo>Repuestos utilizados (TBL-02)</Subtitulo>
+            <Subtitulo>Repuestos utilizados</Subtitulo>
             <Caja>
               <Table>
                 <TableHeader className="bg-muted/40">
@@ -298,7 +298,7 @@ export default function VincularComprobante() {
               // LBL-05
               <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4">
                 <Subtitulo>
-                  {vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'} (LBL-05)
+                  {vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'}
                 </Subtitulo>
                 <p className="text-sm">
                   <strong>{TIPO[documento.tipo] ?? documento.tipo}</strong> {documento.numeroCompleto} ·{' '}
@@ -354,7 +354,6 @@ export default function VincularComprobante() {
 
             {error && (
               <Alerta tono="error">
-                {error.codigo && <strong>{error.codigo}: </strong>}
                 {error.mensaje}
               </Alerta>
             )}

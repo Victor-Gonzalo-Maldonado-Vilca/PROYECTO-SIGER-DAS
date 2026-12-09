@@ -48,7 +48,7 @@ export default function EstadisticasVentas() {
         <CardHeader>
           <div className="flex flex-col gap-1">
             <CardTitle className="flex flex-wrap items-center gap-2">
-              Modelos con mayor salida <span className="text-xs font-normal text-muted-foreground">ILA-0065</span>
+              Modelos con mayor salida
             </CardTitle>
             <CardDescription>
               Ranking de motos vendidas en el período, de mayor a menor número de unidades. Elija el rango y el tipo

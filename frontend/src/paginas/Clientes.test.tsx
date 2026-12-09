@@ -34,4 +34,10 @@ describe('Clientes: migración al sistema de diseño v2', () => {
     montar();
     expect(await screen.findByRole('button', { name: 'Registrar cliente' })).toBeTruthy();
   });
+
+  it('muestra el mensaje de lista vacía sin el código del catálogo (S15)', async () => {
+    montar();
+    expect(await screen.findByText('No se encontraron clientes que coincidan con la búsqueda.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/MSG-\d+/);
+  });
 });

@@ -66,8 +66,6 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
   );
 }
 
-const Codigo = ({ children }: { children: ReactNode }) => <span className="text-sm font-normal text-muted-foreground">{children}</span>;
-
 export default function Usuarios({ usuario }: { usuario?: Usuario }) {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
@@ -192,8 +190,8 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
   const errorCampo = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
   const errorGeneral = error && !(error.campo && camposVisibles.includes(error.campo)) ? error : null;
 
-  const campoTexto = (clave: 'usuario' | 'contrasena' | 'confirmacion', etiqueta: string, codigo: string, tipo = 'text') => (
-    <Campo id={`cuenta-${clave}`} etiqueta={`${etiqueta} (${codigo})`} error={errorCampo(clave)}>
+  const campoTexto = (clave: 'usuario' | 'contrasena' | 'confirmacion', etiqueta: string, tipo = 'text') => (
+    <Campo id={`cuenta-${clave}`} etiqueta={etiqueta} error={errorCampo(clave)}>
       <Input
         type={tipo}
         autoComplete={tipo === 'password' ? 'new-password' : 'off'}
@@ -246,13 +244,13 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
                   </NativeSelect>
                 </Campo>
                 {/* INP-84: se toma del empleado (CU-SEG-03), no se escribe. */}
-                <Campo id="cuenta-nombre" etiqueta="Nombre completo (INP-84)">
+                <Campo id="cuenta-nombre" etiqueta="Nombre completo">
                   <Input value={elegido?.nombreCompleto ?? ''} disabled readOnly />
                 </Campo>
-                {campoTexto('usuario', 'Usuario', 'INP-85')}
-                {campoTexto('contrasena', 'Contraseña', 'INP-86', 'password')}
-                {campoTexto('confirmacion', 'Confirmar contraseña', 'INP-87', 'password')}
-                <Campo id="cuenta-perfil" etiqueta="Perfil (SEL-37)" error={errorCampo('perfilId')}>
+                {campoTexto('usuario', 'Usuario')}
+                {campoTexto('contrasena', 'Contraseña', 'password')}
+                {campoTexto('confirmacion', 'Confirmar contraseña', 'password')}
+                <Campo id="cuenta-perfil" etiqueta="Perfil" error={errorCampo('perfilId')}>
                   <NativeSelect
                     value={datos.perfilId}
                     onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))}
@@ -286,7 +284,7 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
         <Card role="region" aria-label="Detalle de la cuenta">
           <CardHeader>
             <CardTitle>
-              Detalle de la cuenta <Codigo>(LBL-40)</Codigo>
+              Detalle de la cuenta
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -341,11 +339,11 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">
-            Usuarios registrados <Codigo>(TBL-44 / TBL-45)</Codigo>
+            Usuarios registrados
           </h2>
           <form className="flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={buscar}>
             <Buscador
-              etiqueta="Buscar usuario por nombre o usuario (SEL-41 / SEL-38)"
+              etiqueta="Buscar usuario por nombre o usuario"
               placeholder="Nombre o usuario"
               valor={texto}
               alCambiar={setTexto}
@@ -398,7 +396,7 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
         <Dialogo
           titulo={
             <>
-              Desactivar cuenta <Codigo>(LBL-41)</Codigo>
+              Desactivar cuenta
             </>
           }
           alCerrar={() => !baja.isPending && setADesactivar(null)}
@@ -470,7 +468,7 @@ function FormularioEdicionCuenta(props: {
         <Campo id="edicion-nombre" etiqueta="Nombre completo">
           <Input value={cuenta.nombreCompleto} disabled readOnly />
         </Campo>
-        <Campo id="edicion-perfil" etiqueta="Perfil (SEL-39)" error={errorCampo('perfilId')}>
+        <Campo id="edicion-perfil" etiqueta="Perfil" error={errorCampo('perfilId')}>
           <NativeSelect value={datos.perfilId} onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))} disabled={guardando}>
             <option value="">{props.cargando ? 'Cargando…' : 'Seleccione un perfil…'}</option>
             {props.perfiles.map((p) => (
@@ -480,7 +478,7 @@ function FormularioEdicionCuenta(props: {
             ))}
           </NativeSelect>
         </Campo>
-        <Campo id="edicion-contrasena" etiqueta="Nueva contraseña (INP-88)" error={errorCampo('contrasena')}>
+        <Campo id="edicion-contrasena" etiqueta="Nueva contraseña" error={errorCampo('contrasena')}>
           <Input
             type="password"
             autoComplete="new-password"
@@ -490,7 +488,7 @@ function FormularioEdicionCuenta(props: {
             disabled={guardando}
           />
         </Campo>
-        <Campo id="edicion-confirmacion" etiqueta="Confirmar nueva contraseña (INP-89)" error={errorCampo('confirmacion')}>
+        <Campo id="edicion-confirmacion" etiqueta="Confirmar nueva contraseña" error={errorCampo('confirmacion')}>
           <Input
             type="password"
             autoComplete="new-password"

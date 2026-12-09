@@ -107,7 +107,7 @@ export default function Conformidades() {
   };
 
   const CAMPOS = ['ordenId', 'kilometraje', 'firma'];
-  const errorDe = (nombre: string) => (error?.campo === nombre ? `${error.codigo ? `${error.codigo}: ` : ''}${error.mensaje}` : undefined);
+  const errorDe = (nombre: string) => (error?.campo === nombre ? error.mensaje : undefined);
   const errorEnCampo = error?.campo !== undefined && CAMPOS.includes(error.campo);
   const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
 
@@ -120,7 +120,7 @@ export default function Conformidades() {
       <Card>
         <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
           <CardContent className="flex flex-col gap-4">
-            <Campo id="conformidad-orden" etiqueta="Orden de servicio (SEL-04)" error={errorDe('ordenId')}>
+            <Campo id="conformidad-orden" etiqueta="Orden de servicio" error={errorDe('ordenId')}>
               <NativeSelect value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
                 <option value="">{aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}</option>
                 {aptas.map((o) => (
@@ -134,7 +134,7 @@ export default function Conformidades() {
             {resumen && (
               <div className="grid gap-4 rounded-lg border bg-muted/40 p-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
-                  <h3 className={subtitulo}>Cliente (TBL-05)</h3>
+                  <h3 className={subtitulo}>Cliente</h3>
                   <p>{resumen.cliente.nombre}</p>
                   <p className="text-sm text-muted-foreground">
                     {resumen.cliente.tipoDocumento} {resumen.cliente.numeroDocumento}
@@ -142,7 +142,7 @@ export default function Conformidades() {
                   </p>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <h3 className={subtitulo}>Vehículo (TBL-06)</h3>
+                  <h3 className={subtitulo}>Vehículo</h3>
                   <p>
                     {resumen.vehiculo.marca} {resumen.vehiculo.modelo} {resumen.vehiculo.anio}
                   </p>
@@ -151,7 +151,7 @@ export default function Conformidades() {
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 sm:col-span-2">
-                  <h3 className={subtitulo}>Servicios e insumos (TBL-07)</h3>
+                  <h3 className={subtitulo}>Servicios e insumos</h3>
                   <p className="text-sm text-muted-foreground">{resumen.orden.descripcion}</p>
                   <TablaDatos
                     columnas={['Tipo', 'Descripción', 'Cant.', 'Subtotal']}
@@ -200,7 +200,6 @@ export default function Conformidades() {
 
             {error && !errorEnCampo && (
               <Alerta tono="error">
-                {error.codigo && <strong>{error.codigo}: </strong>}
                 {error.mensaje}
               </Alerta>
             )}

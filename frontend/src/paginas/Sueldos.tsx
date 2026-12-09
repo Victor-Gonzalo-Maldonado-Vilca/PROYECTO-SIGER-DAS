@@ -48,8 +48,6 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
   );
 }
 
-const Codigo = ({ children }: { children: ReactNode }) => <span className="text-sm font-normal text-muted-foreground">{children}</span>;
-
 const VACIO = { empleadoId: '', monto: '', fechaVigencia: '' };
 
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -227,7 +225,7 @@ function SueldosBase() {
                 </Alerta>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="sueldo-empleado" etiqueta="Empleado (SEL-26)" error={errorCampo('empleadoId')} className="sm:col-span-2">
+                <Campo id="sueldo-empleado" etiqueta="Empleado" error={errorCampo('empleadoId')} className="sm:col-span-2">
                   <NativeSelect
                     value={datos.empleadoId}
                     onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
@@ -242,7 +240,7 @@ function SueldosBase() {
                     ))}
                   </NativeSelect>
                 </Campo>
-                <Campo id="sueldo-monto" etiqueta="Monto (S/) (INP-54)" error={errorCampo('monto')}>
+                <Campo id="sueldo-monto" etiqueta="Monto (S/)" error={errorCampo('monto')}>
                   <Input
                     type="number"
                     min={0}
@@ -252,7 +250,7 @@ function SueldosBase() {
                     disabled={guardando}
                   />
                 </Campo>
-                <Campo id="sueldo-vigencia" etiqueta="Fecha de vigencia (INP-71)" error={errorCampo('fechaVigencia')}>
+                <Campo id="sueldo-vigencia" etiqueta="Fecha de vigencia" error={errorCampo('fechaVigencia')}>
                   <Input
                     type="date"
                     value={datos.fechaVigencia}
@@ -277,7 +275,7 @@ function SueldosBase() {
 
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">
-          Sueldos base por empleado <Codigo>(TBL-33)</Codigo>
+          Sueldos base por empleado
         </h2>
         <TablaDatos
           columnas={['Código', 'Empleado', 'Monto', 'Fecha de vigencia', { contenido: 'Acciones', className: 'text-right' }]}
@@ -311,7 +309,7 @@ function SueldosBase() {
         <Dialogo
           titulo={
             <>
-              Eliminar sueldo base <Codigo>(MOD-21)</Codigo>
+              Eliminar sueldo base
             </>
           }
           alCerrar={() => !baja.isPending && setAEliminar(null)}
@@ -396,17 +394,17 @@ function ModalEdicionSueldo(props: {
     <Dialogo
       titulo={
         <>
-          Editar sueldo base <Codigo>(MOD-20)</Codigo>
+          Editar sueldo base
         </>
       }
       alCerrar={cerrar}
     >
       <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="edicion-empleado" etiqueta="Empleado (SEL-26)" className="sm:col-span-2">
+          <Campo id="edicion-empleado" etiqueta="Empleado" className="sm:col-span-2">
             <Input value={`${sueldo.codigoEmpleado} · ${sueldo.empleado}`} disabled readOnly />
           </Campo>
-          <Campo id="edicion-monto" etiqueta="Monto (S/) (INP-54)" error={errorCampo('monto')}>
+          <Campo id="edicion-monto" etiqueta="Monto (S/)" error={errorCampo('monto')}>
             <Input
               type="number"
               min={0}
@@ -416,7 +414,7 @@ function ModalEdicionSueldo(props: {
               disabled={guardando}
             />
           </Campo>
-          <Campo id="edicion-vigencia" etiqueta="Fecha de vigencia (INP-71)" error={errorCampo('fechaVigencia')}>
+          <Campo id="edicion-vigencia" etiqueta="Fecha de vigencia" error={errorCampo('fechaVigencia')}>
             <Input
               type="date"
               value={datos.fechaVigencia}
@@ -559,9 +557,9 @@ function PagosSueldo() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Campo
                   id="pago-empleado"
-                  etiqueta="Empleado (SEL-26)"
+                  etiqueta="Empleado"
                   error={errorCampo('empleadoId')}
-                  ayuda={`Sueldo base vigente (LBL-32): ${referencia ? soles(referencia.sueldo) : '—'}`}
+                  ayuda={`Sueldo base vigente: ${referencia ? soles(referencia.sueldo) : '—'}`}
                   className="sm:col-span-2"
                 >
                   <NativeSelect
@@ -577,7 +575,7 @@ function PagosSueldo() {
                     ))}
                   </NativeSelect>
                 </Campo>
-                <Campo id="pago-monto" etiqueta="Monto del pago (S/) (INP-72)" error={errorCampo('monto')}>
+                <Campo id="pago-monto" etiqueta="Monto del pago (S/)" error={errorCampo('monto')}>
                   <Input
                     type="number"
                     min={0}
@@ -587,7 +585,7 @@ function PagosSueldo() {
                     disabled={guardando}
                   />
                 </Campo>
-                <Campo id="pago-fecha" etiqueta="Fecha del pago (INP-73)" error={errorCampo('fechaPago')}>
+                <Campo id="pago-fecha" etiqueta="Fecha del pago" error={errorCampo('fechaPago')}>
                   <Input
                     type="date"
                     value={datos.fechaPago}
@@ -612,12 +610,12 @@ function PagosSueldo() {
 
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">
-          Historial de pagos <Codigo>(TBL-34)</Codigo>
+          Historial de pagos
         </h2>
         <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
           <div className="flex min-w-48 flex-col gap-1.5">
             <Label htmlFor="filtro-empleado">
-              Empleado <Codigo>(SEL-26)</Codigo>
+              Empleado
             </Label>
             <NativeSelect id="filtro-empleado" value={filtro.empleadoId} onChange={(e) => setFiltro((f) => ({ ...f, empleadoId: e.target.value }))}>
               <option value="">{todos.isPending ? 'Cargando…' : 'Todos los empleados'}</option>
@@ -630,7 +628,7 @@ function PagosSueldo() {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="filtro-desde">
-              Desde <Codigo>(SEL-14)</Codigo>
+              Desde
             </Label>
             <Input
               id="filtro-desde"
@@ -642,7 +640,7 @@ function PagosSueldo() {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="filtro-hasta">
-              Hasta <Codigo>(SEL-14)</Codigo>
+              Hasta
             </Label>
             <Input
               id="filtro-hasta"

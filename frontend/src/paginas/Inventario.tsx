@@ -93,7 +93,6 @@ function MensajeError({ error, campos = [] }: { error: ErrorApi | null; campos?:
   if (!error || (error.campo && campos.includes(error.campo))) return null;
   return (
     <Alerta tono="error">
-      {error.codigo && <strong>{error.codigo}: </strong>}
       {error.mensaje}
     </Alerta>
   );
@@ -241,7 +240,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
       // MSG-170, MSG-136 y MSG-174
       setAviso(
         avisos.length
-          ? avisos.map((a) => `${a.codigo}: ${a.mensaje}`).join(" ")
+          ? avisos.map((a) => a.mensaje).join(" ")
           : null,
       );
       setPanel(null);
@@ -396,7 +395,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                       checked={entrada.esNuevo}
                       onCheckedChange={(v) => setEntrada({ ...entrada, esNuevo: v })}
                     />
-                    <Label htmlFor="entrada-nuevo">Es producto nuevo (CHK-02)</Label>
+                    <Label htmlFor="entrada-nuevo">Es producto nuevo</Label>
                   </div>
                   <div className={rejilla}>
                     {!entrada.esNuevo ? (
@@ -635,8 +634,8 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
             vacio={{
               titulo:
                 busqueda || filtroCategoria
-                  ? "MSG-171: No se encontraron productos que coincidan con la búsqueda."
-                  : "MSG-172: No hay productos registrados en el inventario.",
+                  ? "No se encontraron productos que coincidan con la búsqueda."
+                  : "No hay productos registrados en el inventario.",
               icono: PackageIcon,
             }}
           >
@@ -849,7 +848,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
           pie={<Button onClick={() => setKardex(null)}>Cerrar</Button>}
         >
           {kardex.movimientos.length === 0 ? (
-            <Alerta tono="info">MSG-173: El producto no registra movimientos.</Alerta>
+            <Alerta tono="info">El producto no registra movimientos.</Alerta>
           ) : (
             <TablaDatos
               columnas={[

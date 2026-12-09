@@ -208,7 +208,7 @@ export default function Personal() {
                     />
                   </Campo>
                 ))}
-                <Campo id="empleado-rol" etiqueta="Rol (SEL-16)" error={errorCampo('rol')}>
+                <Campo id="empleado-rol" etiqueta="Rol" error={errorCampo('rol')}>
                   <NativeSelect value={datos.rol} onChange={(e) => cambiar('rol', e.target.value)} disabled={guardando}>
                     <option value="">Seleccione un rol…</option>
                     {Object.entries(ROLES).map(([valor, nombre]) => (
@@ -236,11 +236,11 @@ export default function Personal() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">
-            Empleados <span className="text-sm font-normal text-muted-foreground">(TBL-25)</span>
+            Empleados
           </h2>
           <form className="flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={buscar}>
             <Buscador
-              etiqueta="Buscar empleado (INP-55)"
+              etiqueta="Buscar empleado"
               placeholder="Nombre completo, DNI o cargo"
               valor={texto}
               alCambiar={setTexto}
@@ -302,7 +302,7 @@ export default function Personal() {
         <Dialogo
           titulo={
             <>
-              Detalle del empleado <span className="text-sm font-normal text-muted-foreground">(MOD-08)</span>
+              Detalle del empleado
             </>
           }
           alCerrar={() => setDetalleId(null)}
@@ -333,7 +333,7 @@ export default function Personal() {
         <Dialogo
           titulo={
             <>
-              Eliminar empleado <span className="text-sm font-normal text-muted-foreground">(MOD-10)</span>
+              Eliminar empleado
             </>
           }
           alCerrar={() => !baja.isPending && setAEliminar(null)}
@@ -388,7 +388,7 @@ function ModalEdicion(props: { empleadoId: number; alCerrar: () => void; alGuard
     <Dialogo
       titulo={
         <>
-          Editar empleado <span className="text-sm font-normal text-muted-foreground">(MOD-09)</span>
+          Editar empleado
         </>
       }
       alCerrar={props.alCerrar}
@@ -450,13 +450,13 @@ function FormularioEdicion(props: { empleado: DetalleEmpleado; alCerrar: () => v
     <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         {/* INP-49, INP-50 y SEL-16 en solo lectura: el rol se cambia en Gestión de Permisos (EDU-0008). */}
-        <Campo id="edicion-nombre" etiqueta="Nombre completo (INP-49)">
+        <Campo id="edicion-nombre" etiqueta="Nombre completo">
           <Input value={empleado.nombreCompleto} disabled readOnly />
         </Campo>
-        <Campo id="edicion-dni" etiqueta="DNI (INP-50)">
+        <Campo id="edicion-dni" etiqueta="DNI">
           <Input value={empleado.dni} disabled readOnly />
         </Campo>
-        <Campo id="edicion-rol" etiqueta="Rol (SEL-16)">
+        <Campo id="edicion-rol" etiqueta="Rol">
           <Input value={ROLES[empleado.rol] ?? empleado.rol} disabled readOnly />
         </Campo>
         {editables.map((c) => (
