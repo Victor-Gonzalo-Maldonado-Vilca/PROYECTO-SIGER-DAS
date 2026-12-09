@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Usuario } from '../tipos';
 import Usuarios from './Usuarios';
@@ -9,6 +10,8 @@ vi.mock('../api/cliente', () => ({
   leerErrorApi: (e: unknown) => ({ mensaje: String(e) }),
 }));
 import { api } from '../api/cliente';
+vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
+import { toast } from 'sonner';
 
 const gerente: Usuario = { id: 1, usuario: 'g', nombreCompleto: 'Gerente', rol: 'GERENTE', modulos: [] };
 
@@ -35,5 +38,67 @@ describe('Usuarios', () => {
     montar();
     fireEvent.click(await screen.findByRole('button', { name: 'Nuevo usuario' }));
     expect(screen.getByRole('button', { name: 'Registrar usuario' })).toBeTruthy();
+  });
+});
+
+const cuenta = {
+  id: 5,
+  usuario: 'lperez',
+  nombreCompleto: 'Luis Pérez',
+  perfil: 'Vendedor',
+  estado: 'ACTIVA',
+  codigoEmpleado: 'EMP-0005',
+  ultimoIngreso: null,
+  perfilId: 2,
+  rolEmpleado: 'VENDEDOR',
+  version: 1,
+  fechaDesactivacion: null,
+};
+
+describe('Usuarios: modales y avisos', () => {
+  beforeEach(() => {
+    vi.mocked(toast.success).mockClear();
+    vi.mocked(api.get).mockImplementation(async (url: string) => ({
+      data: url === '/cuentas/opciones' ? { empleados: [], perfiles: [] } : [cuenta],
+    }));
+  });
+
+  it('"Nuevo usuario" abre un diálogo con el formulario de alta', async () => {
+    montar();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo usuario' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByRole('button', { name: 'Registrar usuario' })).toBeTruthy();
+  });
+
+  it('el detalle se abre en un diálogo con la ficha y desde ahí se edita', async () => {
+    const user = userEvent.setup();
+    montar();
+    await user.click(await screen.findByRole('button', { name: 'Acciones de Luis Pérez' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Ver detalle' }));
+    const detalle = await screen.findByRole('dialog');
+    expect(within(detalle).getByText('lperez')).toBeTruthy();
+    await user.click(within(detalle).getByRole('button', { name: 'Editar' }));
+    expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Guardar cambios' })).toBeTruthy();
+  });
+
+  it('el éxito de la edición sale como toast', async () => {
+    vi.mocked(api.put).mockResolvedValue({ data: { mensaje: 'Cuenta actualizada.' } });
+    const user = userEvent.setup();
+    montar();
+    await user.click(await screen.findByRole('button', { name: 'Acciones de Luis Pérez' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Ver detalle' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Editar' }));
+    await user.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Cuenta actualizada.'));
+  });
+
+  it('desactivar pide confirmación y el éxito sale como toast', async () => {
+    vi.mocked(api.patch).mockResolvedValue({ data: { mensaje: 'Cuenta desactivada.' } });
+    const user = userEvent.setup();
+    montar();
+    await user.click(await screen.findByRole('button', { name: 'Acciones de Luis Pérez' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Desactivar' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Desactivar' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Cuenta desactivada.'));
   });
 });

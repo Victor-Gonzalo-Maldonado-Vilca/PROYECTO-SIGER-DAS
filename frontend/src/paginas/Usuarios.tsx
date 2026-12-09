@@ -1,18 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
-import { EyeIcon, PlusIcon, UserCogIcon, UserXIcon } from 'lucide-react';
+import { EyeIcon, PencilIcon, UserCogIcon, UserPlusIcon, UserXIcon } from 'lucide-react';
 import type { Usuario } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
 import { Buscador } from '@/componentes/Buscador';
 import { Campo } from '@/componentes/Campo';
-import { Dialogo } from '@/componentes/Dialogo';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoDetalle } from '@/componentes/DialogoDetalle';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -52,24 +55,9 @@ const MSG_156 = 'No se encontraron cuentas de usuario que coincidan con el crite
 const fechaHora = (iso: string) =>
   new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
-// Ficha de solo lectura: etiqueta gris y valor, en dos columnas.
-function Ficha({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-2 text-sm">{children}</dl>;
-}
-
-function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
-  );
-}
-
 export default function Usuarios({ usuario }: { usuario?: Usuario }) {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
-  const [exito, setExito] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
   // ILA-0068: LBL-40 se alimenta de la fila elegida, sin otra consulta (ESP-0068).
@@ -97,7 +85,8 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
   const registro = useMutation({
     mutationFn: async () => (await api.post<{ mensaje: string }>('/cuentas', datos)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-155
+      toast.success(r.mensaje);
+      setAbierto(false);
       setDatos(VACIO);
       return consultas.invalidateQueries({ queryKey: ['cuentas'] });
     },
@@ -110,7 +99,7 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
       await consultas.invalidateQueries({ queryKey: ['cuentas'] });
       setADesactivar(null);
       if (detalle?.id === id) cerrarDetalle();
-      setExito(r.mensaje); // MSG-161
+      toast.success(r.mensaje);
     },
   });
 
@@ -132,7 +121,7 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
 
   const nuevo = () => {
     setAbierto(true);
-    setExito(null);
+    setErrorBaja(null);
     registro.reset();
   };
 
@@ -141,12 +130,6 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
     setAbierto(false);
     setDatos(VACIO);
     registro.reset();
-  };
-
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
-    registro.mutate();
   };
 
   const buscar = (e: FormEvent) => {
@@ -168,7 +151,6 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
 
   // BTN-91: paso 6 de ILA-0070, antes de abrir LBL-41.
   const pedirDesactivacion = (c: FilaCuenta) => {
-    setExito(null);
     baja.reset();
     if (c.id === usuario?.id || c.estado !== 'ACTIVA') {
       setErrorBaja(MSG_160);
@@ -179,7 +161,6 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
   };
 
   const verDetalle = (c: FilaCuenta) => {
-    setExito(null);
     setErrorBaja(null);
     setEditando(false);
     setDetalle(c);
@@ -209,132 +190,10 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
         icono={UserCogIcon}
         titulo="Usuarios"
         descripcion="Cuentas de acceso al sistema, su perfil y su estado."
-        acciones={
-          !abierto && (
-            <Button onClick={nuevo}>
-              <PlusIcon data-icon="inline-start" />
-              Nuevo usuario
-            </Button>
-          )
-        }
+        acciones={<BotonNuevo entidad="usuario" onClick={nuevo} />}
       />
 
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
       {errorBaja && <Alerta tono="error">{errorBaja}</Alerta>}
-
-      {abierto && (
-        <form onSubmit={guardar} noValidate>
-          <Card>
-            <CardHeader>
-              <CardTitle>Registrar cuenta de usuario</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {opciones.isSuccess && empleados.length === 0 && (
-                <Alerta tono="aviso">Todos los empleados registrados ya tienen cuenta. Registre primero al empleado en Personal.</Alerta>
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="cuenta-empleado" etiqueta="Empleado" error={errorCampo('empleadoId')}>
-                  <NativeSelect value={datos.empleadoId} onChange={(e) => elegirEmpleado(e.target.value)} disabled={guardando}>
-                    <option value="">{opciones.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
-                    {empleados.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.codigo} · {e.nombreCompleto} ({ROLES[e.rol]})
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Campo>
-                {/* INP-84: se toma del empleado (CU-SEG-03), no se escribe. */}
-                <Campo id="cuenta-nombre" etiqueta="Nombre completo">
-                  <Input value={elegido?.nombreCompleto ?? ''} disabled readOnly />
-                </Campo>
-                {campoTexto('usuario', 'Usuario')}
-                {campoTexto('contrasena', 'Contraseña', 'password')}
-                {campoTexto('confirmacion', 'Confirmar contraseña', 'password')}
-                <Campo id="cuenta-perfil" etiqueta="Perfil" error={errorCampo('perfilId')}>
-                  <NativeSelect
-                    value={datos.perfilId}
-                    onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))}
-                    disabled={guardando || !elegido}
-                  >
-                    <option value="">{elegido ? 'Seleccione un perfil…' : 'Elija primero el empleado'}</option>
-                    {perfiles.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nombre}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Campo>
-              </div>
-              <p className="text-sm text-muted-foreground">La contraseña debe tener al menos 8 caracteres.</p>
-              {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-            </CardContent>
-            <CardFooter>
-              <Button variant="secondary" onClick={cancelar} disabled={guardando}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={guardando}>
-                {guardando ? 'Registrando…' : 'Registrar usuario'}
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
-      )}
-
-      {detalle && (
-        <Card role="region" aria-label="Detalle de la cuenta">
-          <CardHeader>
-            <CardTitle>
-              Detalle de la cuenta
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {editando ? (
-              <FormularioEdicionCuenta
-                cuenta={detalle}
-                perfiles={(opciones.data?.perfiles ?? []).filter((p) => !detalle.rolEmpleado || p.rol === detalle.rolEmpleado)}
-                cargando={opciones.isPending}
-                alCancelar={() => setEditando(false)}
-                alGuardar={(mensaje) => {
-                  // Paso 7: MSG-159 y vuelta a la vista de consulta con TBL-45 actualizada.
-                  setEditando(false);
-                  setDetalle(null);
-                  setExito(mensaje);
-                }}
-              />
-            ) : (
-              <>
-                <Ficha>
-                  <Dato etiqueta="Nombre completo">{detalle.nombreCompleto}</Dato>
-                  <Dato etiqueta="Usuario">{detalle.usuario}</Dato>
-                  <Dato etiqueta="Perfil">{detalle.perfil}</Dato>
-                  <Dato etiqueta="Estado">
-                    <EtiquetaEstado tono={TONO_ESTADO[detalle.estado]} punto>
-                      {ESTADOS[detalle.estado]}
-                    </EtiquetaEstado>
-                  </Dato>
-                  <Dato etiqueta="Último acceso">{detalle.ultimoIngreso ? fechaHora(detalle.ultimoIngreso) : 'Nunca ha iniciado sesión'}</Dato>
-                  <Dato etiqueta="Empleado">{detalle.codigoEmpleado ?? 'Sin empleado vinculado'}</Dato>
-                  {detalle.fechaDesactivacion && <Dato etiqueta="Desactivada el">{fechaHora(detalle.fechaDesactivacion)}</Dato>}
-                </Ficha>
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="secondary" onClick={cerrarDetalle}>
-                    Cerrar detalle
-                  </Button>
-                  {/* BTN-88 */}
-                  <Button
-                    onClick={() => {
-                      setExito(null);
-                      setEditando(true);
-                    }}
-                  >
-                    Editar
-                  </Button>
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-      )}
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -392,36 +251,121 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
         </TablaDatos>
       </div>
 
-      {aDesactivar && (
-        <Dialogo
-          titulo={
-            <>
-              Desactivar cuenta
-            </>
-          }
-          alCerrar={() => !baja.isPending && setADesactivar(null)}
-          pie={
-            <>
-              {/* BTN-93 */}
-              <Button variant="secondary" onClick={() => setADesactivar(null)} disabled={baja.isPending}>
-                Cancelar
-              </Button>
-              {/* BTN-92 */}
-              <Button variant="destructive" onClick={() => baja.mutate(aDesactivar.id)} disabled={baja.isPending}>
-                {baja.isPending ? 'Desactivando…' : 'Confirmar desactivación'}
-              </Button>
-            </>
-          }
+      {abierto && (
+        <DialogoFormulario
+          titulo="Registrar cuenta de usuario"
+          icono={UserPlusIcon}
+          ancho="amplio"
+          alCerrar={cancelar}
+          alEnviar={() => registro.mutate()}
+          enviando={guardando}
+          etiquetaEnviar="Registrar usuario"
+          etiquetaEnviando="Registrando…"
+          error={errorGeneral?.mensaje}
         >
-          <Ficha>
-            <Dato etiqueta="Nombre completo">{aDesactivar.nombreCompleto}</Dato>
-            <Dato etiqueta="Usuario">{aDesactivar.usuario}</Dato>
-            <Dato etiqueta="Perfil">{aDesactivar.perfil}</Dato>
-          </Ficha>
-          <Alerta tono="aviso">¿Confirma que desea desactivar esta cuenta?</Alerta>
+          {opciones.isSuccess && empleados.length === 0 && (
+            <Alerta tono="aviso">Todos los empleados registrados ya tienen cuenta. Registre primero al empleado en Personal.</Alerta>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="cuenta-empleado" etiqueta="Empleado" error={errorCampo('empleadoId')}>
+              <NativeSelect value={datos.empleadoId} onChange={(e) => elegirEmpleado(e.target.value)} disabled={guardando}>
+                <option value="">{opciones.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
+                {empleados.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.codigo} · {e.nombreCompleto} ({ROLES[e.rol]})
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            {/* El nombre se toma del empleado, no se escribe. */}
+            <Campo id="cuenta-nombre" etiqueta="Nombre completo">
+              <Input value={elegido?.nombreCompleto ?? ''} disabled readOnly />
+            </Campo>
+            {campoTexto('usuario', 'Usuario')}
+            {campoTexto('contrasena', 'Contraseña', 'password')}
+            {campoTexto('confirmacion', 'Confirmar contraseña', 'password')}
+            <Campo id="cuenta-perfil" etiqueta="Perfil" error={errorCampo('perfilId')}>
+              <NativeSelect
+                value={datos.perfilId}
+                onChange={(e) => setDatos((d) => ({ ...d, perfilId: e.target.value }))}
+                disabled={guardando || !elegido}
+              >
+                <option value="">{elegido ? 'Seleccione un perfil…' : 'Elija primero el empleado'}</option>
+                {perfiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+          </div>
+          <p className="text-sm text-muted-foreground">La contraseña debe tener al menos 8 caracteres.</p>
+        </DialogoFormulario>
+      )}
+
+      {detalle && !editando && (
+        <DialogoDetalle
+          icono={UserCogIcon}
+          titulo="Detalle de la cuenta"
+          subtitulo={detalle.nombreCompleto}
+          estado={
+            <EtiquetaEstado tono={TONO_ESTADO[detalle.estado]} punto>
+              {ESTADOS[detalle.estado]}
+            </EtiquetaEstado>
+          }
+          alCerrar={cerrarDetalle}
+          secciones={[
+            {
+              campos: [
+                { etiqueta: 'Nombre completo', valor: detalle.nombreCompleto },
+                { etiqueta: 'Usuario', valor: detalle.usuario },
+                { etiqueta: 'Perfil', valor: detalle.perfil },
+                { etiqueta: 'Empleado', valor: detalle.codigoEmpleado ?? 'Sin empleado vinculado' },
+                { etiqueta: 'Último acceso', valor: detalle.ultimoIngreso ? fechaHora(detalle.ultimoIngreso) : 'Nunca ha iniciado sesión' },
+                ...(detalle.fechaDesactivacion ? [{ etiqueta: 'Desactivada el', valor: fechaHora(detalle.fechaDesactivacion) }] : []),
+              ],
+            },
+          ]}
+          acciones={
+            <Button onClick={() => setEditando(true)}>
+              <PencilIcon data-icon="inline-start" />
+              Editar
+            </Button>
+          }
+        />
+      )}
+
+      {detalle && editando && (
+        <FormularioEdicionCuenta
+          cuenta={detalle}
+          perfiles={(opciones.data?.perfiles ?? []).filter((p) => !detalle.rolEmpleado || p.rol === detalle.rolEmpleado)}
+          cargando={opciones.isPending}
+          alCancelar={() => setEditando(false)}
+          alGuardar={(mensaje) => {
+            // Tras guardar se cierra todo y la tabla ya está actualizada.
+            setEditando(false);
+            setDetalle(null);
+            toast.success(mensaje);
+          }}
+        />
+      )}
+
+      {aDesactivar && (
+        <DialogoConfirmacion
+          titulo="Desactivar cuenta"
+          descripcion="¿Confirma que desea desactivar esta cuenta?"
+          etiquetaConfirmar="Desactivar"
+          etiquetaProcesando="Desactivando…"
+          procesando={baja.isPending}
+          error={baja.error ? leerErrorApi(baja.error).mensaje : null}
+          alConfirmar={() => baja.mutate(aDesactivar.id)}
+          alCerrar={() => setADesactivar(null)}
+        >
+          <p className="text-sm">
+            {aDesactivar.nombreCompleto} · {aDesactivar.usuario} · {aDesactivar.perfil}
+          </p>
           <p className="text-sm text-muted-foreground">La cuenta perderá el acceso al sistema; su registro e historial se conservan.</p>
-          {baja.error && <Alerta tono="error">{leerErrorApi(baja.error).mensaje}</Alerta>}
-        </Dialogo>
+        </DialogoConfirmacion>
       )}
     </section>
   );
@@ -454,13 +398,18 @@ function FormularioEdicionCuenta(props: {
   const errorCampo = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
   const errorGeneral = error && !(error.campo && ['perfilId', 'contrasena', 'confirmacion'].includes(error.campo)) ? error : null;
 
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    edicion.mutate();
-  };
-
   return (
-    <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
+    <DialogoFormulario
+      titulo="Editar cuenta"
+      descripcion="Deje la contraseña en blanco para conservar la actual. Si la cambia, debe tener al menos 8 caracteres."
+      icono={PencilIcon}
+      ancho="amplio"
+      alCerrar={props.alCancelar}
+      alEnviar={() => edicion.mutate()}
+      enviando={guardando}
+      etiquetaEnviar="Guardar cambios"
+      error={errorGeneral?.mensaje}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo id="edicion-usuario" etiqueta="Usuario">
           <Input value={cuenta.usuario} disabled readOnly />
@@ -499,18 +448,6 @@ function FormularioEdicionCuenta(props: {
           />
         </Campo>
       </div>
-      <p className="text-sm text-muted-foreground">Deje la contraseña en blanco para conservar la actual. Si la cambia, debe tener al menos 8 caracteres.</p>
-
-      {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" onClick={props.alCancelar} disabled={guardando}>
-          Cancelar edición
-        </Button>
-        <Button type="submit" disabled={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar cambios'}
-        </Button>
-      </div>
-    </form>
+    </DialogoFormulario>
   );
 }

@@ -1,17 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { EyeIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { EyeIcon, PencilIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { Buscador } from '@/componentes/Buscador';
 import { Campo } from '@/componentes/Campo';
-import { Dialogo } from '@/componentes/Dialogo';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoDetalle } from '@/componentes/DialogoDetalle';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Checkbox } from '@/componentes/ui/checkbox';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
@@ -48,24 +51,9 @@ const MSG_98 = 'No se encontraron perfiles de permisos registrados en el sistema
 const MSG_99 = 'No se encontraron perfiles que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.';
 const CRITERIO_VACIO = 'Debe ingresar un criterio de búsqueda válido.';
 
-// Ficha de solo lectura: etiqueta gris y valor, en dos columnas.
-function Ficha({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-2 text-sm">{children}</dl>;
-}
-
-function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
-  );
-}
-
 export default function Perfiles() {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState(VACIO);
-  const [exito, setExito] = useState<string | null>(null);
   // ILA-0032: INP-58 (texto escrito), criterio aplicado con BTN-13 y perfil abierto en MOD-11.
   const [texto, setTexto] = useState('');
   const [criterio, setCriterio] = useState<string | undefined>(undefined);
@@ -94,7 +82,8 @@ export default function Perfiles() {
   const registro = useMutation({
     mutationFn: async () => (await api.post<{ mensaje: string }>('/perfiles', datos)).data,
     onSuccess: async (r) => {
-      setExito(r.mensaje); // MSG-97
+      toast.success(r.mensaje);
+      setAbierto(false);
       setDatos(VACIO);
       // Paso 18: también refresca SEL-37 de la pantalla Usuarios.
       await consultas.invalidateQueries({ queryKey: ['perfiles'] });
@@ -112,7 +101,7 @@ export default function Perfiles() {
   // BTN-50: el backend vuelve a contar las cuentas (ESP-0034 paso 5).
   const baja = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/perfiles/${id}`)).data,
-    onSuccess: (r) => setExito(r.mensaje), // MSG-102
+    onSuccess: (r) => toast.success(r.mensaje),
     onError: (e) => setErrorBaja(leerErrorApi(e).mensaje),
     // En ambos casos se cierra MOD-13 y se refresca TBL-26.
     onSettled: async () => {
@@ -123,7 +112,6 @@ export default function Perfiles() {
   });
 
   const pedirEliminacion = (p: FilaPerfil) => {
-    setExito(null);
     setErrorBaja(null);
     verificacion.mutate(p);
   };
@@ -151,7 +139,7 @@ export default function Perfiles() {
   // BTN-46
   const nuevo = () => {
     setAbierto(true);
-    setExito(null);
+    setErrorBaja(null);
     registro.reset();
   };
 
@@ -160,12 +148,6 @@ export default function Perfiles() {
     setAbierto(false);
     setDatos(VACIO);
     registro.reset();
-  };
-
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
-    registro.mutate();
   };
 
   // BTN-13: con INP-58 vacío no se consulta (ESP-0032 paso 2).
@@ -195,80 +177,10 @@ export default function Perfiles() {
         icono={ShieldCheckIcon}
         titulo="Perfiles"
         descripcion="Gestión de permisos: perfiles por rol y módulos habilitados."
-        acciones={
-          !abierto && (
-            <Button onClick={nuevo}>
-              <PlusIcon data-icon="inline-start" />
-              Nuevo perfil
-            </Button>
-          )
-        }
+        acciones={<BotonNuevo entidad="perfil" onClick={nuevo} />}
       />
 
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
       {errorBaja && <Alerta tono="error">{errorBaja}</Alerta>}
-
-      {abierto && (
-        <form onSubmit={guardar} noValidate>
-          <Card>
-            <CardHeader>
-              <CardTitle>Registrar perfil de permisos</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="perfil-nombre" etiqueta="Nombre del perfil" error={errorCampo('nombre')}>
-                  <Input
-                    maxLength={60}
-                    value={datos.nombre}
-                    onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))}
-                    disabled={guardando}
-                  />
-                </Campo>
-                <Campo id="perfil-rol" etiqueta="Rol asociado" error={errorCampo('rol')}>
-                  <NativeSelect value={datos.rol} onChange={(e) => elegirRol(e.target.value as Rol | '')} disabled={guardando}>
-                    <option value="">Seleccione un rol…</option>
-                    {(Object.keys(ROLES) as Rol[]).map((r) => (
-                      <option key={r} value={r}>
-                        {ROLES[r]}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Campo>
-                <Campo id="perfil-descripcion" etiqueta="Descripción del perfil" error={errorCampo('descripcion')} className="sm:col-span-2">
-                  <Textarea
-                    rows={2}
-                    maxLength={200}
-                    value={datos.descripcion}
-                    onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))}
-                    disabled={guardando}
-                  />
-                </Campo>
-              </div>
-
-              <CasillasModulos
-                modulos={modulos}
-                cargando={catalogo.isPending}
-                elegidos={datos.modulos}
-                rol={datos.rol}
-                invalido={invalido('modulos')}
-                mensaje={errorCampo('modulos')}
-                deshabilitado={guardando}
-                alAlternar={alternar}
-              />
-
-              {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-            </CardContent>
-            <CardFooter>
-              <Button variant="secondary" onClick={cancelar} disabled={guardando}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
-      )}
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -314,7 +226,6 @@ export default function Perfiles() {
                       etiqueta: 'Editar',
                       icono: PencilIcon,
                       alSeleccionar: () => {
-                        setExito(null);
                         setErrorBaja(null);
                         setAEditar(p);
                       },
@@ -329,81 +240,108 @@ export default function Perfiles() {
         </TablaDatos>
       </div>
 
-      {detalle && (
-        <Dialogo
-          titulo={
-            <>
-              Detalle del perfil de permisos
-            </>
-          }
-          alCerrar={() => setDetalle(null)}
-          pie={
-            // BTN-15
-            <Button variant="secondary" onClick={() => setDetalle(null)}>
-              Cerrar
-            </Button>
-          }
+      {abierto && (
+        <DialogoFormulario
+          titulo="Registrar perfil de permisos"
+          icono={ShieldCheckIcon}
+          ancho="amplio"
+          alCerrar={cancelar}
+          alEnviar={() => registro.mutate()}
+          enviando={guardando}
+          error={errorGeneral?.mensaje}
         >
-          <Ficha>
-            <Dato etiqueta="Código">{detalle.codigo}</Dato>
-            <Dato etiqueta="Nombre del perfil">{detalle.nombre}</Dato>
-            <Dato etiqueta="Rol asociado">{ROLES[detalle.rol]}</Dato>
-            <Dato etiqueta="Descripción">{detalle.descripcion ?? 'Sin descripción'}</Dato>
-          </Ficha>
-          <h3 className="text-sm font-semibold">Módulos</h3>
-          {/* Pasos 12 y 13 / RN-SEG-13: habilitados con su nombre completo y los restringidos resaltados. */}
-          <ul className="flex flex-col gap-2">
-            {modulos.map((m) => {
-              const habilitado = detalle.modulos.includes(m.codigo);
-              const bloqueadoPorRol = m.soloGerente && detalle.rol !== 'GERENTE';
-              return (
-                <li key={m.codigo} className={cn('flex flex-wrap items-center gap-2 text-sm', !habilitado && 'text-muted-foreground')}>
-                  <EtiquetaEstado tono={habilitado ? 'verde' : 'gris'}>{habilitado ? 'Habilitado' : 'No habilitado'}</EtiquetaEstado>
-                  {m.nombre}
-                  {m.soloGerente && (
-                    <EtiquetaEstado tono="naranja">
-                      {m.esFinanciero ? 'Financiero' : 'Seguridad'} · {bloqueadoPorRol ? 'bloqueado para este rol' : 'solo Gerente'}
-                    </EtiquetaEstado>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Dialogo>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="perfil-nombre" etiqueta="Nombre del perfil" error={errorCampo('nombre')}>
+              <Input
+                maxLength={60}
+                value={datos.nombre}
+                onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))}
+                disabled={guardando}
+              />
+            </Campo>
+            <Campo id="perfil-rol" etiqueta="Rol asociado" error={errorCampo('rol')}>
+              <NativeSelect value={datos.rol} onChange={(e) => elegirRol(e.target.value as Rol | '')} disabled={guardando}>
+                <option value="">Seleccione un rol…</option>
+                {(Object.keys(ROLES) as Rol[]).map((r) => (
+                  <option key={r} value={r}>
+                    {ROLES[r]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo id="perfil-descripcion" etiqueta="Descripción del perfil" error={errorCampo('descripcion')} className="sm:col-span-2">
+              <Textarea
+                rows={2}
+                maxLength={200}
+                value={datos.descripcion}
+                onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))}
+                disabled={guardando}
+              />
+            </Campo>
+          </div>
+
+          <CasillasModulos
+            modulos={modulos}
+            cargando={catalogo.isPending}
+            elegidos={datos.modulos}
+            rol={datos.rol}
+            invalido={invalido('modulos')}
+            mensaje={errorCampo('modulos')}
+            deshabilitado={guardando}
+            alAlternar={alternar}
+          />
+        </DialogoFormulario>
+      )}
+
+      {detalle && (
+        <DialogoDetalle
+          icono={ShieldCheckIcon}
+          titulo="Detalle del perfil de permisos"
+          subtitulo={detalle.nombre}
+          alCerrar={() => setDetalle(null)}
+          secciones={[
+            {
+              campos: [
+                { etiqueta: 'Código', valor: detalle.codigo },
+                { etiqueta: 'Nombre del perfil', valor: detalle.nombre },
+                { etiqueta: 'Rol asociado', valor: ROLES[detalle.rol] },
+                { etiqueta: 'Descripción', valor: detalle.descripcion ?? 'Sin descripción', completo: true },
+              ],
+            },
+          ]}
+        >
+          <section className="flex flex-col gap-3 border-t pt-4">
+            <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Módulos</h3>
+            {/* RN-SEG-13: habilitados con su nombre completo y los restringidos resaltados. */}
+            <ul className="flex flex-col gap-2">
+              {modulos.map((m) => {
+                const habilitado = detalle.modulos.includes(m.codigo);
+                const bloqueadoPorRol = m.soloGerente && detalle.rol !== 'GERENTE';
+                return (
+                  <li key={m.codigo} className={cn('flex flex-wrap items-center gap-2 text-sm', !habilitado && 'text-muted-foreground')}>
+                    <EtiquetaEstado tono={habilitado ? 'verde' : 'gris'}>{habilitado ? 'Habilitado' : 'No habilitado'}</EtiquetaEstado>
+                    {m.nombre}
+                    {m.soloGerente && (
+                      <EtiquetaEstado tono="naranja">
+                        {m.esFinanciero ? 'Financiero' : 'Seguridad'} · {bloqueadoPorRol ? 'bloqueado para este rol' : 'solo Gerente'}
+                      </EtiquetaEstado>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </DialogoDetalle>
       )}
 
       {aEliminar && (
-        <Dialogo
-          titulo={
-            <>
-              Eliminar perfil de permisos
-            </>
-          }
-          alCerrar={() => !baja.isPending && setAEliminar(null)}
-          pie={
-            <>
-              {/* BTN-02 */}
-              <Button variant="secondary" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
-                Cancelar
-              </Button>
-              {/* BTN-50 */}
-              <Button variant="destructive" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
-                {baja.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-              </Button>
-            </>
-          }
-        >
-          <Ficha>
-            <Dato etiqueta="Nombre del perfil">{aEliminar.nombre}</Dato>
-            <Dato etiqueta="Rol asociado">{ROLES[aEliminar.rol]}</Dato>
-          </Ficha>
-          {/* LBL-18 */}
-          <Alerta tono="aviso">
-            ¿Está seguro de que desea eliminar el perfil de permisos {aEliminar.nombre} asociado al rol {ROLES[aEliminar.rol]}? Esta
-            acción es permanente e irreversible. El perfil eliminado no podrá recuperarse y deberá ser creado nuevamente si se
-            requiere en el futuro.
-          </Alerta>
-        </Dialogo>
+        <DialogoConfirmacion
+          titulo="Eliminar perfil de permisos"
+          descripcion={`¿Está seguro de que desea eliminar el perfil de permisos ${aEliminar.nombre} asociado al rol ${ROLES[aEliminar.rol]}? Esta acción es permanente e irreversible. El perfil eliminado no podrá recuperarse y deberá ser creado nuevamente si se requiere en el futuro.`}
+          procesando={baja.isPending}
+          alConfirmar={() => baja.mutate(aEliminar.id)}
+          alCerrar={() => setAEliminar(null)}
+        />
       )}
 
       {aEditar && (
@@ -414,7 +352,7 @@ export default function Perfiles() {
           alGuardar={(mensaje) => {
             // Paso 17: cierra MOD-12, TBL-26 ya se refrescó y se muestra MSG-100.
             setAEditar(null);
-            setExito(mensaje);
+            toast.success(mensaje);
           }}
         />
       )}
@@ -509,71 +447,49 @@ function ModalEdicionPerfil(props: {
   // El mensaje va junto al campo que el backend señala; si no hay campo visible, va en un aviso general.
   const errorGeneral = error && !(error.campo && ['nombre', 'descripcion', 'modulos'].includes(error.campo)) ? error : null;
 
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    edicion.mutate();
-  };
-
   return (
-    <Dialogo
-      titulo={
-        <>
-          Editar perfil {perfil.codigo}
-        </>
-      }
-      alCerrar={() => !guardando && props.alCerrar()}
+    <DialogoFormulario
+      titulo={`Editar perfil ${perfil.codigo}`}
+      descripcion="Para cambiar el rol, registre un perfil nuevo. Los cambios se aplican a las cuentas con este perfil."
+      icono={PencilIcon}
       ancho="amplio"
+      alCerrar={props.alCerrar}
+      alEnviar={() => edicion.mutate()}
+      enviando={guardando}
+      error={errorGeneral?.mensaje}
     >
-      <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="edicion-nombre" etiqueta="Nombre del perfil" error={errorCampo('nombre')}>
-            <Input
-              maxLength={60}
-              value={datos.nombre}
-              onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))}
-              disabled={guardando}
-            />
-          </Campo>
-          <Campo id="edicion-rol" etiqueta="Rol asociado">
-            <Input value={ROLES[perfil.rol]} disabled readOnly />
-          </Campo>
-          <Campo id="edicion-descripcion" etiqueta="Descripción del perfil" error={errorCampo('descripcion')} className="sm:col-span-2">
-            <Textarea
-              rows={2}
-              maxLength={200}
-              value={datos.descripcion}
-              onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))}
-              disabled={guardando}
-            />
-          </Campo>
-        </div>
-        <CasillasModulos
-          modulos={props.modulos}
-          cargando={false}
-          elegidos={datos.modulos}
-          rol={perfil.rol}
-          invalido={invalido('modulos')}
-          mensaje={errorCampo('modulos')}
-          deshabilitado={guardando}
-          alAlternar={(codigo) => setDatos((d) => ({ ...d, modulos: alternarModulo(d.modulos, codigo) }))}
-        />
-        <p className="text-sm text-muted-foreground">
-          Para cambiar el rol, registre un perfil nuevo. Los cambios se aplican a las cuentas con este perfil.
-        </p>
-
-        {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-
-        <div className="flex flex-wrap justify-end gap-2">
-          {/* BTN-02 */}
-          <Button variant="secondary" onClick={props.alCerrar} disabled={guardando}>
-            Cancelar
-          </Button>
-          {/* BTN-01 */}
-          <Button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando…' : 'Guardar'}
-          </Button>
-        </div>
-      </form>
-    </Dialogo>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo id="edicion-nombre" etiqueta="Nombre del perfil" error={errorCampo('nombre')}>
+          <Input
+            maxLength={60}
+            value={datos.nombre}
+            onChange={(e) => setDatos((d) => ({ ...d, nombre: e.target.value }))}
+            disabled={guardando}
+          />
+        </Campo>
+        <Campo id="edicion-rol" etiqueta="Rol asociado">
+          <Input value={ROLES[perfil.rol]} disabled readOnly />
+        </Campo>
+        <Campo id="edicion-descripcion" etiqueta="Descripción del perfil" error={errorCampo('descripcion')} className="sm:col-span-2">
+          <Textarea
+            rows={2}
+            maxLength={200}
+            value={datos.descripcion}
+            onChange={(e) => setDatos((d) => ({ ...d, descripcion: e.target.value }))}
+            disabled={guardando}
+          />
+        </Campo>
+      </div>
+      <CasillasModulos
+        modulos={props.modulos}
+        cargando={false}
+        elegidos={datos.modulos}
+        rol={perfil.rol}
+        invalido={invalido('modulos')}
+        mensaje={errorCampo('modulos')}
+        deshabilitado={guardando}
+        alAlternar={(codigo) => setDatos((d) => ({ ...d, modulos: alternarModulo(d.modulos, codigo) }))}
+      />
+    </DialogoFormulario>
   );
 }

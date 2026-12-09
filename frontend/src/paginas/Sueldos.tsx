@@ -1,17 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { PencilIcon, PlusIcon, Trash2Icon, WalletIcon } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { BanknoteIcon, PencilIcon, Trash2Icon, WalletIcon } from 'lucide-react';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
-import { Dialogo } from '@/componentes/Dialogo';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
@@ -32,20 +33,6 @@ interface OpcionEmpleado {
   codigo: string;
   nombreCompleto: string;
   tieneSueldoVigente: boolean;
-}
-
-// Ficha de solo lectura: etiqueta gris y valor, en dos columnas.
-function Ficha({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-2 text-sm">{children}</dl>;
-}
-
-function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{etiqueta}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
-  );
 }
 
 const VACIO = { empleadoId: '', monto: '', fechaVigencia: '' };
@@ -88,11 +75,23 @@ const PESTANAS = [
 
 export default function Sueldos() {
   const [pestana, setPestana] = useState<(typeof PESTANAS)[number]['clave']>('sueldos');
+  // El botón "Nuevo …" del encabezado corresponde a la pestaña activa y abre su formulario.
+  const [altaAbierta, setAltaAbierta] = useState(false);
+
+  const cambiarPestana = (clave: (typeof PESTANAS)[number]['clave']) => {
+    setAltaAbierta(false);
+    setPestana(clave);
+  };
 
   return (
     <section className="flex flex-col gap-6">
-      <EncabezadoPagina icono={WalletIcon} titulo="Sueldos" descripcion="Gestión de sueldos base y pagos de sueldo del personal." />
-      <Tabs value={pestana} onValueChange={(v) => setPestana(v as (typeof PESTANAS)[number]['clave'])}>
+      <EncabezadoPagina
+        icono={WalletIcon}
+        titulo="Sueldos"
+        descripcion="Gestión de sueldos base y pagos de sueldo del personal."
+        acciones={<BotonNuevo entidad={pestana === 'sueldos' ? 'sueldo' : 'pago'} onClick={() => setAltaAbierta(true)} />}
+      />
+      <Tabs value={pestana} onValueChange={(v) => cambiarPestana(v as (typeof PESTANAS)[number]['clave'])}>
         <TabsList>
           {PESTANAS.map((p) => (
             <TabsTrigger key={p.clave} value={p.clave}>
@@ -101,24 +100,22 @@ export default function Sueldos() {
           ))}
         </TabsList>
         <TabsContent value="sueldos">
-          <SueldosBase />
+          <SueldosBase abierto={altaAbierta} alCerrarAlta={() => setAltaAbierta(false)} />
         </TabsContent>
         <TabsContent value="pagos">
-          <PagosSueldo />
+          <PagosSueldo abierto={altaAbierta} alCerrarAlta={() => setAltaAbierta(false)} />
         </TabsContent>
       </Tabs>
     </section>
   );
 }
 
-// INT-044: TBL-33 y registro de sueldo base (ILA-0044); BTN-03 abre MOD-20 (ILA-0046) y BTN-04 abre MOD-21 (ILA-0047).
-function SueldosBase() {
-  const [abierto, setAbierto] = useState(false);
+// Sueldos base (ILA-0044) con edición (ILA-0046) y eliminación (ILA-0047).
+function SueldosBase({ abierto, alCerrarAlta }: { abierto: boolean; alCerrarAlta: () => void }) {
   const [datos, setDatos] = useState(VACIO);
-  const [exito, setExito] = useState<string | null>(null);
   const [enEdicion, setEnEdicion] = useState<FilaSueldo | null>(null);
   const [aEliminar, setAEliminar] = useState<FilaSueldo | null>(null);
-  // MSG-115 y MSG-127: se muestran fuera del modal, que ya se cerró.
+  // Estos errores se muestran fuera del diálogo, que ya se cerró.
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
   const consultas = useQueryClient();
 
@@ -126,26 +123,27 @@ function SueldosBase() {
     queryKey: ['sueldos', 'lista'],
     queryFn: async () => (await api.get<FilaSueldo[]>('/sueldos')).data,
   });
-  // SEL-26: se carga al abrir el formulario (BTN-98).
+  // Los empleados se cargan al abrir el formulario.
   const empleados = useQuery({
     queryKey: ['sueldos', 'empleados'],
     queryFn: async () => (await api.get<OpcionEmpleado[]>('/sueldos/empleados')).data,
     enabled: abierto,
   });
 
-  // BTN-01: el backend valida MSG-122, MSG-123 y MSG-124.
+  // El backend valida los datos del sueldo.
   const registro = useMutation({
     mutationFn: async () => (await api.post<{ mensaje: string }>('/sueldos', datos)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-125
+      toast.success(r.mensaje);
       setDatos(VACIO);
+      alCerrarAlta();
       return consultas.invalidateQueries({ queryKey: ['sueldos'] });
     },
   });
-  // BTN-20: el backend responde MSG-128 o MSG-127; en ambos casos se cierra MOD-21 y se refresca TBL-33.
+  // El backend responde éxito o conflicto; en ambos casos se cierra el diálogo y se refresca la tabla.
   const baja = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/sueldos/${id}`)).data,
-    onSuccess: (r) => setExito(r.mensaje),
+    onSuccess: (r) => toast.success(r.mensaje),
     onError: (e) => setErrorEdicion(leerErrorApi(e).mensaje),
     onSettled: () => {
       setAEliminar(null);
@@ -162,121 +160,20 @@ function SueldosBase() {
   const sueldos = lista.data ?? [];
   const opciones = empleados.data ?? [];
 
-  // BTN-98
-  const nuevo = () => {
-    setAbierto(true);
-    setExito(null);
-    setErrorEdicion(null);
-    registro.reset();
-  };
-
-  // BTN-03
-  const editar = (s: FilaSueldo) => {
-    setExito(null);
-    setErrorEdicion(null);
-    setEnEdicion(s);
-  };
-
-  // BTN-04
-  const pedirBaja = (s: FilaSueldo) => {
-    setExito(null);
-    setErrorEdicion(null);
-    setAEliminar(s);
-  };
-
-  // BTN-02: descarta los datos sin escribir en la BD.
+  // Cancelar descarta los datos sin escribir en la BD.
   const cancelar = () => {
-    setAbierto(false);
+    alCerrarAlta();
     setDatos(VACIO);
     registro.reset();
   };
 
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
-    registro.mutate();
-  };
-
   return (
     <div className="flex flex-col gap-4">
-      {!abierto && (
-        <div className="flex justify-end">
-          <Button onClick={nuevo}>
-            <PlusIcon data-icon="inline-start" />
-            Nuevo sueldo
-          </Button>
-        </div>
-      )}
-
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
       {errorEdicion && <Alerta tono="error">{errorEdicion}</Alerta>}
       {errorLista && <Alerta tono="error">{leerErrorApi(errorLista).mensaje}</Alerta>}
 
-      {abierto && (
-        <form onSubmit={guardar} noValidate>
-          <Card>
-            <CardHeader>
-              <CardTitle>Nuevo sueldo base</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {empleados.isSuccess && opciones.length === 0 && (
-                <Alerta tono="aviso">
-                  No existen empleados activos registrados. Registre al menos un empleado antes de asignar sueldos.
-                </Alerta>
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="sueldo-empleado" etiqueta="Empleado" error={errorCampo('empleadoId')} className="sm:col-span-2">
-                  <NativeSelect
-                    value={datos.empleadoId}
-                    onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
-                    disabled={guardando}
-                  >
-                    <option value="">{empleados.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
-                    {opciones.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.codigo} · {o.nombreCompleto}
-                        {o.tieneSueldoVigente ? ' (ya tiene sueldo vigente)' : ''}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Campo>
-                <Campo id="sueldo-monto" etiqueta="Monto (S/)" error={errorCampo('monto')}>
-                  <Input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={datos.monto}
-                    onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
-                    disabled={guardando}
-                  />
-                </Campo>
-                <Campo id="sueldo-vigencia" etiqueta="Fecha de vigencia" error={errorCampo('fechaVigencia')}>
-                  <Input
-                    type="date"
-                    value={datos.fechaVigencia}
-                    onChange={(e) => setDatos((d) => ({ ...d, fechaVigencia: e.target.value }))}
-                    disabled={guardando}
-                  />
-                </Campo>
-              </div>
-              {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-            </CardContent>
-            <CardFooter>
-              <Button variant="secondary" onClick={cancelar} disabled={guardando}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
-      )}
-
       <div className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">
-          Sueldos base por empleado
-        </h2>
+        <h2 className="text-base font-semibold">Sueldos base por empleado</h2>
         <TablaDatos
           columnas={['Código', 'Empleado', 'Monto', 'Fecha de vigencia', { contenido: 'Acciones', className: 'text-right' }]}
           filas={sueldos.length}
@@ -293,10 +190,23 @@ function SueldosBase() {
                 <MenuAcciones
                   etiqueta={`Acciones de ${s.empleado}`}
                   acciones={[
-                    // BTN-03
-                    { etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: () => editar(s) },
-                    // BTN-04
-                    { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => pedirBaja(s) },
+                    {
+                      etiqueta: 'Editar',
+                      icono: PencilIcon,
+                      alSeleccionar: () => {
+                        setErrorEdicion(null);
+                        setEnEdicion(s);
+                      },
+                    },
+                    {
+                      etiqueta: 'Eliminar',
+                      icono: Trash2Icon,
+                      destructiva: true,
+                      alSeleccionar: () => {
+                        setErrorEdicion(null);
+                        setAEliminar(s);
+                      },
+                    },
                   ]}
                 />
               </TableCell>
@@ -305,34 +215,70 @@ function SueldosBase() {
         </TablaDatos>
       </div>
 
-      {aEliminar && (
-        <Dialogo
-          titulo={
-            <>
-              Eliminar sueldo base
-            </>
-          }
-          alCerrar={() => !baja.isPending && setAEliminar(null)}
-          pie={
-            <>
-              <Button variant="secondary" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
-                Cancelar
-              </Button>
-              <Button variant="destructive" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
-                {baja.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-              </Button>
-            </>
-          }
+      {abierto && (
+        <DialogoFormulario
+          titulo="Nuevo sueldo base"
+          icono={WalletIcon}
+          alCerrar={cancelar}
+          alEnviar={() => registro.mutate()}
+          enviando={guardando}
+          error={errorGeneral?.mensaje}
         >
-          <Ficha>
-            <Dato etiqueta="Empleado">
-              {aEliminar.codigoEmpleado} · {aEliminar.empleado}
-            </Dato>
-            <Dato etiqueta="Monto">{soles(aEliminar.monto)}</Dato>
-            <Dato etiqueta="Fecha de vigencia">{fecha(aEliminar.fechaVigencia)}</Dato>
-          </Ficha>
-          <Alerta tono="aviso">¿Está seguro de eliminar el registro de sueldo de este empleado? Esta acción no se puede deshacer.</Alerta>
-        </Dialogo>
+          {empleados.isSuccess && opciones.length === 0 && (
+            <Alerta tono="aviso">
+              No existen empleados activos registrados. Registre al menos un empleado antes de asignar sueldos.
+            </Alerta>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="sueldo-empleado" etiqueta="Empleado" error={errorCampo('empleadoId')} className="sm:col-span-2">
+              <NativeSelect
+                value={datos.empleadoId}
+                onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
+                disabled={guardando}
+              >
+                <option value="">{empleados.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
+                {opciones.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.codigo} · {o.nombreCompleto}
+                    {o.tieneSueldoVigente ? ' (ya tiene sueldo vigente)' : ''}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo id="sueldo-monto" etiqueta="Monto (S/)" error={errorCampo('monto')}>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={datos.monto}
+                onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
+                disabled={guardando}
+              />
+            </Campo>
+            <Campo id="sueldo-vigencia" etiqueta="Fecha de vigencia" error={errorCampo('fechaVigencia')}>
+              <Input
+                type="date"
+                value={datos.fechaVigencia}
+                onChange={(e) => setDatos((d) => ({ ...d, fechaVigencia: e.target.value }))}
+                disabled={guardando}
+              />
+            </Campo>
+          </div>
+        </DialogoFormulario>
+      )}
+
+      {aEliminar && (
+        <DialogoConfirmacion
+          titulo="Eliminar sueldo base"
+          descripcion="¿Está seguro de eliminar el registro de sueldo de este empleado? Esta acción no se puede deshacer."
+          procesando={baja.isPending}
+          alConfirmar={() => baja.mutate(aEliminar.id)}
+          alCerrar={() => setAEliminar(null)}
+        >
+          <p className="text-sm">
+            {aEliminar.codigoEmpleado} · {aEliminar.empleado} — {soles(aEliminar.monto)} desde {fecha(aEliminar.fechaVigencia)}
+          </p>
+        </DialogoConfirmacion>
       )}
 
       {enEdicion && (
@@ -341,8 +287,8 @@ function SueldosBase() {
           alCerrar={() => setEnEdicion(null)}
           alTerminar={(r) => {
             setEnEdicion(null);
-            if (r.ok) setExito(r.mensaje); // MSG-116
-            else setErrorEdicion(r.mensaje); // MSG-115
+            if (r.ok) toast.success(r.mensaje);
+            else setErrorEdicion(r.mensaje);
           }}
         />
       )}
@@ -350,7 +296,7 @@ function SueldosBase() {
   );
 }
 
-// MOD-20 (ILA-0046): SEL-26 en solo lectura; monto (INP-54) y fecha de vigencia (INP-71) editables.
+// Edición: el empleado es de solo lectura; monto y fecha de vigencia son editables.
 function ModalEdicionSueldo(props: {
   sueldo: FilaSueldo;
   alCerrar: () => void;
@@ -360,7 +306,7 @@ function ModalEdicionSueldo(props: {
   const [datos, setDatos] = useState({ monto: String(sueldo.monto), fechaVigencia: sueldo.fechaVigencia });
   const consultas = useQueryClient();
 
-  // BTN-01: el backend valida MSG-122, MSG-123 y MSG-115.
+  // El backend valida los datos y el conflicto de edición.
   const edicion = useMutation({
     mutationFn: async () => (await api.put<{ mensaje: string }>(`/sueldos/${sueldo.id}`, datos)).data,
     onSuccess: async (r) => {
@@ -370,7 +316,7 @@ function ModalEdicionSueldo(props: {
     onError: async (e) => {
       const error = leerErrorApi(e);
       if (error.codigo !== 'MSG-115') return;
-      // Paso 6: cierra MOD-20 y refresca TBL-33.
+      // El conflicto cierra el diálogo y refresca la tabla.
       await consultas.invalidateQueries({ queryKey: ['sueldos'] });
       props.alTerminar({ ok: false, mensaje: error.mensaje });
     },
@@ -378,73 +324,50 @@ function ModalEdicionSueldo(props: {
   const guardando = edicion.isPending;
   const error = edicion.error ? leerErrorApi(edicion.error) : null;
   const errorCampo = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
-  // MSG-115 se muestra fuera del modal; el resto va junto al campo o en un aviso general.
+  // El conflicto se muestra fuera del diálogo; el resto va junto al campo o en un aviso general.
   const errorGeneral =
     error && error.codigo !== 'MSG-115' && !(error.campo && ['monto', 'fechaVigencia'].includes(error.campo)) ? error : null;
 
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    edicion.mutate();
-  };
-
-  // BTN-02: cierra sin escribir.
-  const cerrar = () => !guardando && props.alCerrar();
-
   return (
-    <Dialogo
-      titulo={
-        <>
-          Editar sueldo base
-        </>
-      }
-      alCerrar={cerrar}
+    <DialogoFormulario
+      titulo="Editar sueldo base"
+      icono={PencilIcon}
+      alCerrar={props.alCerrar}
+      alEnviar={() => edicion.mutate()}
+      enviando={guardando}
+      error={errorGeneral?.mensaje}
     >
-      <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="edicion-empleado" etiqueta="Empleado" className="sm:col-span-2">
-            <Input value={`${sueldo.codigoEmpleado} · ${sueldo.empleado}`} disabled readOnly />
-          </Campo>
-          <Campo id="edicion-monto" etiqueta="Monto (S/)" error={errorCampo('monto')}>
-            <Input
-              type="number"
-              min={0}
-              step="0.01"
-              value={datos.monto}
-              onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
-              disabled={guardando}
-            />
-          </Campo>
-          <Campo id="edicion-vigencia" etiqueta="Fecha de vigencia" error={errorCampo('fechaVigencia')}>
-            <Input
-              type="date"
-              value={datos.fechaVigencia}
-              onChange={(e) => setDatos((d) => ({ ...d, fechaVigencia: e.target.value }))}
-              disabled={guardando}
-            />
-          </Campo>
-        </div>
-
-        {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" onClick={cerrar} disabled={guardando}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando…' : 'Guardar'}
-          </Button>
-        </div>
-      </form>
-    </Dialogo>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo id="edicion-empleado" etiqueta="Empleado" className="sm:col-span-2">
+          <Input value={`${sueldo.codigoEmpleado} · ${sueldo.empleado}`} disabled readOnly />
+        </Campo>
+        <Campo id="edicion-monto" etiqueta="Monto (S/)" error={errorCampo('monto')}>
+          <Input
+            type="number"
+            min={0}
+            step="0.01"
+            value={datos.monto}
+            onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
+            disabled={guardando}
+          />
+        </Campo>
+        <Campo id="edicion-vigencia" etiqueta="Fecha de vigencia" error={errorCampo('fechaVigencia')}>
+          <Input
+            type="date"
+            value={datos.fechaVigencia}
+            onChange={(e) => setDatos((d) => ({ ...d, fechaVigencia: e.target.value }))}
+            disabled={guardando}
+          />
+        </Campo>
+      </div>
+    </DialogoFormulario>
   );
 }
 
-// INT-048: registro de pago (ILA-0048) e INT-045: historial TBL-34 con filtros (ILA-0045).
-function PagosSueldo() {
-  const [abierto, setAbierto] = useState(false);
+// Registro de pago (ILA-0048) e historial con filtros (ILA-0045).
+function PagosSueldo({ abierto, alCerrarAlta }: { abierto: boolean; alCerrarAlta: () => void }) {
   const [datos, setDatos] = useState({ empleadoId: '', monto: '', fechaPago: '' });
-  const [exito, setExito] = useState<string | null>(null);
-  // filtro: lo que el Gerente está eligiendo; aplicado: lo último buscado con BTN-13 (null = sin búsqueda).
+  // filtro: lo que el Gerente está eligiendo; aplicado: lo último buscado (null = sin búsqueda).
   const [filtro, setFiltro] = useState<FiltroPagos>(SIN_FILTRO);
   const [aplicado, setAplicado] = useState<FiltroPagos | null>(null);
   const [errorFiltro, setErrorFiltro] = useState<string | null>(null);
@@ -459,27 +382,28 @@ function PagosSueldo() {
     // Conserva las filas anteriores mientras llega la nueva búsqueda (sin parpadeo).
     placeholderData: (anteriores) => anteriores,
   });
-  // SEL-26 del filtro: todos los empleados, tengan o no sueldo vigente.
+  // El filtro lista todos los empleados, tengan o no sueldo vigente.
   const todos = useQuery({
     queryKey: ['sueldos', 'empleados'],
     queryFn: async () => (await api.get<OpcionEmpleado[]>('/sueldos/empleados')).data,
   });
-  // SEL-26: solo empleados con sueldo vigente.
+  // El formulario solo ofrece empleados con sueldo vigente.
   const empleados = useQuery({
     queryKey: ['sueldos', 'pagos', 'empleados'],
     queryFn: async () => (await api.get<EmpleadoConSueldo[]>('/pagos-sueldo/empleados')).data,
     enabled: abierto,
   });
   const opciones = empleados.data ?? [];
-  // LBL-32: sueldo base vigente como referencia (no obliga al monto).
+  // El sueldo base vigente sirve de referencia (no obliga al monto).
   const referencia = opciones.find((o) => String(o.id) === datos.empleadoId);
 
-  // BTN-01: el backend valida MSG-129, MSG-130 y MSG-131.
+  // El backend valida los datos del pago.
   const registro = useMutation({
     mutationFn: async () => (await api.post<{ mensaje: string }>('/pagos-sueldo', datos)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-132
+      toast.success(r.mensaje);
       setDatos({ empleadoId: '', monto: '', fechaPago: '' });
+      alCerrarAlta();
       return consultas.invalidateQueries({ queryKey: ['sueldos', 'pagos'] });
     },
   });
@@ -491,7 +415,7 @@ function PagosSueldo() {
   const errorGeneral = error && !(error.campo && ['empleadoId', 'monto', 'fechaPago'].includes(error.campo)) ? error : null;
   const pagos = lista.data ?? [];
 
-  // BTN-13: MSG-113 se valida aquí antes de consultar (el backend lo vuelve a validar).
+  // El período inválido se valida aquí antes de consultar (el backend lo vuelve a validar).
   const buscar = (e: FormEvent) => {
     e.preventDefault();
     if (filtro.desde && filtro.hasta && filtro.desde > filtro.hasta) {
@@ -502,122 +426,28 @@ function PagosSueldo() {
     setAplicado({ ...filtro });
   };
 
-  // BTN-16: restaura el listado completo.
+  // Restaura el listado completo.
   const limpiarFiltros = () => {
     setFiltro(SIN_FILTRO);
     setAplicado(null);
     setErrorFiltro(null);
   };
 
-  const nuevo = () => {
-    setAbierto(true);
-    setExito(null);
-    registro.reset();
-  };
-
-  // BTN-02
   const cancelar = () => {
-    setAbierto(false);
+    alCerrarAlta();
     setDatos({ empleadoId: '', monto: '', fechaPago: '' });
     registro.reset();
   };
 
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
-    registro.mutate();
-  };
-
   return (
     <div className="flex flex-col gap-4">
-      {!abierto && (
-        <div className="flex justify-end">
-          <Button onClick={nuevo}>
-            <PlusIcon data-icon="inline-start" />
-            Registrar pago
-          </Button>
-        </div>
-      )}
-
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
       {errorLista && <Alerta tono="error">{leerErrorApi(errorLista).mensaje}</Alerta>}
 
-      {abierto && (
-        <form onSubmit={guardar} noValidate>
-          <Card>
-            <CardHeader>
-              <CardTitle>Registrar pago de sueldo</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {empleados.isSuccess && opciones.length === 0 && (
-                <Alerta tono="aviso">
-                  No existen empleados con sueldo base vigente registrado. Registre un sueldo base antes de continuar.
-                </Alerta>
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo
-                  id="pago-empleado"
-                  etiqueta="Empleado"
-                  error={errorCampo('empleadoId')}
-                  ayuda={`Sueldo base vigente: ${referencia ? soles(referencia.sueldo) : '—'}`}
-                  className="sm:col-span-2"
-                >
-                  <NativeSelect
-                    value={datos.empleadoId}
-                    onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
-                    disabled={guardando}
-                  >
-                    <option value="">{empleados.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
-                    {opciones.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.codigo} · {o.nombreCompleto}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Campo>
-                <Campo id="pago-monto" etiqueta="Monto del pago (S/)" error={errorCampo('monto')}>
-                  <Input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={datos.monto}
-                    onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
-                    disabled={guardando}
-                  />
-                </Campo>
-                <Campo id="pago-fecha" etiqueta="Fecha del pago" error={errorCampo('fechaPago')}>
-                  <Input
-                    type="date"
-                    value={datos.fechaPago}
-                    onChange={(e) => setDatos((d) => ({ ...d, fechaPago: e.target.value }))}
-                    disabled={guardando}
-                  />
-                </Campo>
-              </div>
-              {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
-            </CardContent>
-            <CardFooter>
-              <Button variant="secondary" onClick={cancelar} disabled={guardando}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={guardando}>
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
-      )}
-
       <div className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">
-          Historial de pagos
-        </h2>
+        <h2 className="text-base font-semibold">Historial de pagos</h2>
         <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
-          <div className="flex min-w-48 flex-col gap-1.5">
-            <Label htmlFor="filtro-empleado">
-              Empleado
-            </Label>
-            <NativeSelect id="filtro-empleado" value={filtro.empleadoId} onChange={(e) => setFiltro((f) => ({ ...f, empleadoId: e.target.value }))}>
+          <Campo id="filtro-empleado" etiqueta="Empleado" className="min-w-48">
+            <NativeSelect value={filtro.empleadoId} onChange={(e) => setFiltro((f) => ({ ...f, empleadoId: e.target.value }))}>
               <option value="">{todos.isPending ? 'Cargando…' : 'Todos los empleados'}</option>
               {(todos.data ?? []).map((o) => (
                 <option key={o.id} value={o.id}>
@@ -625,31 +455,23 @@ function PagosSueldo() {
                 </option>
               ))}
             </NativeSelect>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="filtro-desde">
-              Desde
-            </Label>
+          </Campo>
+          <Campo id="filtro-desde" etiqueta="Desde">
             <Input
-              id="filtro-desde"
               type="date"
               value={filtro.desde}
               onChange={(e) => setFiltro((f) => ({ ...f, desde: e.target.value }))}
               aria-invalid={!!errorFiltro}
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="filtro-hasta">
-              Hasta
-            </Label>
+          </Campo>
+          <Campo id="filtro-hasta" etiqueta="Hasta">
             <Input
-              id="filtro-hasta"
               type="date"
               value={filtro.hasta}
               onChange={(e) => setFiltro((f) => ({ ...f, hasta: e.target.value }))}
               aria-invalid={!!errorFiltro}
             />
-          </div>
+          </Campo>
           <Button type="submit" disabled={lista.isFetching}>
             Buscar
           </Button>
@@ -659,7 +481,7 @@ function PagosSueldo() {
         </form>
         {errorFiltro && <Alerta tono="error">{errorFiltro}</Alerta>}
         <TablaDatos
-          columnas={['Código', 'Empleado', 'Monto', 'Fecha de pago', { contenido: 'Acciones', className: 'text-right' }]}
+          columnas={['Código', 'Empleado', 'Monto', 'Fecha de pago']}
           filas={pagos.length}
           cargando={lista.isPending}
           vacio={aplicado ? { titulo: 'Sin resultados', descripcion: MSG_114 } : { titulo: 'Sin pagos', descripcion: 'Aún no hay pagos registrados.' }}
@@ -670,11 +492,67 @@ function PagosSueldo() {
               <TableCell className="font-medium">{p.empleado}</TableCell>
               <TableCell>{soles(p.monto)}</TableCell>
               <TableCell>{fecha(p.fechaPago)}</TableCell>
-              <TableCell className="text-right text-muted-foreground">—</TableCell>
             </TableRow>
           ))}
         </TablaDatos>
       </div>
+
+      {abierto && (
+        <DialogoFormulario
+          titulo="Registrar pago de sueldo"
+          icono={BanknoteIcon}
+          alCerrar={cancelar}
+          alEnviar={() => registro.mutate()}
+          enviando={guardando}
+          error={errorGeneral?.mensaje}
+        >
+          {empleados.isSuccess && opciones.length === 0 && (
+            <Alerta tono="aviso">
+              No existen empleados con sueldo base vigente registrado. Registre un sueldo base antes de continuar.
+            </Alerta>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo
+              id="pago-empleado"
+              etiqueta="Empleado"
+              error={errorCampo('empleadoId')}
+              ayuda={`Sueldo base vigente: ${referencia ? soles(referencia.sueldo) : '—'}`}
+              className="sm:col-span-2"
+            >
+              <NativeSelect
+                value={datos.empleadoId}
+                onChange={(e) => setDatos((d) => ({ ...d, empleadoId: e.target.value }))}
+                disabled={guardando}
+              >
+                <option value="">{empleados.isPending ? 'Cargando…' : 'Seleccione un empleado…'}</option>
+                {opciones.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.codigo} · {o.nombreCompleto}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo id="pago-monto" etiqueta="Monto del pago (S/)" error={errorCampo('monto')}>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={datos.monto}
+                onChange={(e) => setDatos((d) => ({ ...d, monto: e.target.value }))}
+                disabled={guardando}
+              />
+            </Campo>
+            <Campo id="pago-fecha" etiqueta="Fecha del pago" error={errorCampo('fechaPago')}>
+              <Input
+                type="date"
+                value={datos.fechaPago}
+                onChange={(e) => setDatos((d) => ({ ...d, fechaPago: e.target.value }))}
+                disabled={guardando}
+              />
+            </Campo>
+          </div>
+        </DialogoFormulario>
+      )}
     </div>
   );
 }
