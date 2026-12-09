@@ -87,7 +87,7 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
             'block h-[180px] w-full cursor-crosshair touch-none rounded-lg border-2 border-dashed bg-white',
             invalido ? 'border-destructive-text' : 'border-input',
           )}
-          aria-label="Panel de firma del cliente (PAD-01)"
+          aria-label="Panel de firma del cliente"
           onPointerDown={iniciar}
           onPointerMove={mover}
           onPointerUp={terminar}

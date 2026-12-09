@@ -1,15 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
+import { Dialogo } from '@/componentes/Dialogo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoDetalle } from '@/componentes/DialogoDetalle';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/componentes/ui/card';
+import { Card, CardContent, CardHeader } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
 import { Textarea } from '@/componentes/ui/textarea';
 import { TableCell, TableRow } from '@/componentes/ui/table';
-import { ClipboardCheckIcon } from 'lucide-react';
+import { ClipboardCheckIcon, EyeIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 
 /**
  * INT-076 / INT-077 / INT-078 — Historial, edición y eliminación de conformidades (ILA-0076 a ILA-0078).
@@ -43,16 +49,19 @@ interface Filtro {
   hasta: string;
 }
 
+type Modo = 'ver' | 'editar' | 'eliminar';
+
 const VACIO: Filtro = { q: '', desde: '', hasta: '' };
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const textoError = (e: ErrorApi) => e.mensaje;
+// Solo el listado y las órdenes aptas se refrescan; el detalle abierto se descarta al cerrar.
+const refrescable = (q: { queryKey: readonly unknown[] }) => q.queryKey[1] === 'registradas' || q.queryKey[1] === 'ordenes-aptas';
 const MSG_06 = 'No se encontraron conformidades con los criterios ingresados.';
 
 export default function HistorialConformidades() {
   const [borrador, setBorrador] = useState<Filtro>(VACIO);
   const [filtro, setFiltro] = useState<Filtro>(VACIO);
-  const [detalleId, setDetalleId] = useState<number | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<{ modo: Modo; fila: Fila } | null>(null);
   const consultas = useQueryClient();
 
   const lista = useQuery({
@@ -85,8 +94,6 @@ export default function HistorialConformidades() {
           <h2 className="text-base font-semibold">Historial de conformidades</h2>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {aviso && <Alerta tono="exito">{aviso}</Alerta>}
-
           <form className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={buscar} noValidate>
             <Campo id="historial-q" etiqueta="Orden, placa o cliente">
               <Input value={borrador.q} onChange={(e) => setBorrador({ ...borrador, q: e.target.value })} />
@@ -127,17 +134,18 @@ export default function HistorialConformidades() {
                 <TableCell>{c.cliente}</TableCell>
                 <TableCell>{c.kilometraje.toLocaleString('es-PE')}</TableCell>
                 <TableCell>{soles(c.precioTotal)}</TableCell>
-                <TableCell>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setAviso(null);
-                      setDetalleId(c.id);
-                    }}
-                  >
-                    Ver detalle
-                  </Button>
+                <TableCell className="text-right">
+                  <MenuAcciones
+                    etiqueta={`Acciones de ${c.nroConformidad}`}
+                    acciones={[
+                      // BTN-05 Ver detalle
+                      { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => setAbierta({ modo: 'ver', fila: c }) },
+                      // BTN-03 Editar
+                      { etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: () => setAbierta({ modo: 'editar', fila: c }) },
+                      // BTN-04 Eliminar
+                      { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => setAbierta({ modo: 'eliminar', fila: c }) },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -145,44 +153,54 @@ export default function HistorialConformidades() {
         </CardContent>
       </Card>
 
-      {detalleId !== null && (
-        <DetalleConformidad
-          key={detalleId}
-          id={detalleId}
-          alCerrar={(mensaje) => {
-            setDetalleId(null);
-            if (mensaje) {
-              setAviso(mensaje);
-              void consultas.invalidateQueries({ queryKey: ['conformidades'] });
-            }
-          }}
-        />
-      )}
+      {abierta?.modo === 'ver' && <VerConformidad key={abierta.fila.id} fila={abierta.fila} alCerrar={() => setAbierta(null)} />}
+      {abierta?.modo === 'editar' && <EditarConformidad key={abierta.fila.id} fila={abierta.fila} alCerrar={() => setAbierta(null)} />}
+      {abierta?.modo === 'eliminar' && <EliminarConformidad key={abierta.fila.id} fila={abierta.fila} alCerrar={() => setAbierta(null)} />}
     </>
   );
 }
 
-function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?: string) => void }) {
-  const consultas = useQueryClient();
-  const [editando, setEditando] = useState(false);
-  const [kilometraje, setKilometraje] = useState('');
-  const [observaciones, setObservaciones] = useState('');
-  const [firmaUrl, setFirmaUrl] = useState<string | null>(null);
-  const [confirmacion, setConfirmacion] = useState<string | null>(null);
+const subtituloFila = (d: Detalle) =>
+  `Orden ${d.nroOrden} · ${d.cliente} · ${d.placa ?? 'sin placa'} · ${new Date(d.fechaEmision).toLocaleString('es-PE')} · ${d.usuario}`;
 
-  const detalle = useQuery({
+function useDetalle(id: number) {
+  return useQuery({
     queryKey: ['conformidades', 'detalle', id],
     queryFn: async () => (await api.get<Detalle>(`/conformidades/${id}`)).data,
     gcTime: 0,
   });
+}
+
+// Estado de carga o de error al abrir un diálogo que depende de una consulta.
+function DialogoEspera({ titulo, error, alCerrar }: { titulo: string; error: ErrorApi | null; alCerrar: () => void }) {
+  return (
+    <Dialogo
+      icono={ClipboardCheckIcon}
+      titulo={titulo}
+      alCerrar={alCerrar}
+      pie={
+        <Button variant="secondary" onClick={alCerrar}>
+          Volver
+        </Button>
+      }
+    >
+      {error ? <Alerta tono="error">{error.mensaje}</Alerta> : <p className="text-sm text-muted-foreground">Cargando la conformidad…</p>}
+    </Dialogo>
+  );
+}
+
+// BTN-05 Ver detalle: solo lectura
+function VerConformidad({ fila, alCerrar }: { fila: Fila; alCerrar: () => void }) {
+  const detalle = useDetalle(fila.id);
   const d = detalle.data;
+  const [firmaUrl, setFirmaUrl] = useState<string | null>(null);
 
   // La firma se pide con el token de sesión, por eso se descarga como imagen y no con <img src>.
   useEffect(() => {
     let url: string | null = null;
     let vigente = true;
     api
-      .get<Blob>(`/conformidades/${id}/firma`, { responseType: 'blob' })
+      .get<Blob>(`/conformidades/${fila.id}/firma`, { responseType: 'blob' })
       .then((r) => {
         if (!vigente) return;
         url = URL.createObjectURL(r.data);
@@ -193,153 +211,125 @@ function DetalleConformidad({ id, alCerrar }: { id: number; alCerrar: (mensaje?:
       vigente = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id]);
+  }, [fila.id]);
 
-  // BTN-03 Editar: habilita solo kilometraje y observaciones
-  const abrirEdicion = () => {
+  if (!d) return <DialogoEspera titulo={`Conformidad ${fila.nroConformidad}`} error={detalle.error ? leerErrorApi(detalle.error) : null} alCerrar={alCerrar} />;
+
+  return (
+    <DialogoDetalle
+      icono={ClipboardCheckIcon}
+      titulo={`Conformidad ${d.nroConformidad}`}
+      subtitulo={subtituloFila(d)}
+      ancho="amplio"
+      alCerrar={alCerrar}
+      secciones={[
+        {
+          titulo: 'Servicio',
+          campos: [
+            { etiqueta: 'Trabajos realizados', valor: d.trabajosRealizados, completo: true },
+            { etiqueta: 'Insumos empleados', valor: d.insumosEmpleados, completo: true },
+            { etiqueta: 'Precio total', valor: soles(d.precioTotal) },
+            { etiqueta: 'Kilometraje', valor: d.kilometraje.toLocaleString('es-PE') },
+            { etiqueta: 'Observaciones', valor: d.observaciones, completo: true },
+          ],
+        },
+      ]}
+    >
+      <section className="flex flex-col gap-2 border-t pt-4">
+        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Firma del cliente</h3>
+        {firmaUrl ? (
+          <img src={firmaUrl} alt="Firma del cliente" className="max-w-xs rounded-lg border bg-white" />
+        ) : (
+          <span className="text-sm text-muted-foreground">Cargando firma…</span>
+        )}
+      </section>
+    </DialogoDetalle>
+  );
+}
+
+// BTN-03 Editar: habilita solo kilometraje y observaciones
+function EditarConformidad({ fila, alCerrar }: { fila: Fila; alCerrar: () => void }) {
+  const consultas = useQueryClient();
+  const detalle = useDetalle(fila.id);
+  const d = detalle.data;
+  const [kilometraje, setKilometraje] = useState('');
+  const [observaciones, setObservaciones] = useState('');
+
+  // Los valores del formulario parten del registro una sola vez, al llegar el detalle.
+  useEffect(() => {
     if (!d) return;
     setKilometraje(String(d.kilometraje));
     setObservaciones(d.observaciones ?? '');
-    setEditando(true);
-  };
+  }, [d]);
 
   // BTN-01 Guardar
   const guardar = useMutation({
     mutationFn: async () =>
-      (await api.put<{ mensaje: string }>(`/conformidades/${id}`, { version: d?.version, kilometraje: kilometraje === '' ? undefined : Number(kilometraje), observaciones })).data,
+      (await api.put<{ mensaje: string }>(`/conformidades/${fila.id}`, { version: d?.version, kilometraje: kilometraje === '' ? undefined : Number(kilometraje), observaciones })).data,
     onSuccess: async (r) => {
-      setEditando(false);
-      await consultas.invalidateQueries({ queryKey: ['conformidades'] });
-      alCerrar(r.mensaje); // LBL-01
+      toast.success(r.mensaje); // LBL-01
+      await consultas.invalidateQueries({ queryKey: ['conformidades'], predicate: refrescable });
+      alCerrar();
     },
   });
 
-  // BTN-04 Eliminar: pide LBL-04 al servidor (o MSG-08 si hay comprobante vinculado)
-  const pedirEliminacion = useMutation({
-    mutationFn: async () => (await api.get<{ advertencia: string }>(`/conformidades/${id}/eliminacion`)).data,
-    onSuccess: (r) => setConfirmacion(r.advertencia),
-  });
-  const eliminar = useMutation({
-    mutationFn: async () => (await api.delete<{ mensaje: string }>(`/conformidades/${id}`)).data,
-    onSuccess: (r) => alCerrar(r.mensaje),
-    onError: () => setConfirmacion(null),
-  });
-
-  const fallo = guardar.error ?? pedirEliminacion.error ?? eliminar.error ?? detalle.error;
+  const fallo = guardar.error ?? detalle.error;
   const error: ErrorApi | null = fallo ? leerErrorApi(fallo) : null;
-  const ocupado = guardar.isPending || eliminar.isPending;
-
-  if (!d) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col gap-3">
-          {error ? <Alerta tono="error">{error.mensaje}</Alerta> : <p className="text-sm text-muted-foreground">Cargando la conformidad…</p>}
-          <div>
-            <Button variant="secondary" onClick={() => alCerrar()}>
-              Volver
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (!d) return <DialogoEspera titulo={`Editar conformidad ${fila.nroConformidad}`} error={error} alCerrar={alCerrar} />;
 
   const errorDe = (nombre: string) => (error?.campo === nombre ? textoError(error) : undefined);
   const errorEnCampo = error?.campo === 'kilometraje' || error?.campo === 'observaciones';
 
   return (
-    <Card>
-      <CardHeader>
-        <h2 className="text-base font-semibold">Conformidad {d.nroConformidad}</h2>
-        <span className="text-sm text-muted-foreground">
-          Orden {d.nroOrden} · {d.cliente} · {d.placa ?? 'sin placa'} · {new Date(d.fechaEmision).toLocaleString('es-PE')} · {d.usuario}
-        </span>
-      </CardHeader>
+    <DialogoFormulario
+      icono={PencilIcon}
+      titulo={`Editar conformidad ${d.nroConformidad}`}
+      descripcion={subtituloFila(d)}
+      alCerrar={alCerrar}
+      alEnviar={() => guardar.mutate()}
+      enviando={guardar.isPending}
+      error={error && !errorEnCampo ? error.mensaje : null}
+    >
+      <Campo id="detalle-kilometraje" etiqueta="Kilometraje" error={errorDe('kilometraje')}>
+        <Input type="number" min={0} step={1} value={kilometraje} onChange={(e) => setKilometraje(e.target.value)} />
+      </Campo>
+      <Campo id="detalle-observaciones" etiqueta="Observaciones" error={errorDe('observaciones')}>
+        <Textarea rows={2} maxLength={500} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+      </Campo>
+    </DialogoFormulario>
+  );
+}
 
-      <CardContent className="flex flex-col gap-4">
-        <p>
-          <strong>Trabajos realizados:</strong> {d.trabajosRealizados}
-        </p>
-        <p>
-          <strong>Insumos empleados:</strong> {d.insumosEmpleados}
-        </p>
-        <p>
-          <strong>Precio total:</strong> {soles(d.precioTotal)}
-        </p>
+// BTN-04 Eliminar: el servidor entrega LBL-04, o MSG-08 si hay comprobante vinculado
+function EliminarConformidad({ fila, alCerrar }: { fila: Fila; alCerrar: () => void }) {
+  const consultas = useQueryClient();
+  const titulo = `Eliminar conformidad ${fila.nroConformidad}`;
+  const aviso = useQuery({
+    queryKey: ['conformidades', 'eliminacion', fila.id],
+    queryFn: async () => (await api.get<{ advertencia: string }>(`/conformidades/${fila.id}/eliminacion`)).data,
+    gcTime: 0,
+  });
+  const eliminar = useMutation({
+    mutationFn: async () => (await api.delete<{ mensaje: string }>(`/conformidades/${fila.id}`)).data,
+    onSuccess: async (r) => {
+      toast.success(r.mensaje);
+      await consultas.invalidateQueries({ queryKey: ['conformidades'], predicate: refrescable });
+      alCerrar();
+    },
+  });
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Campo id="detalle-kilometraje" etiqueta="Kilometraje" error={errorDe('kilometraje')}>
-            <Input type="number" min={0} step={1} value={editando ? kilometraje : d.kilometraje} disabled={!editando || ocupado} onChange={(e) => setKilometraje(e.target.value)} />
-          </Campo>
-        </div>
-        <Campo id="detalle-observaciones" etiqueta="Observaciones" error={errorDe('observaciones')}>
-          <Textarea rows={2} maxLength={500} value={editando ? observaciones : (d.observaciones ?? '')} disabled={!editando || ocupado} onChange={(e) => setObservaciones(e.target.value)} />
-        </Campo>
+  const fallo = eliminar.error ?? aviso.error;
+  const error: ErrorApi | null = fallo ? leerErrorApi(fallo) : null;
+  if (!aviso.data) return <DialogoEspera titulo={titulo} error={error} alCerrar={alCerrar} />;
 
-        <div className="flex flex-col gap-2">
-          <strong className="text-sm font-medium">Firma del cliente</strong>
-          <div>
-            {firmaUrl ? (
-              <img src={firmaUrl} alt="Firma del cliente" className="max-w-xs rounded-lg border bg-white" />
-            ) : (
-              <span className="text-sm text-muted-foreground">Cargando firma…</span>
-            )}
-          </div>
-        </div>
-
-        {confirmacion && (
-          <Alerta tono="error">
-            {confirmacion}
-          </Alerta>
-        )}
-        {error && !errorEnCampo && (
-          <Alerta tono="error">
-            {error.mensaje}
-          </Alerta>
-        )}
-      </CardContent>
-
-      <CardFooter>
-        {editando ? (
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setEditando(false);
-                guardar.reset();
-              }}
-              disabled={ocupado}
-            >
-              Cancelar
-            </Button>
-            <Button type="button" onClick={() => guardar.mutate()} disabled={ocupado}>
-              {guardar.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </>
-        ) : confirmacion ? (
-          <>
-            <Button type="button" variant="secondary" onClick={() => setConfirmacion(null)} disabled={ocupado}>
-              Cancelar
-            </Button>
-            <Button type="button" variant="destructive" onClick={() => eliminar.mutate()} disabled={ocupado}>
-              {eliminar.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button type="button" variant="secondary" onClick={() => alCerrar()}>
-              Cerrar
-            </Button>
-            <Button type="button" variant="secondary" onClick={abrirEdicion}>
-              Editar
-            </Button>
-            <Button type="button" variant="destructive" onClick={() => pedirEliminacion.mutate()} disabled={pedirEliminacion.isPending}>
-              Eliminar
-            </Button>
-          </>
-        )}
-      </CardFooter>
-    </Card>
+  return (
+    <DialogoConfirmacion
+      titulo={titulo}
+      descripcion={aviso.data.advertencia}
+      procesando={eliminar.isPending}
+      error={error?.mensaje}
+      alConfirmar={() => eliminar.mutate()}
+      alCerrar={alCerrar}
+    />
   );
 }

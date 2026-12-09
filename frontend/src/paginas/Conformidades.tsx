@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import HistorialConformidades from './HistorialConformidades';
 import { PanelFirma, type PanelFirmaRef } from '../componentes/PanelFirma';
 import { ClipboardCheckIcon } from 'lucide-react';
-import { Alerta } from '@/componentes/Alerta';
+import { toast } from 'sonner';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
 import { Campo } from '@/componentes/Campo';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardFooter } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -44,7 +45,7 @@ export default function Conformidades() {
   const [kilometraje, setKilometraje] = useState('');
   const [tieneFirma, setTieneFirma] = useState(false);
   const firma = useRef<PanelFirmaRef>(null);
-  const [exito, setExito] = useState<string | null>(null);
+  const [abierto, setAbierto] = useState(false);
   const consultas = useQueryClient();
 
   const listaAptas = useQuery({
@@ -73,8 +74,9 @@ export default function Conformidades() {
     mutationFn: async (datos: { ordenId?: number; kilometraje?: number; firma?: string }) =>
       (await api.post<{ mensaje: string; nroConformidad: string }>('/conformidades', datos)).data,
     onSuccess: (r) => {
-      setExito(`${r.mensaje}: ${r.nroConformidad}.`); // LBL-01
+      toast.success(`${r.mensaje}: ${r.nroConformidad}.`); // LBL-01
       limpiarFormulario(); // paso 12
+      setAbierto(false);
       return consultas.invalidateQueries({ queryKey: ['conformidades'] });
     },
   });
@@ -86,7 +88,6 @@ export default function Conformidades() {
 
   const seleccionar = (id: string) => {
     setOrdenId(id);
-    setExito(null);
     registro.reset();
   };
 
@@ -94,11 +95,10 @@ export default function Conformidades() {
   const cancelar = () => {
     limpiarFormulario();
     registro.reset();
+    setAbierto(false);
   };
 
-  const guardar = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
+  const guardar = () => {
     registro.mutate({
       ordenId: ordenId ? Number(ordenId) : undefined,
       kilometraje: kilometraje === '' ? undefined : Number(kilometraje),
@@ -113,108 +113,95 @@ export default function Conformidades() {
 
   return (
     <section className="flex flex-col gap-6">
-      <EncabezadoPagina icono={ClipboardCheckIcon} titulo="Conformidad de servicio" />
+      <EncabezadoPagina icono={ClipboardCheckIcon} titulo="Conformidad de servicio" acciones={<BotonNuevo entidad="conformidad" femenino onClick={() => setAbierto(true)} />} />
 
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
+      {abierto && (
+        <DialogoFormulario
+          icono={ClipboardCheckIcon}
+          titulo="Nueva conformidad de servicio"
+          ancho="extra"
+          alCerrar={cancelar}
+          alEnviar={guardar}
+          enviando={guardando}
+          error={error && !errorEnCampo ? error.mensaje : null}
+        >
+          <Campo id="conformidad-orden" etiqueta="Orden de servicio" error={errorDe('ordenId')}>
+            <NativeSelect value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
+              <option value="">{aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}</option>
+              {aptas.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nroOrden} · {o.placa ?? 'sin placa'} · {o.cliente} · {ESTADO[o.estado] ?? o.estado}
+                </option>
+              ))}
+            </NativeSelect>
+          </Campo>
 
-      <Card>
-        <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
-          <CardContent className="flex flex-col gap-4">
-            <Campo id="conformidad-orden" etiqueta="Orden de servicio" error={errorDe('ordenId')}>
-              <NativeSelect value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
-                <option value="">{aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}</option>
-                {aptas.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.nroOrden} · {o.placa ?? 'sin placa'} · {o.cliente} · {ESTADO[o.estado] ?? o.estado}
-                  </option>
-                ))}
-              </NativeSelect>
+          {resumen && (
+            <div className="grid gap-4 rounded-lg border bg-muted/40 p-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <h3 className={subtitulo}>Cliente</h3>
+                <p>{resumen.cliente.nombre}</p>
+                <p className="text-sm text-muted-foreground">
+                  {resumen.cliente.tipoDocumento} {resumen.cliente.numeroDocumento}
+                  {resumen.cliente.telefono ? ` · ${resumen.cliente.telefono}` : ''}
+                </p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <h3 className={subtitulo}>Vehículo</h3>
+                <p>
+                  {resumen.vehiculo.marca} {resumen.vehiculo.modelo} {resumen.vehiculo.anio}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Placa {resumen.vehiculo.placa ?? '—'} · {resumen.vehiculo.color}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <h3 className={subtitulo}>Servicios e insumos</h3>
+                <p className="text-sm text-muted-foreground">{resumen.orden.descripcion}</p>
+                <TablaDatos
+                  columnas={['Tipo', 'Descripción', 'Cant.', 'Subtotal']}
+                  filas={resumen.servicios.length}
+                  vacio={{ titulo: 'Sin servicios ni insumos registrados.' }}
+                  pie={
+                    <TableRow>
+                      <TableCell colSpan={3} className="font-semibold">
+                        Precio total
+                      </TableCell>
+                      <TableCell className="font-semibold">{soles(resumen.precioTotal)}</TableCell>
+                    </TableRow>
+                  }
+                >
+                  {resumen.servicios.map((s, i) => (
+                    <TableRow key={i}>
+                      <TableCell>{s.tipoItem === 'SERVICIO' ? 'Servicio' : 'Insumo'}</TableCell>
+                      <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
+                      <TableCell>{s.cantidad}</TableCell>
+                      <TableCell>{soles(s.subtotal)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TablaDatos>
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="conformidad-kilometraje" etiqueta="Kilometraje" error={errorDe('kilometraje')}>
+              <Input type="number" min={0} step={1} value={kilometraje} onChange={(e) => setKilometraje(e.target.value)} />
             </Campo>
+          </div>
 
-            {resumen && (
-              <div className="grid gap-4 rounded-lg border bg-muted/40 p-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <h3 className={subtitulo}>Cliente</h3>
-                  <p>{resumen.cliente.nombre}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {resumen.cliente.tipoDocumento} {resumen.cliente.numeroDocumento}
-                    {resumen.cliente.telefono ? ` · ${resumen.cliente.telefono}` : ''}
-                  </p>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className={subtitulo}>Vehículo</h3>
-                  <p>
-                    {resumen.vehiculo.marca} {resumen.vehiculo.modelo} {resumen.vehiculo.anio}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Placa {resumen.vehiculo.placa ?? '—'} · {resumen.vehiculo.color}
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 sm:col-span-2">
-                  <h3 className={subtitulo}>Servicios e insumos</h3>
-                  <p className="text-sm text-muted-foreground">{resumen.orden.descripcion}</p>
-                  <TablaDatos
-                    columnas={['Tipo', 'Descripción', 'Cant.', 'Subtotal']}
-                    filas={resumen.servicios.length}
-                    vacio={{ titulo: 'Sin servicios ni insumos registrados.' }}
-                    pie={
-                      <TableRow>
-                        <TableCell colSpan={3} className="font-semibold">
-                          Precio total
-                        </TableCell>
-                        <TableCell className="font-semibold">{soles(resumen.precioTotal)}</TableCell>
-                      </TableRow>
-                    }
-                  >
-                    {resumen.servicios.map((s, i) => (
-                      <TableRow key={i}>
-                        <TableCell>{s.tipoItem === 'SERVICIO' ? 'Servicio' : 'Insumo'}</TableCell>
-                        <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
-                        <TableCell>{s.cantidad}</TableCell>
-                        <TableCell>{soles(s.subtotal)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TablaDatos>
-                </div>
-              </div>
-            )}
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Campo id="conformidad-kilometraje" etiqueta="Kilometraje" error={errorDe('kilometraje')}>
-                <Input type="number" min={0} step={1} value={kilometraje} onChange={(e) => setKilometraje(e.target.value)} />
-              </Campo>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-sm font-medium">Firma del cliente</strong>
+              <Button type="button" variant="secondary" size="sm" onClick={() => firma.current?.limpiar()} disabled={!tieneFirma}>
+                Limpiar firma
+              </Button>
             </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-sm font-medium">
-                  Firma del cliente <span className="font-normal text-muted-foreground">(PAD-01)</span>
-                </strong>
-                <Button type="button" variant="secondary" size="sm" onClick={() => firma.current?.limpiar()} disabled={!tieneFirma}>
-                  Limpiar firma
-                </Button>
-              </div>
-              <PanelFirma ref={firma} alCambiar={setTieneFirma} invalido={error?.campo === 'firma'} />
-              {error?.campo === 'firma' && <p className="text-xs text-destructive-text">{errorDe('firma')}</p>}
-            </div>
-
-            {error && !errorEnCampo && (
-              <Alerta tono="error">
-                {error.mensaje}
-              </Alerta>
-            )}
-          </CardContent>
-
-          <CardFooter>
-            <Button type="button" variant="secondary" onClick={cancelar} disabled={guardando}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
+            <PanelFirma ref={firma} alCambiar={setTieneFirma} invalido={error?.campo === 'firma'} />
+            {error?.campo === 'firma' && <p className="text-xs text-destructive-text">{errorDe('firma')}</p>}
+          </div>
+        </DialogoFormulario>
+      )}
 
       <HistorialConformidades />
     </section>
