@@ -1,6 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { IdCardIcon, PlusIcon } from 'lucide-react';
 import { api, leerErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { Buscador } from '@/componentes/Buscador';
+import { Campo } from '@/componentes/Campo';
+import { Dialogo } from '@/componentes/Dialogo';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 
 // Gestión de Personal: registro (ILA-0027), consulta MOD-08 (ILA-0028), edición MOD-09 (ILA-0029) y baja MOD-10 (ILA-0030).
 
@@ -26,6 +39,20 @@ const ROLES: Record<string, string> = { GERENTE: 'Gerente', VENDEDOR: 'Vendedor'
 
 const VACIO = { nombreCompleto: '', dni: '', direccion: '', telefono: '', cargo: '', sueldo: '', rol: '' };
 type Formulario = typeof VACIO;
+
+// Ficha de solo lectura: etiqueta gris y valor, en dos columnas.
+function Ficha({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-4 gap-y-2 text-sm">{children}</dl>;
+}
+
+function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </>
+  );
+}
 
 const CAMPOS: Array<{ clave: Exclude<keyof Formulario, 'rol'>; etiqueta: string; codigo: string; tipo?: string }> = [
   { clave: 'nombreCompleto', etiqueta: 'Nombre completo', codigo: 'INP-49' },
@@ -135,222 +162,201 @@ export default function Personal() {
       ? 'No se encontraron empleados registrados en el sistema. Puede iniciar el registro de un nuevo empleado.'
       : 'No se encontraron empleados que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.';
 
-  const invalido = (campo: string) => error?.campo === campo;
+  // El mensaje va junto al campo que el backend señala; si no hay campo visible, va en un aviso general.
+  const camposVisibles: string[] = [...CAMPOS.map((c) => c.clave), 'rol'];
+  const errorCampo = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
+  const errorGeneral = error && !(error.campo && camposVisibles.includes(error.campo)) ? error : null;
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Gestión de Personal</h2>
-        {!abierto && <button onClick={nuevo}>Nuevo empleado</button>}
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={IdCardIcon}
+        titulo="Personal"
+        descripcion="Registro, consulta, edición y baja de empleados."
+        acciones={
+          !abierto && (
+            <Button onClick={nuevo}>
+              <PlusIcon data-icon="inline-start" />
+              Nuevo empleado
+            </Button>
+          )
+        }
+      />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorBaja && <p className="mensaje error">{errorBaja}</p>}
+      {exito && <Alerta tono="exito">{exito}</Alerta>}
+      {errorBaja && <Alerta tono="error">{errorBaja}</Alerta>}
 
       {abierto && (
-        <form className="tarjeta" onSubmit={guardar} noValidate>
-          <h3>Nuevo empleado</h3>
-          <div className="rejilla">
-            {CAMPOS.map((c) => (
-              <label key={c.clave} className={invalido(c.clave) ? 'invalido' : ''}>
-                {c.etiqueta} <span className="sutil">({c.codigo})</span>
-                <input
-                  type={c.tipo ?? 'text'}
-                  inputMode={c.clave === 'dni' || c.clave === 'telefono' ? 'numeric' : undefined}
-                  min={c.tipo === 'number' ? 0 : undefined}
-                  step={c.tipo === 'number' ? '0.01' : undefined}
-                  maxLength={c.clave === 'dni' ? 8 : undefined}
-                  value={datos[c.clave]}
-                  onChange={(e) => cambiar(c.clave, e.target.value)}
-                  aria-invalid={invalido(c.clave)}
-                  disabled={guardando}
-                />
-              </label>
-            ))}
-            <label className={invalido('rol') ? 'invalido' : ''}>
-              Rol <span className="sutil">(SEL-16)</span>
-              <select
-                value={datos.rol}
-                onChange={(e) => cambiar('rol', e.target.value)}
-                aria-invalid={invalido('rol')}
-                disabled={guardando}
-              >
-                <option value="">Seleccione un rol…</option>
-                {Object.entries(ROLES).map(([valor, nombre]) => (
-                  <option key={valor} value={valor}>
-                    {nombre}
-                  </option>
+        <form onSubmit={guardar} noValidate>
+          <Card>
+            <CardHeader>
+              <CardTitle>Nuevo empleado</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {CAMPOS.map((c) => (
+                  <Campo key={c.clave} id={`empleado-${c.clave}`} etiqueta={`${c.etiqueta} (${c.codigo})`} error={errorCampo(c.clave)}>
+                    <Input
+                      type={c.tipo ?? 'text'}
+                      inputMode={c.clave === 'dni' || c.clave === 'telefono' ? 'numeric' : undefined}
+                      min={c.tipo === 'number' ? 0 : undefined}
+                      step={c.tipo === 'number' ? '0.01' : undefined}
+                      maxLength={c.clave === 'dni' ? 8 : undefined}
+                      value={datos[c.clave]}
+                      onChange={(e) => cambiar(c.clave, e.target.value)}
+                      disabled={guardando}
+                    />
+                  </Campo>
                 ))}
-              </select>
-            </label>
-          </div>
-
-          {error && (
-            <p className="mensaje error">
-              {error.mensaje}
-            </p>
-          )}
-
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
+                <Campo id="empleado-rol" etiqueta="Rol (SEL-16)" error={errorCampo('rol')}>
+                  <NativeSelect value={datos.rol} onChange={(e) => cambiar('rol', e.target.value)} disabled={guardando}>
+                    <option value="">Seleccione un rol…</option>
+                    {Object.entries(ROLES).map(([valor, nombre]) => (
+                      <option key={valor} value={valor}>
+                        {nombre}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Campo>
+              </div>
+              {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
+            </CardContent>
+            <CardFooter>
+              <Button variant="secondary" onClick={cancelar} disabled={guardando}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={guardando}>
+                {guardando ? 'Guardando…' : 'Guardar'}
+              </Button>
+            </CardFooter>
+          </Card>
         </form>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>
-            Empleados <span className="sutil">(TBL-25)</span>
-          </h3>
-          <form className="busqueda compacta" onSubmit={buscar}>
-            <input
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">
+            Empleados <span className="text-sm font-normal text-muted-foreground">(TBL-25)</span>
+          </h2>
+          <form className="flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={buscar}>
+            <Buscador
+              etiqueta="Buscar empleado (INP-55)"
               placeholder="Nombre completo, DNI o cargo"
-              aria-label="Buscar empleado (INP-55)"
-              maxLength={120}
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
+              valor={texto}
+              alCambiar={setTexto}
+              className="sm:w-72"
             />
-            <button type="submit">Buscar</button>
-            <button type="button" className="secundario" onClick={limpiarFiltro}>
+            <Button type="submit">Buscar</Button>
+            <Button variant="ghost" onClick={limpiarFiltro}>
               Limpiar filtro
-            </button>
+            </Button>
           </form>
         </div>
-        {errorLista && (
-          <p className="mensaje error">
-            {errorLista.mensaje}
-          </p>
-        )}
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Nombre completo</th>
-                <th>DNI</th>
-                <th>Cargo</th>
-                <th>Rol</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {empleados.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    {lista.isPending ? 'Cargando…' : errorLista ? '—' : vacio}
-                  </td>
-                </tr>
-              ) : (
-                empleados.map((e) => (
-                  <tr key={e.id}>
-                    <td>{e.codigo}</td>
-                    <td>{e.nombreCompleto}</td>
-                    <td>{e.dni}</td>
-                    <td>{e.cargo}</td>
-                    <td>{ROLES[e.rol] ?? e.rol}</td>
-                    <td>
-                      <button className="secundario" onClick={() => setDetalleId(e.id)}>
-                        Ver detalle
-                      </button>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          setExito(null);
-                          setErrorBaja(null);
-                          setEdicionId(e.id);
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          setExito(null);
-                          setErrorBaja(null);
-                          setAEliminar(e);
-                        }}
-                      >
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        {errorLista && <Alerta tono="error">{errorLista.mensaje}</Alerta>}
+        <TablaDatos
+          columnas={['Código', 'Nombre completo', 'DNI', 'Cargo', 'Rol', { contenido: 'Acciones', className: 'text-right' }]}
+          filas={empleados.length}
+          cargando={lista.isPending}
+          vacio={errorLista ? { titulo: '—' } : { titulo: criterio === undefined ? 'Sin empleados' : 'Sin resultados', descripcion: vacio }}
+        >
+          {empleados.map((e) => (
+            <TableRow key={e.id}>
+              <TableCell>{e.codigo}</TableCell>
+              <TableCell className="font-medium">{e.nombreCompleto}</TableCell>
+              <TableCell>{e.dni}</TableCell>
+              <TableCell>{e.cargo}</TableCell>
+              <TableCell>{ROLES[e.rol] ?? e.rol}</TableCell>
+              <TableCell className="text-right">
+                <MenuAcciones
+                  etiqueta={`Acciones de ${e.nombreCompleto}`}
+                  acciones={[
+                    { etiqueta: 'Ver detalle', alSeleccionar: () => setDetalleId(e.id) },
+                    {
+                      etiqueta: 'Editar',
+                      alSeleccionar: () => {
+                        setExito(null);
+                        setErrorBaja(null);
+                        setEdicionId(e.id);
+                      },
+                    },
+                    {
+                      etiqueta: 'Eliminar',
+                      destructiva: true,
+                      alSeleccionar: () => {
+                        setExito(null);
+                        setErrorBaja(null);
+                        setAEliminar(e);
+                      },
+                    },
+                  ]}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
 
       {detalleId !== null && (
-        <div className="fondo-modal" onClick={() => setDetalleId(null)}>
-          <div className="modal" role="dialog" aria-label="Detalle del empleado" onClick={(e) => e.stopPropagation()}>
-            <h3>
-              Detalle del empleado <span className="sutil">(MOD-08)</span>
-            </h3>
-            {detalle.isPending && <p className="sutil">Cargando…</p>}
-            {errorDetalle && <p className="mensaje error">{errorDetalle.mensaje}</p>}
-            {detalle.data && (
-              <dl className="ficha">
-                <dt>Código</dt>
-                <dd>{detalle.data.codigo}</dd>
-                <dt>Nombre completo</dt>
-                <dd>{detalle.data.nombreCompleto}</dd>
-                <dt>DNI</dt>
-                <dd>{detalle.data.dni}</dd>
-                <dt>Dirección</dt>
-                <dd>{detalle.data.direccion}</dd>
-                <dt>Teléfono</dt>
-                <dd>{detalle.data.telefono}</dd>
-                <dt>Cargo</dt>
-                <dd>{detalle.data.cargo}</dd>
-                <dt>Sueldo</dt>
-                <dd>{detalle.data.sueldo === null ? 'Sin sueldo vigente' : soles(detalle.data.sueldo)}</dd>
-                <dt>Rol asignado</dt>
-                <dd>{ROLES[detalle.data.rol] ?? detalle.data.rol}</dd>
-              </dl>
-            )}
-            <div className="acciones">
-              <button type="button" className="secundario" onClick={() => setDetalleId(null)}>
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialogo
+          titulo={
+            <>
+              Detalle del empleado <span className="text-sm font-normal text-muted-foreground">(MOD-08)</span>
+            </>
+          }
+          alCerrar={() => setDetalleId(null)}
+          pie={
+            <Button variant="secondary" onClick={() => setDetalleId(null)}>
+              Cerrar
+            </Button>
+          }
+        >
+          {detalle.isPending && <p className="text-sm text-muted-foreground">Cargando…</p>}
+          {errorDetalle && <Alerta tono="error">{errorDetalle.mensaje}</Alerta>}
+          {detalle.data && (
+            <Ficha>
+              <Dato etiqueta="Código">{detalle.data.codigo}</Dato>
+              <Dato etiqueta="Nombre completo">{detalle.data.nombreCompleto}</Dato>
+              <Dato etiqueta="DNI">{detalle.data.dni}</Dato>
+              <Dato etiqueta="Dirección">{detalle.data.direccion}</Dato>
+              <Dato etiqueta="Teléfono">{detalle.data.telefono}</Dato>
+              <Dato etiqueta="Cargo">{detalle.data.cargo}</Dato>
+              <Dato etiqueta="Sueldo">{detalle.data.sueldo === null ? 'Sin sueldo vigente' : soles(detalle.data.sueldo)}</Dato>
+              <Dato etiqueta="Rol asignado">{ROLES[detalle.data.rol] ?? detalle.data.rol}</Dato>
+            </Ficha>
+          )}
+        </Dialogo>
       )}
 
       {aEliminar && (
-        <div className="fondo-modal" onClick={() => !baja.isPending && setAEliminar(null)}>
-          <div className="modal" role="dialog" aria-label="Eliminar empleado" onClick={(e) => e.stopPropagation()}>
-            <h3>
-              Eliminar empleado <span className="sutil">(MOD-10)</span>
-            </h3>
-            <dl className="ficha">
-              <dt>Nombre completo</dt>
-              <dd>{aEliminar.nombreCompleto}</dd>
-              <dt>DNI</dt>
-              <dd>{aEliminar.dni}</dd>
-            </dl>
-            {/* LBL-17 */}
-            <p className="mensaje alerta">
-              ¿Está seguro de que desea eliminar el registro del empleado {aEliminar.nombreCompleto} con DNI {aEliminar.dni}?
-              Esta acción es permanente e irreversible. El registro eliminado no podrá recuperarse y deberá ser creado
-              nuevamente si se requiere en el futuro.
-            </p>
-            <div className="acciones">
-              <button type="button" className="secundario" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
+        <Dialogo
+          titulo={
+            <>
+              Eliminar empleado <span className="text-sm font-normal text-muted-foreground">(MOD-10)</span>
+            </>
+          }
+          alCerrar={() => !baja.isPending && setAEliminar(null)}
+          pie={
+            <>
+              <Button variant="secondary" onClick={() => setAEliminar(null)} disabled={baja.isPending}>
                 Cancelar
-              </button>
-              <button type="button" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
+              </Button>
+              <Button variant="destructive" onClick={() => baja.mutate(aEliminar.id)} disabled={baja.isPending}>
                 {baja.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-              </button>
-            </div>
-          </div>
-        </div>
+              </Button>
+            </>
+          }
+        >
+          <Ficha>
+            <Dato etiqueta="Nombre completo">{aEliminar.nombreCompleto}</Dato>
+            <Dato etiqueta="DNI">{aEliminar.dni}</Dato>
+          </Ficha>
+          {/* LBL-17 */}
+          <Alerta tono="aviso">
+            ¿Está seguro de que desea eliminar el registro del empleado {aEliminar.nombreCompleto} con DNI {aEliminar.dni}?
+            Esta acción es permanente e irreversible. El registro eliminado no podrá recuperarse y deberá ser creado
+            nuevamente si se requiere en el futuro.
+          </Alerta>
+        </Dialogo>
       )}
 
       {edicionId !== null && (
@@ -377,24 +383,27 @@ function ModalEdicion(props: { empleadoId: number; alCerrar: () => void; alGuard
   const errorCarga = empleado.error ? leerErrorApi(empleado.error) : null;
 
   return (
-    <div className="fondo-modal" onClick={props.alCerrar}>
-      <div className="modal" role="dialog" aria-label="Editar empleado" onClick={(e) => e.stopPropagation()}>
-        <h3>
-          Editar empleado <span className="sutil">(MOD-09)</span>
-        </h3>
-        {empleado.isPending && <p className="sutil">Cargando…</p>}
-        {errorCarga && <p className="mensaje error">{errorCarga.mensaje}</p>}
-        {empleado.data ? (
-          <FormularioEdicion empleado={empleado.data} alCerrar={props.alCerrar} alGuardar={props.alGuardar} />
-        ) : (
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={props.alCerrar}>
-              Cancelar
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    <Dialogo
+      titulo={
+        <>
+          Editar empleado <span className="text-sm font-normal text-muted-foreground">(MOD-09)</span>
+        </>
+      }
+      alCerrar={props.alCerrar}
+      ancho="amplio"
+    >
+      {empleado.isPending && <p className="text-sm text-muted-foreground">Cargando…</p>}
+      {errorCarga && <Alerta tono="error">{errorCarga.mensaje}</Alerta>}
+      {empleado.data ? (
+        <FormularioEdicion empleado={empleado.data} alCerrar={props.alCerrar} alGuardar={props.alGuardar} />
+      ) : (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={props.alCerrar}>
+            Cancelar
+          </Button>
+        </div>
+      )}
+    </Dialogo>
   );
 }
 
@@ -419,7 +428,6 @@ function FormularioEdicion(props: { empleado: DetalleEmpleado; alCerrar: () => v
   });
   const guardando = edicion.isPending;
   const error = edicion.error ? leerErrorApi(edicion.error) : null;
-  const invalido = (campo: string) => error?.campo === campo;
 
   const guardar = (e: FormEvent) => {
     e.preventDefault();
@@ -432,53 +440,47 @@ function FormularioEdicion(props: { empleado: DetalleEmpleado; alCerrar: () => v
     { clave: 'cargo', etiqueta: 'Cargo', codigo: 'INP-53' },
     { clave: 'sueldo', etiqueta: 'Sueldo (S/)', codigo: 'INP-54', tipo: 'number' },
   ];
+  // El mensaje va junto al campo que el backend señala; si no hay campo visible, va en un aviso general.
+  const errorCampo = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
+  const errorGeneral = error && !(error.campo && editables.some((c) => c.clave === error.campo)) ? error : null;
 
   return (
-    <form onSubmit={guardar} noValidate>
-      <div className="rejilla">
+    <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         {/* INP-49, INP-50 y SEL-16 en solo lectura: el rol se cambia en Gestión de Permisos (EDU-0008). */}
-        <label>
-          Nombre completo <span className="sutil">(INP-49)</span>
-          <input value={empleado.nombreCompleto} disabled />
-        </label>
-        <label>
-          DNI <span className="sutil">(INP-50)</span>
-          <input value={empleado.dni} disabled />
-        </label>
-        <label>
-          Rol <span className="sutil">(SEL-16)</span>
-          <input value={ROLES[empleado.rol] ?? empleado.rol} disabled />
-        </label>
+        <Campo id="edicion-nombre" etiqueta="Nombre completo (INP-49)">
+          <Input value={empleado.nombreCompleto} disabled readOnly />
+        </Campo>
+        <Campo id="edicion-dni" etiqueta="DNI (INP-50)">
+          <Input value={empleado.dni} disabled readOnly />
+        </Campo>
+        <Campo id="edicion-rol" etiqueta="Rol (SEL-16)">
+          <Input value={ROLES[empleado.rol] ?? empleado.rol} disabled readOnly />
+        </Campo>
         {editables.map((c) => (
-          <label key={c.clave} className={invalido(c.clave) ? 'invalido' : ''}>
-            {c.etiqueta} <span className="sutil">({c.codigo})</span>
-            <input
+          <Campo key={c.clave} id={`edicion-${c.clave}`} etiqueta={`${c.etiqueta} (${c.codigo})`} error={errorCampo(c.clave)}>
+            <Input
               type={c.tipo ?? 'text'}
               inputMode={c.clave === 'telefono' ? 'numeric' : undefined}
               min={c.tipo === 'number' ? 0 : undefined}
               step={c.tipo === 'number' ? '0.01' : undefined}
               value={datos[c.clave]}
               onChange={(e) => setDatos((d) => ({ ...d, [c.clave]: e.target.value }))}
-              aria-invalid={invalido(c.clave)}
               disabled={guardando}
             />
-          </label>
+          </Campo>
         ))}
       </div>
 
-      {error && (
-        <p className="mensaje error">
-          {error.mensaje}
-        </p>
-      )}
+      {errorGeneral && <Alerta tono="error">{errorGeneral.mensaje}</Alerta>}
 
-      <div className="acciones">
-        <button type="button" className="secundario" onClick={props.alCerrar} disabled={guardando}>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" onClick={props.alCerrar} disabled={guardando}>
           Cancelar
-        </button>
-        <button type="submit" disabled={guardando}>
+        </Button>
+        <Button type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}
-        </button>
+        </Button>
       </div>
     </form>
   );
