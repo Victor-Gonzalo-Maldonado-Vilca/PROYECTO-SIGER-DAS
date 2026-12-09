@@ -1,15 +1,15 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, FileDownIcon, PrinterIcon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import type { ReporteCompleto } from '../tipos';
 import { ResumenReporte } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
 import { IconoSiger } from '@/componentes/IconoSiger';
 import { Button } from '@/componentes/ui/button';
 import { Skeleton } from '@/componentes/ui/skeleton';
-import { Spinner } from '@/componentes/ui/spinner';
 import { cn } from '@/lib/utils';
 import { soles } from '@/lib/formato';
 
@@ -32,20 +32,22 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
     queryKey: ['reportes', 'detalle', id],
     queryFn: async () => (await api.get<ReporteCompleto>(`/reportes/${id}`)).data,
   });
-  const imprimir = useMutation({
-    mutationFn: async () => (await api.post<{ mensaje: string }>(`/reportes/${id}/impresion`)).data,
+  const [porConfirmar, setPorConfirmar] = useState<AccionReporte | null>(null);
+  // Registra la impresión o la exportación en el servidor, que responde con MSG-143.
+  const registrar = useMutation({
+    mutationFn: async (accion: AccionReporte) =>
+      (await api.post<{ mensaje: string }>(`/reportes/${id}/${accion === 'imprimir' ? 'impresion' : 'pdf'}`)).data,
     onSuccess: (r) => {
       toast.success(r.mensaje); // MSG-143
-      window.print();
+      setPorConfirmar(null);
     },
   });
-  const exportar = useMutation({
-    mutationFn: async () => (await api.post<{ mensaje: string }>(`/reportes/${id}/pdf`)).data,
-    onSuccess: (r) => {
-      toast.success(r.mensaje);
-      window.print();
-    },
-  });
+  // El navegador no informa si el diálogo de impresión se confirmó o se canceló, por eso se pregunta al cerrarse (S29).
+  const abrirImpresion = (accion: AccionReporte) => {
+    registrar.reset();
+    window.print();
+    setPorConfirmar(accion);
+  };
 
   const reporte = detalle.data;
   const pendiente = useRef(accionInicial);
@@ -54,12 +56,8 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
     if (!reporte || !pendiente.current) return;
     const accion = pendiente.current;
     pendiente.current = undefined;
-    if (accion === 'imprimir') imprimir.mutate();
-    else exportar.mutate();
-  }, [reporte, imprimir, exportar]);
-
-  const error = detalle.error ?? imprimir.error ?? exportar.error;
-  const ocupado = imprimir.isPending || exportar.isPending;
+    abrirImpresion(accion);
+  });
 
   return (
     <section className="flex flex-col gap-4">
@@ -69,20 +67,20 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
           Volver a reportes
         </Button>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" disabled={!reporte || ocupado} onClick={() => exportar.mutate()}>
-            {exportar.isPending ? <Spinner data-icon="inline-start" aria-hidden="true" /> : <FileDownIcon data-icon="inline-start" />}
-            {exportar.isPending ? 'Generando…' : 'Exportar PDF'}
+          <Button variant="secondary" disabled={!reporte || porConfirmar !== null} onClick={() => abrirImpresion('exportar')}>
+            <FileDownIcon data-icon="inline-start" />
+            Exportar PDF
           </Button>
-          <Button disabled={!reporte || ocupado} onClick={() => imprimir.mutate()}>
-            {imprimir.isPending ? <Spinner data-icon="inline-start" aria-hidden="true" /> : <PrinterIcon data-icon="inline-start" />}
-            {imprimir.isPending ? 'Preparando…' : 'Imprimir'}
+          <Button disabled={!reporte || porConfirmar !== null} onClick={() => abrirImpresion('imprimir')}>
+            <PrinterIcon data-icon="inline-start" />
+            Imprimir
           </Button>
         </div>
       </div>
 
-      {error && (
+      {detalle.error && (
         <div className="no-imprimir">
-          <Alerta tono="error">{leerErrorApi(error).mensaje}</Alerta>
+          <Alerta tono="error">{leerErrorApi(detalle.error).mensaje}</Alerta>
         </div>
       )}
 
@@ -90,6 +88,26 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
         detalle.isPending && <Skeleton className="mx-auto h-[600px] w-full max-w-[210mm] rounded-xl" />
       ) : (
         <DocumentoReporte reporte={reporte} />
+      )}
+
+      {porConfirmar && (
+        <DialogoConfirmacion
+          icono={porConfirmar === 'imprimir' ? PrinterIcon : FileDownIcon}
+          titulo={porConfirmar === 'imprimir' ? '¿Se completó la impresión?' : '¿Se completó la exportación?'}
+          descripcion={
+            porConfirmar === 'imprimir'
+              ? 'El navegador no avisa si se canceló. Solo se registra si el reporte se imprimió.'
+              : 'El navegador no avisa si se canceló. Solo se registra si el PDF se guardó.'
+          }
+          destructiva={false}
+          etiquetaConfirmar="Sí, se completó"
+          etiquetaProcesando="Registrando…"
+          etiquetaCancelar="No"
+          procesando={registrar.isPending}
+          error={registrar.error ? leerErrorApi(registrar.error).mensaje : null}
+          alConfirmar={() => registrar.mutate(porConfirmar)}
+          alCerrar={() => setPorConfirmar(null)}
+        />
       )}
     </section>
   );

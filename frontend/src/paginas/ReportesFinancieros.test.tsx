@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/cliente';
@@ -11,6 +11,7 @@ vi.mock('../api/cliente', async (original) => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
+const MSG_143 = 'La exportación/impresión del reporte se completó correctamente.';
 const FILA = { id: 4, codigo: 'RF-0004', desde: '2026-12-01', hasta: '2026-12-31', area: 'Todas', fechaGeneracion: '2026-12-09T10:00:00Z' };
 
 const montar = () => {
@@ -137,10 +138,11 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Reportes financieros' })).toBeTruthy();
   });
 
-  it('Imprimir registra la impresión, avisa y abre la impresión del navegador sobre la vista', async () => {
+  it('Imprimir abre la impresión y, si se confirma que se completó, la registra y muestra MSG-143', async () => {
     const { toast } = await import('sonner');
-    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
-    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: 'Impresión registrada.' } });
+    // La impresión se abre antes de registrar nada en el servidor.
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => expect(api.post).not.toHaveBeenCalled());
+    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: MSG_143 } });
     const usuario = userEvent.setup();
     montarConDetalle();
 
@@ -149,8 +151,32 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
     await usuario.click(screen.getByRole('button', { name: 'Imprimir' }));
 
     await waitFor(() => expect(imprimir).toHaveBeenCalledOnce());
-    expect(api.post).toHaveBeenCalledWith('/reportes/4/impresion');
-    expect(toast.success).toHaveBeenCalledWith('Impresión registrada.');
+    const pregunta = await screen.findByRole('alertdialog', { name: '¿Se completó la impresión?' });
+    await usuario.click(within(pregunta).getByRole('button', { name: 'Sí, se completó' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(MSG_143));
+    expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/impresion');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('si la impresión o la exportación se cancela, no se registra ni aparece MSG-143', async () => {
+    const { toast } = await import('sonner');
+    vi.spyOn(window, 'print').mockImplementation(() => {});
+    const usuario = userEvent.setup();
+    montarConDetalle();
+
+    await abrirMenu(usuario, 'Ver');
+    await screen.findByRole('article', { name: 'Reporte financiero RF-0004' });
+    for (const [boton, pregunta] of [
+      ['Imprimir', '¿Se completó la impresión?'],
+      ['Exportar PDF', '¿Se completó la exportación?'],
+    ]) {
+      await usuario.click(screen.getByRole('button', { name: boton }));
+      const dialogo = await screen.findByRole('alertdialog', { name: pregunta });
+      await usuario.click(within(dialogo).getByRole('button', { name: 'No' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    }
+    expect(api.post).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('Exportar PDF registra la exportación y usa la misma vista ("Guardar como PDF")', async () => {
@@ -164,7 +190,8 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
     await usuario.click(screen.getByRole('button', { name: 'Exportar PDF' }));
 
     await waitFor(() => expect(imprimir).toHaveBeenCalledOnce());
-    expect(api.post).toHaveBeenCalledWith('/reportes/4/pdf');
+    await usuario.click(within(await screen.findByRole('alertdialog', { name: '¿Se completó la exportación?' })).getByRole('button', { name: 'Sí, se completó' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/pdf'));
   });
 
   it('Imprimir desde el menú de la fila abre primero la vista y luego imprime', async () => {
@@ -175,8 +202,9 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
 
     await abrirMenu(usuario, 'Imprimir');
 
-    expect(await screen.findByRole('article', { name: 'Reporte financiero RF-0004' })).toBeTruthy();
     await waitFor(() => expect(imprimir).toHaveBeenCalledOnce());
-    expect(api.post).toHaveBeenCalledWith('/reportes/4/impresion');
+    await usuario.click(within(await screen.findByRole('alertdialog', { name: '¿Se completó la impresión?' })).getByRole('button', { name: 'Sí, se completó' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/impresion'));
+    expect(await screen.findByRole('article', { name: 'Reporte financiero RF-0004' })).toBeTruthy();
   });
 });
