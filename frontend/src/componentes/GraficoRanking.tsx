@@ -30,7 +30,7 @@ export function GraficoRanking({ titulo, medida, datos }: GraficoRankingProps) {
           <XAxis dataKey="valor" type="number" hide />
           <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel={false} />} />
           <Bar dataKey="valor" fill="var(--color-valor)" radius={[0, 4, 4, 0]} barSize={20} isAnimationActive={false}>
-            <LabelList dataKey="valor" position="right" offset={8} className="fill-foreground text-xs tabular-nums" />
+            <LabelList dataKey="valor" position="right" offset={8} fill="var(--foreground)" className="text-xs tabular-nums" />
           </Bar>
         </BarChart>
       </ChartContainer>

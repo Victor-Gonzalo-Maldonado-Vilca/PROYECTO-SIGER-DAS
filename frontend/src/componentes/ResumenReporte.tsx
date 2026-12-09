@@ -66,7 +66,7 @@ export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'de
               <XAxis dataKey="area" tickLine={false} axisLine={false} tickMargin={8} />
               <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={(v: number) => `S/ ${v.toLocaleString('es-PE')}`} />
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
+              <ChartLegend itemSorter={null} content={<ChartLegendContent />} />
               <Bar dataKey="ingresos" fill="var(--color-ingresos)" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
               <Bar dataKey="egresos" fill="var(--color-egresos)" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false} />
             </BarChart>

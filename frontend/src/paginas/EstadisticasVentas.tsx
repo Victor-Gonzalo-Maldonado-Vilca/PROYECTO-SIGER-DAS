@@ -5,6 +5,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
 import { GraficoRanking } from '../componentes/GraficoRanking';
+import { soles } from '../componentes/ResumenReporte';
 import type { ModelosVendidos } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
@@ -131,7 +132,7 @@ export default function EstadisticasVentas() {
                     </TableCell>
                     <TableCell>{ETIQUETA_VEHICULO[m.tipoVehiculo]}</TableCell>
                     <TableCell className="text-right tabular-nums">{m.unidades}</TableCell>
-                    <TableCell className="text-right tabular-nums">S/ {m.monto.toFixed(2)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(m.monto)}</TableCell>
                   </TableRow>
                 ))}
               </TablaDatos>

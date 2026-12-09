@@ -62,7 +62,7 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="no-imprimir flex flex-wrap items-center justify-between gap-2">
+      <div className="no-imprimir mx-auto flex w-full max-w-[210mm] flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" onClick={alVolver}>
           <ArrowLeftIcon data-icon="inline-start" />
           Volver a reportes

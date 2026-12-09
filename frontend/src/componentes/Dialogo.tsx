@@ -70,7 +70,7 @@ export function Dialogo({
             : undefined
         }
       >
-        <DialogHeader className="flex-row items-start gap-3 px-6 pt-6 pb-4">
+        <DialogHeader className="flex-row items-start gap-3 pt-6 pr-12 pb-4 pl-6">
           {Icono && (
             <span data-slot="dialogo-icono" aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
               <Icono className="size-[18px]" strokeWidth={1.75} />

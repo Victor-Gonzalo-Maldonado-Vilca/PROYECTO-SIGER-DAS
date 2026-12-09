@@ -4,6 +4,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import type { CategoriaEstadistica, ProductosVendidos } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 import { GraficoRanking } from './GraficoRanking';
+import { soles } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
@@ -128,7 +129,7 @@ export default function ProductosMasVendidos() {
                   <TableCell>{p.nombre}</TableCell>
                   <TableCell>{p.categoria}</TableCell>
                   <TableCell className="text-right tabular-nums">{p.cantidad}</TableCell>
-                  <TableCell className="text-right tabular-nums">S/ {p.monto.toFixed(2)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{soles(p.monto)}</TableCell>
                 </TableRow>
               ))}
             </TablaDatos>
