@@ -11,9 +11,10 @@ import { Button } from '@/componentes/ui/button';
 import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision';
 import { PanelSinNumerar } from '../componentes/PanelSinNumerar';
+import { DocumentoComprobante, nombreComprobante, type DocumentoComprobanteDatos } from '../componentes/DocumentoComprobante';
 import type { Usuario } from '../tipos';
 
 /**
@@ -45,20 +46,7 @@ interface FilaComprobante {
   referenciaTransaccion: string;
 }
 
-interface Documento {
-  tipo: 'BOLETA' | 'FACTURA';
-  numeroCompleto: string;
-  fechaEmision: string;
-  estado: string;
-  emisor: { ruc: string; razonSocial: string; direccionFiscal: string };
-  cliente: { tipoDocumento: string; numeroDocumento: string; nombre: string };
-  items: Array<{ descripcion: string; cantidad: number; importe: number }>;
-  subtotal: number;
-  igv: number;
-  total: number;
-  codigoRespuesta: string | null;
-  descripcionRespuesta: string | null;
-}
+type Documento = DocumentoComprobanteDatos;
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const ENVIO: Record<string, string> = {
@@ -214,7 +202,9 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       {/* BTN-22: representación imprimible */}
       {documento && (
         <Dialogo
-          titulo={documento.tipo === 'FACTURA' ? 'Factura electrónica' : 'Boleta de venta electrónica'}
+          icono={ReceiptIcon}
+          titulo={nombreComprobante(documento.tipo)}
+          descripcion={documento.numeroCompleto}
           ancho="amplio"
           alCerrar={() => setDocumento(null)}
           pie={
@@ -222,69 +212,14 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
               <Button variant="secondary" onClick={() => setDocumento(null)}>
                 Cerrar
               </Button>
-              <Button onClick={() => window.print()}>Imprimir / Guardar PDF</Button>
+              <Button onClick={() => window.print()}>
+                <PrinterIcon data-icon="inline-start" />
+                Imprimir / Guardar PDF
+              </Button>
             </div>
           }
         >
-          <article className="documento-imprimible flex flex-col gap-3 text-sm">
-            <header className="flex flex-wrap justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <strong>{documento.emisor.razonSocial}</strong>
-                <p>{documento.emisor.direccionFiscal}</p>
-              </div>
-              <div className="flex flex-col gap-1 border-2 border-foreground px-4 py-2 text-center">
-                <p>RUC {documento.emisor.ruc}</p>
-                <p>
-                  <strong>{documento.tipo === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}</strong>
-                </p>
-                <p>{documento.numeroCompleto}</p>
-              </div>
-            </header>
-            <p>
-              <strong>Fecha de emisión:</strong> {new Date(documento.fechaEmision).toLocaleString('es-PE')}
-            </p>
-            <p>
-              <strong>Cliente:</strong> {documento.cliente.nombre} — {documento.cliente.tipoDocumento}{' '}
-              {documento.cliente.numeroDocumento}
-            </p>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Cant.</TableHead>
-                  <TableHead>Descripción</TableHead>
-                  <TableHead className="text-right">Importe</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {documento.items.map((i, k) => (
-                  <TableRow key={k}>
-                    <TableCell>{i.cantidad}</TableCell>
-                    <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
-                    <TableCell className="text-right">{soles(i.importe)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={2}>Op. gravada</TableCell>
-                  <TableCell className="text-right">{soles(documento.subtotal)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={2}>IGV (18 %)</TableCell>
-                  <TableCell className="text-right">{soles(documento.igv)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableHead colSpan={2} className="text-sm text-foreground">
-                    Importe total
-                  </TableHead>
-                  <TableHead className="text-right text-sm text-foreground">{soles(documento.total)}</TableHead>
-                </TableRow>
-              </TableFooter>
-            </Table>
-            <p className="text-muted-foreground">
-              {documento.descripcionRespuesta} {documento.codigoRespuesta && `(código ${documento.codigoRespuesta})`}
-            </p>
-          </article>
+          <DocumentoComprobante documento={documento} />
         </Dialogo>
       )}
     </section>

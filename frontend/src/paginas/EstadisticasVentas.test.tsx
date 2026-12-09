@@ -33,3 +33,30 @@ describe('EstadisticasVentas: encabezado y controles', () => {
     expect(container.querySelector('.encabezado, .tarjeta, .busqueda') === null).toBe(true);
   });
 });
+
+describe('EstadisticasVentas: gráfico del ranking', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('el top de modelos es un gráfico de barras de shadcn, sin barras de proporción', async () => {
+    const { api } = await import('../api/cliente');
+    vi.mocked(api.get).mockImplementation(async (ruta: string) => ({
+      data:
+        ruta === '/estadisticas/modelos-motos'
+          ? { modelos: [{ marca: 'Honda', modelo: 'XR150', tipoVehiculo: 'MOTO', unidades: 7, monto: 52500 }] }
+          : [],
+    }));
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const usuario = userEvent.setup();
+    const { container } = montar();
+
+    await screen.findByRole('heading', { level: 1 });
+    await usuario.click(screen.getAllByRole('button', { name: 'Generar Estadística' })[0]);
+
+    expect(await screen.findByRole('img', { name: /Top de modelos por unidades/ })).toBeTruthy();
+    expect(container.querySelector('[data-slot="chart"]')).toBeTruthy();
+    expect(screen.queryAllByRole('meter')).toHaveLength(0);
+  });
+});

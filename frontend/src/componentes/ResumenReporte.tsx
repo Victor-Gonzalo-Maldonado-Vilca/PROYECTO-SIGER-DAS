@@ -16,26 +16,6 @@ const SERIES = {
   egresos: { label: 'Egresos', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
 
-// Barra de proporción con rol meter: composición local en tokens, sin <meter> del navegador.
-export function BarraProporcion({ etiqueta, valor, maximo }: { etiqueta: string; valor: number; maximo: number }) {
-  const ancho = maximo > 0 ? Math.min(100, Math.max(0, (valor / maximo) * 100)) : 0;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm tabular-nums">{etiqueta}</span>
-      <div
-        role="meter"
-        aria-label={etiqueta}
-        aria-valuemin={0}
-        aria-valuemax={maximo}
-        aria-valuenow={valor}
-        className="h-2 overflow-hidden rounded-full bg-muted"
-      >
-        <div className="h-full rounded-full bg-primary" style={{ width: `${ancho}%` }} />
-      </div>
-    </div>
-  );
-}
-
 export function ResumenReporte({ reporte }: { reporte: Pick<ReporteGenerado, 'detalle' | 'rendimiento' | 'rendimientoActual'> }) {
   // Se suma en céntimos para no arrastrar error de coma flotante.
   const total = (campo: 'ingresos' | 'egresos' | 'utilidad') =>

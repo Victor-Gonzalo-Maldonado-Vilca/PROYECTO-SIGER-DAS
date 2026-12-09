@@ -129,4 +129,45 @@ describe('Comprobantes: migración al sistema de diseño v2', () => {
     await usuarioEv.click(screen.getByRole('button', { name: 'Acciones de INT-12' }));
     expect(await screen.findByRole('menuitem', { name: 'Eliminar' })).toBeTruthy();
   });
+  it('Imprimir abre el documento en hoja clara con logo, emisor y totales, e imprime esa misma vista', async () => {
+    conDatos();
+    const base = vi.mocked(api.get).getMockImplementation()!;
+    vi.mocked(api.get).mockImplementation(async (url, cfg) =>
+      url === '/comprobantes/11'
+        ? ({
+            data: {
+              tipo: 'BOLETA',
+              numeroCompleto: 'B001-11',
+              fechaEmision: '2026-12-01T10:00:00Z',
+              estado: 'EMITIDO',
+              emisor: { ruc: '20123456789', razonSocial: 'Motos del Sur S.A.C.', direccionFiscal: 'Av. Ejército 101, Arequipa' },
+              cliente: { tipoDocumento: 'DNI', numeroDocumento: '12345678', nombre: 'Ana Pérez' },
+              items: [{ descripcion: 'Moto', cantidad: 1, importe: 118 }],
+              subtotal: 100,
+              igv: 18,
+              total: 118,
+              codigoRespuesta: '0',
+              descripcionRespuesta: 'Aceptada',
+            },
+          } as unknown as AxiosResponse)
+        : base(url, cfg),
+    );
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
+    montar();
+    const usuarioEv = userEvent.setup();
+    await screen.findByText('B001-11');
+    await usuarioEv.click(screen.getByRole('button', { name: 'Acciones de B001-11' }));
+    await usuarioEv.click(await screen.findByRole('menuitem', { name: 'Imprimir' }));
+
+    const documento = await screen.findByRole('article', { name: 'Boleta de venta electrónica B001-11' });
+    expect(documento.classList.contains('hoja-clara')).toBe(true);
+    expect(documento.querySelector('svg')).toBeTruthy();
+    expect(documento.textContent).toContain('Motos del Sur S.A.C.');
+    expect(documento.textContent).toContain('RUC 20123456789');
+    expect(documento.textContent).toContain('S/ 118.00');
+    expect(documento.textContent).toContain('Representación impresa de la boleta de venta electrónica');
+
+    await usuarioEv.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }));
+    expect(imprimir).toHaveBeenCalledOnce();
+  });
 });

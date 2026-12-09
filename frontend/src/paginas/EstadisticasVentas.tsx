@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
-import { BarraProporcion } from '../componentes/ResumenReporte';
+import { GraficoRanking } from '../componentes/GraficoRanking';
 import type { ModelosVendidos } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
@@ -29,7 +29,6 @@ export default function EstadisticasVentas() {
       (await api.get<ModelosVendidos>('/estadisticas/modelos-motos', { params: { desde, hasta, tipo: vehiculo } })).data,
   });
   const resultado = consultar.data;
-  const maximo = resultado?.modelos[0]?.unidades ?? 0;
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -136,17 +135,11 @@ export default function EstadisticasVentas() {
                   </TableRow>
                 ))}
               </TablaDatos>
-              <h3 className="text-base font-semibold">Top de modelos por unidades</h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {resultado.modelos.slice(0, 5).map((m) => (
-                  <BarraProporcion
-                    key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}
-                    etiqueta={`${m.marca} ${m.modelo}: ${m.unidades}`}
-                    valor={m.unidades}
-                    maximo={maximo}
-                  />
-                ))}
-              </div>
+              <GraficoRanking
+                titulo="Top de modelos por unidades"
+                medida="Unidades"
+                datos={resultado.modelos.slice(0, 5).map((m) => ({ nombre: `${m.marca} ${m.modelo}`, valor: m.unidades }))}
+              />
             </>
           )}
         </CardContent>

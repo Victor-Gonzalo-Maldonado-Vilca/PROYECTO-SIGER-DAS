@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import type { CategoriaEstadistica, ProductosVendidos } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
-import { BarraProporcion } from './ResumenReporte';
+import { GraficoRanking } from './GraficoRanking';
 import { Alerta } from '@/componentes/Alerta';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
@@ -28,7 +28,6 @@ export default function ProductosMasVendidos() {
       (await api.get<ProductosVendidos>('/estadisticas/productos', { params: { desde, hasta, categoria } })).data,
   });
   const resultado = consultar.data;
-  const maximo = resultado?.productos[0]?.cantidad ?? 0;
   const error = consultar.error ?? categorias.error;
 
   const enviar = (e: FormEvent) => {
@@ -133,12 +132,11 @@ export default function ProductosMasVendidos() {
                 </TableRow>
               ))}
             </TablaDatos>
-            <h3 className="text-base font-semibold">Top de productos por cantidad</h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {resultado.productos.slice(0, 5).map((p) => (
-                <BarraProporcion key={p.codigo} etiqueta={`${p.nombre}: ${p.cantidad}`} valor={p.cantidad} maximo={maximo} />
-              ))}
-            </div>
+            <GraficoRanking
+              titulo="Top de productos por cantidad"
+              medida="Cantidad"
+              datos={resultado.productos.slice(0, 5).map((p) => ({ nombre: p.nombre, valor: p.cantidad }))}
+            />
           </>
         )}
       </CardContent>

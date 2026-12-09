@@ -283,6 +283,11 @@
   .documento-imprimible, .documento-imprimible * { visibility: visible; }
   .documento-imprimible { position: absolute; inset: 0; padding: 24px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .documento-imprimible.hoja-clara { max-width: none; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  /* Documento dentro de un modal: el modal deja de ser fijo y de recortar, para que la hoja ocupe la página. */
+  [data-slot='dialog-content']:has(.documento-imprimible),
+  [data-slot='dialog-content']:has(.documento-imprimible) [data-slot='dialogo-cuerpo'] {
+    position: static; transform: none; max-height: none; overflow: visible; border: 0; box-shadow: none;
+  }
   .documento-imprimible .recharts-surface { max-width: 100%; height: auto; }
   .documento-imprimible section, .documento-imprimible tr { break-inside: avoid; }
   .no-imprimir { display: none; }
