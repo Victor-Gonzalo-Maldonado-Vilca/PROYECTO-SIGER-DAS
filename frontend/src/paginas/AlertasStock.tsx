@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
-import { SearchIcon, SettingsIcon } from "lucide-react";
+import { PencilIcon, SearchIcon, SettingsIcon } from "lucide-react";
+import { toast } from "sonner";
 import { Alerta } from "@/componentes/Alerta";
 import { Campo } from "@/componentes/Campo";
+import { DialogoFormulario } from "@/componentes/DialogoFormulario";
 import { EtiquetaEstado, type Tono } from "@/componentes/EtiquetaEstado";
+import { MenuAcciones } from "@/componentes/MenuAcciones";
 import { TablaDatos } from "@/componentes/TablaDatos";
 import { Button } from "@/componentes/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/componentes/ui/card";
@@ -62,7 +65,6 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
   const [bloqueado, setBloqueado] = useState(false); // SEL-27 bloqueado al editar
   const [form, setForm] = useState({ productoId: "", umbral: "" });
   const [error, setError] = useState<ErrorApi | null>(null);
-  const [exito, setExito] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -95,7 +97,6 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
 
   const abrir = (p: Producto | null) => {
     setError(null);
-    setExito(null);
     setAviso(null);
     setBloqueado(p !== null);
     setForm({
@@ -106,8 +107,7 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
   };
 
   // BTN-01 Guardar
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault();
+  const guardar = async () => {
     setError(null);
     setGuardando(true);
     try {
@@ -115,7 +115,7 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
         mensaje: string;
         notificacion: { codigo: string; mensaje: string } | null;
       }>("/inventario/umbrales", form);
-      setExito(r.data.mensaje); // MSG-135
+      toast.success(r.data.mensaje);
       setAviso(
         r.data.notificacion
           ? r.data.notificacion.mensaje
@@ -132,7 +132,6 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
       {aviso && <Alerta tono="aviso">{aviso}</Alerta>}
 
       <Card>
@@ -162,54 +161,13 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
             >
               Limpiar filtros
             </Button>
-            {esAdmin && !editando && (
+            {esAdmin && (
               <Button variant="secondary" onClick={() => abrir(null)}>
                 <SettingsIcon data-icon="inline-start" />
                 Configurar umbral
               </Button>
             )}
           </div>
-
-          {editando && (
-            <form className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4" onSubmit={guardar} noValidate>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo id="umbral-producto" etiqueta="Producto" error={error?.campo === "productoId" ? error.mensaje : undefined}>
-                  <NativeSelect
-                    value={form.productoId}
-                    disabled={bloqueado}
-                    onChange={(e) => setForm({ ...form, productoId: e.target.value })}
-                  >
-                    <option value="">Seleccione…</option>
-                    {filas.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.codigo} · {p.nombre}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Campo>
-                <Campo id="umbral-minimo" etiqueta="Umbral mínimo" error={error?.campo === "umbral" ? error.mensaje : undefined}>
-                  <Input
-                    inputMode="numeric"
-                    value={form.umbral}
-                    onChange={(e) => setForm({ ...form, umbral: e.target.value })}
-                  />
-                </Campo>
-              </div>
-              {error && !['productoId', 'umbral'].includes(error.campo ?? '') && (
-                <Alerta tono="error">
-                  {error.mensaje}
-                </Alerta>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={guardando}>
-                  {guardando ? "Guardando…" : "Guardar"}
-                </Button>
-                <Button type="button" variant="secondary" onClick={() => setEditando(false)}>
-                  Cancelar
-                </Button>
-              </div>
-            </form>
-          )}
 
           {errorListado && <Alerta tono="error">{errorListado}</Alerta>}
           <TablaDatos
@@ -218,7 +176,7 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
               { contenido: "Stock actual", className: "text-right" },
               { contenido: "Umbral mínimo", className: "text-right" },
               "Semáforo",
-              ...(esAdmin ? [{ contenido: <span className="sr-only">Acciones</span>, className: "text-right" }] : []),
+              ...(esAdmin ? [{ contenido: <span className="sr-only">Acciones</span>, className: "w-12" }] : []),
             ]}
             filas={filas.length}
             cargando={!cargado}
@@ -239,9 +197,10 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
                 {esAdmin && (
                   <TableCell>
                     <div className="flex justify-end">
-                      <Button variant="secondary" size="sm" onClick={() => abrir(p)}>
-                        Editar
-                      </Button>
+                      <MenuAcciones
+                        etiqueta={`Acciones de ${p.nombre}`}
+                        acciones={[{ etiqueta: "Editar umbral", icono: PencilIcon, alSeleccionar: () => abrir(p) }]}
+                      />
                     </div>
                   </TableCell>
                 )}
@@ -286,6 +245,40 @@ export default function AlertasStockPanel({ esAdmin }: { esAdmin: boolean }) {
           </TablaDatos>
         </CardContent>
       </Card>
+      {editando && (
+        <DialogoFormulario
+          titulo="Configurar umbral"
+          icono={SettingsIcon}
+          enviando={guardando}
+          error={error && !["productoId", "umbral"].includes(error.campo ?? "") ? error.mensaje : null}
+          alEnviar={() => void guardar()}
+          alCerrar={() => setEditando(false)}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="umbral-producto" etiqueta="Producto" error={error?.campo === "productoId" ? error.mensaje : undefined}>
+              <NativeSelect
+                value={form.productoId}
+                disabled={bloqueado}
+                onChange={(e) => setForm({ ...form, productoId: e.target.value })}
+              >
+                <option value="">Seleccione…</option>
+                {filas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.codigo} · {p.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo id="umbral-minimo" etiqueta="Umbral mínimo" error={error?.campo === "umbral" ? error.mensaje : undefined}>
+              <Input
+                inputMode="numeric"
+                value={form.umbral}
+                onChange={(e) => setForm({ ...form, umbral: e.target.value })}
+              />
+            </Campo>
+          </div>
+        </DialogoFormulario>
+      )}
     </div>
   );
 }

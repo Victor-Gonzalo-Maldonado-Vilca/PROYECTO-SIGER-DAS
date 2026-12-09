@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, leerErrorApi, type ErrorApi } from "../api/cliente";
-import { PackageIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { HistoryIcon, PackageIcon, PackageMinusIcon, PackagePlusIcon, PencilIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { toast } from "sonner";
 import { Alerta } from "@/componentes/Alerta";
+import { BotonNuevo } from "@/componentes/BotonNuevo";
 import { Buscador } from "@/componentes/Buscador";
 import { Campo } from "@/componentes/Campo";
-import { Dialogo } from "@/componentes/Dialogo";
+import { DialogoConfirmacion } from "@/componentes/DialogoConfirmacion";
+import { DialogoDetalle } from "@/componentes/DialogoDetalle";
+import { DialogoFormulario } from "@/componentes/DialogoFormulario";
 import { EncabezadoPagina } from "@/componentes/EncabezadoPagina";
 import { EtiquetaEstado, type Tono } from "@/componentes/EtiquetaEstado";
-import { PanelLateral } from "@/componentes/PanelLateral";
+import { MenuAcciones, type Accion } from "@/componentes/MenuAcciones";
 import { TablaDatos } from "@/componentes/TablaDatos";
 import { Button } from "@/componentes/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/componentes/ui/card";
 import { Input } from "@/componentes/ui/input";
 import { Label } from "@/componentes/ui/label";
 import { NativeSelect } from "@/componentes/ui/native-select";
@@ -88,22 +91,15 @@ const CATEGORIA_VACIA = {
   descripcion: "",
 };
 
-// Muestra el error en un aviso salvo que ya aparezca junto a uno de los campos visibles del formulario.
-function MensajeError({ error, campos = [] }: { error: ErrorApi | null; campos?: readonly string[] }) {
-  if (!error || (error.campo && campos.includes(error.campo))) return null;
-  return (
-    <Alerta tono="error">
-      {error.mensaje}
-    </Alerta>
-  );
-}
+// Error general del formulario: se omite si ya aparece junto a uno de sus campos.
+const errorGeneral = (error: ErrorApi | null, campos: readonly string[] = []) =>
+  !error || (error.campo && campos.includes(error.campo)) ? null : error.mensaje;
 
 export default function Inventario({ usuario }: { usuario?: Usuario }) {
   const esAdmin = usuario?.rol === "GERENTE";
   const puedeSacar = esAdmin || usuario?.rol === "VENDEDOR";
 
   const [vista, setVista] = useState<Vista>("productos");
-  const [exito, setExito] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null); // MSG-170
 
   // TBL-47 y filtros
@@ -179,12 +175,12 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
     ]);
   };
 
-  const abrirPanel = (p: Panel, productoId?: number) => {
-    setExito(null);
+  const abrirPanel = (p: Panel, productoId?: number, esNuevo = false) => {
     setAviso(null);
     setError(null);
     setEntrada({
       ...ENTRADA_VACIA,
+      esNuevo,
       productoId: productoId ? String(productoId) : "",
     });
     setSalida({
@@ -193,7 +189,6 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
     });
     setDestinatarios([]);
     setPanel(p);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const cerrarPanel = () => {
@@ -216,8 +211,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
   };
 
   // BTN-94 Registrar entrada / BTN-95 Registrar salida
-  const registrar = async (e: FormEvent) => {
-    e.preventDefault();
+  const registrar = async () => {
     setError(null);
     setGuardando(true);
     try {
@@ -228,7 +222,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
               mensaje: string;
               alerta?: { codigo: string; mensaje: string };
             }>("/inventario/salidas", salida);
-      setExito(r.data.mensaje); // MSG-165 / MSG-169
+      toast.success(r.data.mensaje);
       const { alerta, notificacion } = r.data as {
         alerta?: { codigo: string; mensaje: string };
         notificacion?: { codigo: string; mensaje: string } | null;
@@ -262,7 +256,6 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
 
   // ---------------- Categorías ----------------
   const abrirCategoria = (c: Categoria | null) => {
-    setExito(null);
     setError(null);
     setEditandoCategoria(c);
     setFormCategoria(
@@ -278,8 +271,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
     setMostrarCategoria(true);
   };
 
-  const guardarCategoria = async (e: FormEvent) => {
-    e.preventDefault();
+  const guardarCategoria = async () => {
     setError(null);
     setGuardando(true);
     try {
@@ -295,7 +287,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
             "/inventario/categorias",
             formCategoria,
           );
-      setExito(r.data.mensaje);
+      toast.success(r.data.mensaje);
       setMostrarCategoria(false);
       setEditandoCategoria(null);
       await recargar();
@@ -309,15 +301,18 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
   const confirmarEliminacion = async () => {
     if (!eliminando) return;
     setError(null);
+    setGuardando(true);
     try {
       const r = await api.delete<{ mensaje: string }>(
         `/inventario/categorias/${eliminando.id}`,
       );
       setEliminando(null);
-      setExito(r.data.mensaje);
+      toast.success(r.data.mensaje);
       await recargar();
     } catch (err) {
       setError(leerErrorApi(err));
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -330,12 +325,19 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
   const msg = (campo: string) => (error?.campo === campo ? error.mensaje : undefined);
   const cambiarVista = (v: string) => {
     setVista(v as Vista);
-    setExito(null);
     setAviso(null);
     setError(null);
   };
-  const rejilla = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3";
-  const acciones = "flex flex-wrap justify-end gap-2";
+  const rejilla = "grid gap-4 sm:grid-cols-2";
+
+  // Acciones del menú "…" de un producto según el rol.
+  const accionesProducto = (p: Producto): Accion[] => [
+    { etiqueta: "Ver kardex", icono: HistoryIcon, alSeleccionar: () => void verKardex(p) },
+    ...(esAdmin ? [{ etiqueta: "Registrar entrada", icono: PackagePlusIcon, alSeleccionar: () => abrirPanel("entrada", p.id) }] : []),
+    ...(puedeSacar
+      ? [{ etiqueta: "Registrar salida", icono: PackageMinusIcon, deshabilitada: p.stockActual === 0, alSeleccionar: () => abrirPanel("salida", p.id) }]
+      : []),
+  ];
 
   return (
     <section className="flex flex-col gap-6">
@@ -345,23 +347,14 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
         descripcion="Existencias, categorías, alertas de stock y venta de repuestos."
         acciones={
           <>
-            {vista === "productos" && esAdmin && panel === null && (
-              <Button onClick={() => abrirPanel("entrada")}>
-                <PlusIcon data-icon="inline-start" />
-                Registrar entrada
-              </Button>
-            )}
-            {vista === "productos" && puedeSacar && panel === null && (
+            {vista === "productos" && puedeSacar && (
               <Button variant="secondary" onClick={() => abrirPanel("salida")}>
+                <PackageMinusIcon data-icon="inline-start" />
                 Registrar salida
               </Button>
             )}
-            {vista === "categorias" && esAdmin && !mostrarCategoria && (
-              <Button onClick={() => abrirCategoria(null)}>
-                <PlusIcon data-icon="inline-start" />
-                Nueva categoría
-              </Button>
-            )}
+            {vista === "productos" && esAdmin && <BotonNuevo entidad="producto" onClick={() => abrirPanel("entrada", undefined, true)} />}
+            {vista === "categorias" && esAdmin && <BotonNuevo entidad="categoría" femenino onClick={() => abrirCategoria(null)} />}
           </>
         }
       />
@@ -374,204 +367,13 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
           {puedeSacar && <TabsTrigger value="ventas">Venta de repuestos</TabsTrigger>}
         </TabsList>
 
-        {(exito || aviso) && (
+        {aviso && (
           <div className="flex flex-col gap-2 pt-4">
-            {exito && <Alerta tono="exito">{exito}</Alerta>}
-            {aviso && <Alerta tono="aviso">{aviso}</Alerta>}
+            <Alerta tono="aviso">{aviso}</Alerta>
           </div>
         )}
 
         <TabsContent value="productos" className="flex flex-col gap-4">
-          {panel === "entrada" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Entrada de producto al almacén</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form className="flex flex-col gap-4" onSubmit={registrar} noValidate>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      id="entrada-nuevo"
-                      checked={entrada.esNuevo}
-                      onCheckedChange={(v) => setEntrada({ ...entrada, esNuevo: v })}
-                    />
-                    <Label htmlFor="entrada-nuevo">Es producto nuevo</Label>
-                  </div>
-                  <div className={rejilla}>
-                    {!entrada.esNuevo ? (
-                      <Campo id="entrada-producto" etiqueta="Producto" error={msg("productoId")}>
-                        <NativeSelect
-                          value={entrada.productoId}
-                          onChange={(e) => setEntrada({ ...entrada, productoId: e.target.value })}
-                        >
-                          <option value="">Seleccione…</option>
-                          {productos.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.codigo} · {p.nombre} (stock {p.stockActual})
-                            </option>
-                          ))}
-                        </NativeSelect>
-                      </Campo>
-                    ) : (
-                      <>
-                        <Campo id="entrada-nombre" etiqueta="Nombre" error={msg("nombre")}>
-                          <Input
-                            maxLength={120}
-                            value={entrada.nombre}
-                            onChange={(e) => setEntrada({ ...entrada, nombre: e.target.value })}
-                          />
-                        </Campo>
-                        <Campo id="entrada-categoria" etiqueta="Categoría" error={msg("categoriaId")}>
-                          <NativeSelect
-                            value={entrada.categoriaId}
-                            onChange={(e) => setEntrada({ ...entrada, categoriaId: e.target.value })}
-                          >
-                            <option value="">Seleccione…</option>
-                            {categoriasProducto.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.nombre} ({c.subcategoria === "ACCESORIO" ? "Accesorio" : "Repuesto"})
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </Campo>
-                        <Campo id="entrada-barras" etiqueta="Código de barras / QR (opcional)" error={msg("codigoBarras")}>
-                          <Input
-                            placeholder="Escanee o digite"
-                            value={entrada.codigoBarras}
-                            onChange={(e) => setEntrada({ ...entrada, codigoBarras: e.target.value })}
-                          />
-                        </Campo>
-                        <Campo id="entrada-minimo" etiqueta="Stock mínimo (opcional)" error={msg("stockMinimo")}>
-                          <Input
-                            inputMode="numeric"
-                            value={entrada.stockMinimo}
-                            onChange={(e) => setEntrada({ ...entrada, stockMinimo: e.target.value })}
-                          />
-                        </Campo>
-                        <Campo id="entrada-precio" etiqueta="Precio de venta S/ (opcional)" error={msg("precioVenta")}>
-                          <Input
-                            inputMode="decimal"
-                            placeholder="0.00"
-                            value={entrada.precioVenta}
-                            onChange={(e) => setEntrada({ ...entrada, precioVenta: e.target.value })}
-                          />
-                        </Campo>
-                        <Campo id="entrada-descripcion" etiqueta="Descripción (opcional)" error={msg("descripcion")}>
-                          <Input
-                            maxLength={300}
-                            value={entrada.descripcion}
-                            onChange={(e) => setEntrada({ ...entrada, descripcion: e.target.value })}
-                          />
-                        </Campo>
-                      </>
-                    )}
-                    <Campo
-                      id="entrada-cantidad"
-                      etiqueta={entrada.esNuevo ? "Cantidad inicial" : "Cantidad ingresada"}
-                      error={msg("cantidad")}
-                    >
-                      <Input
-                        inputMode="numeric"
-                        value={entrada.cantidad}
-                        onChange={(e) => setEntrada({ ...entrada, cantidad: e.target.value })}
-                      />
-                    </Campo>
-                    <Campo id="entrada-referencia" etiqueta="Referencia (proveedor, guía)" error={msg("observacion")}>
-                      <Input
-                        maxLength={200}
-                        value={entrada.observacion}
-                        onChange={(e) => setEntrada({ ...entrada, observacion: e.target.value })}
-                      />
-                    </Campo>
-                  </div>
-                  <MensajeError error={error} campos={["productoId", "nombre", "categoriaId", "codigoBarras", "stockMinimo", "precioVenta", "descripcion", "cantidad", "observacion"]} />
-                  <div className={acciones}>
-                    <Button type="button" variant="secondary" onClick={cerrarPanel} disabled={guardando}>
-                      Cancelar
-                    </Button>
-                    <Button type="submit" disabled={guardando}>
-                      {guardando ? "Registrando…" : "Registrar entrada"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          )}
-
-          {panel === "salida" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Salida de producto del almacén</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form className="flex flex-col gap-4" onSubmit={registrar} noValidate>
-                  <div className={rejilla}>
-                    <Campo id="salida-producto" etiqueta="Producto" error={msg("productoId")}>
-                      <NativeSelect
-                        value={salida.productoId}
-                        onChange={(e) => setSalida({ ...salida, productoId: e.target.value })}
-                      >
-                        <option value="">Seleccione…</option>
-                        {productos.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.codigo} · {p.nombre}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </Campo>
-                    <Campo id="salida-stock" etiqueta="Stock disponible">
-                      <Input disabled value={productoSalida ? `${productoSalida.stockActual} unidades` : "—"} />
-                    </Campo>
-                    <Campo id="salida-destino" etiqueta="Destino" error={msg("destinoTipo")}>
-                      <NativeSelect value={salida.destinoTipo} onChange={(e) => void elegirDestino(e.target.value)}>
-                        <option value="">Seleccione…</option>
-                        <option value="MECANICO">Mecánico (taller)</option>
-                        <option value="CLIENTE">Cliente (mostrador)</option>
-                      </NativeSelect>
-                    </Campo>
-                    <Campo id="salida-destinatario" etiqueta="Destinatario" error={msg("destinoId")}>
-                      <NativeSelect
-                        value={salida.destinoId}
-                        disabled={!salida.destinoTipo}
-                        onChange={(e) => setSalida({ ...salida, destinoId: e.target.value })}
-                      >
-                        <option value="">Seleccione…</option>
-                        {destinatarios.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.nombre}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </Campo>
-                    <Campo id="salida-cantidad" etiqueta="Cantidad a retirar" error={msg("cantidad")}>
-                      <Input
-                        inputMode="numeric"
-                        value={salida.cantidad}
-                        onChange={(e) => setSalida({ ...salida, cantidad: e.target.value })}
-                      />
-                    </Campo>
-                    <Campo id="salida-observacion" etiqueta="Observación (opcional)">
-                      <Input
-                        maxLength={200}
-                        value={salida.observacion}
-                        onChange={(e) => setSalida({ ...salida, observacion: e.target.value })}
-                      />
-                    </Campo>
-                  </div>
-                  <MensajeError error={error} campos={["productoId", "destinoTipo", "destinoId", "cantidad"]} />
-                  <div className={acciones}>
-                    <Button type="button" variant="secondary" onClick={cerrarPanel} disabled={guardando}>
-                      Cancelar
-                    </Button>
-                    <Button type="submit" disabled={guardando}>
-                      {guardando ? "Registrando…" : "Registrar salida"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          )}
-
           <h2 className="text-base font-semibold">Existencias</h2>
           <form
             className="flex flex-wrap items-center gap-2"
@@ -627,7 +429,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
               { contenido: "Precio", className: "text-right" },
               "Semáforo",
               "Cód. barras",
-              { contenido: <span className="sr-only">Acciones</span>, className: "text-right" },
+              { contenido: <span className="sr-only">Acciones</span>, className: "w-12" },
             ]}
             filas={productos.length}
             cargando={!cargado}
@@ -661,30 +463,8 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                 </TableCell>
                 <TableCell>{p.codigoBarras ?? "—"}</TableCell>
                 <TableCell>
-                  <div className="flex flex-wrap justify-end gap-1">
-                    <Button variant="secondary" size="sm" onClick={() => void verKardex(p)}>
-                      Kardex
-                    </Button>
-                    {esAdmin && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={panel !== null}
-                        onClick={() => abrirPanel("entrada", p.id)}
-                      >
-                        Entrada
-                      </Button>
-                    )}
-                    {puedeSacar && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={panel !== null || p.stockActual === 0}
-                        onClick={() => abrirPanel("salida", p.id)}
-                      >
-                        Salida
-                      </Button>
-                    )}
+                  <div className="flex justify-end">
+                    <MenuAcciones etiqueta={`Acciones de ${p.nombre}`} acciones={accionesProducto(p)} />
                   </div>
                 </TableCell>
               </TableRow>
@@ -703,85 +483,6 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
         )}
 
         <TabsContent value="categorias" className="flex flex-col gap-4">
-          {mostrarCategoria && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  {editandoCategoria ? `Editar categoría ${editandoCategoria.nombre}` : "Nueva categoría"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form className="flex flex-col gap-4" onSubmit={guardarCategoria} noValidate>
-                  <div className={rejilla}>
-                    <Campo id="categoria-nombre" etiqueta="Nombre" error={msg("nombre")}>
-                      <Input
-                        maxLength={80}
-                        value={formCategoria.nombre}
-                        onChange={(e) => setFormCategoria({ ...formCategoria, nombre: e.target.value })}
-                      />
-                    </Campo>
-                    <Campo id="categoria-tipo" etiqueta="Tipo" error={msg("tipo")}>
-                      <NativeSelect
-                        value={formCategoria.tipo}
-                        onChange={(e) =>
-                          // 4.a / 5.a: al pasar a Motos o Servicios se limpia la subcategoría
-                          setFormCategoria({
-                            ...formCategoria,
-                            tipo: e.target.value,
-                            subcategoria: conSub(e.target.value) ? formCategoria.subcategoria : "",
-                          })
-                        }
-                      >
-                        <option value="">Seleccione…</option>
-                        {Object.entries(TIPOS).map(([v, t]) => (
-                          <option key={v} value={v}>
-                            {t}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </Campo>
-                    {conSub(formCategoria.tipo) && (
-                      <Campo id="categoria-subcategoria" etiqueta="Subcategoría" error={msg("subcategoria")}>
-                        <NativeSelect
-                          value={formCategoria.subcategoria}
-                          onChange={(e) => setFormCategoria({ ...formCategoria, subcategoria: e.target.value })}
-                        >
-                          <option value="">Seleccione…</option>
-                          <option value="REPUESTO">Repuesto</option>
-                          <option value="ACCESORIO">Accesorio</option>
-                        </NativeSelect>
-                      </Campo>
-                    )}
-                    <Campo id="categoria-descripcion" etiqueta="Descripción (opcional)">
-                      <Input
-                        maxLength={300}
-                        value={formCategoria.descripcion}
-                        onChange={(e) => setFormCategoria({ ...formCategoria, descripcion: e.target.value })}
-                      />
-                    </Campo>
-                  </div>
-                  <MensajeError error={error} campos={["nombre", "tipo", "subcategoria"]} />
-                  <div className={acciones}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={guardando}
-                      onClick={() => {
-                        setMostrarCategoria(false);
-                        setError(null);
-                      }}
-                    >
-                      Cancelar
-                    </Button>
-                    <Button type="submit" disabled={guardando}>
-                      {guardando ? "Guardando…" : "Guardar"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-          )}
-
           <h2 className="text-base font-semibold">Categorías de productos y servicios</h2>
           <TablaDatos
             columnas={[
@@ -790,7 +491,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
               "Subcategoría",
               "Descripción",
               { contenido: "Productos", className: "text-right" },
-              ...(esAdmin ? [{ contenido: <span className="sr-only">Acciones</span>, className: "text-right" }] : []),
+              ...(esAdmin ? [{ contenido: <span className="sr-only">Acciones</span>, className: "w-12" }] : []),
             ]}
             filas={categorias.length}
             vacio={{ titulo: "No hay categorías registradas." }}
@@ -806,25 +507,22 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                 <TableCell className="text-right tabular-nums">{c.productos}</TableCell>
                 {esAdmin && (
                   <TableCell>
-                    <div className="flex flex-wrap justify-end gap-1">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={mostrarCategoria}
-                        onClick={() => abrirCategoria(c)}
-                      >
-                        Editar
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          setError(null);
-                          setEliminando(c);
-                        }}
-                      >
-                        Eliminar
-                      </Button>
+                    <div className="flex justify-end">
+                      <MenuAcciones
+                        etiqueta={`Acciones de ${c.nombre}`}
+                        acciones={[
+                          { etiqueta: "Editar", icono: PencilIcon, alSeleccionar: () => abrirCategoria(c) },
+                          {
+                            etiqueta: "Eliminar",
+                            icono: Trash2Icon,
+                            destructiva: true,
+                            alSeleccionar: () => {
+                              setError(null);
+                              setEliminando(c);
+                            },
+                          },
+                        ]}
+                      />
                     </div>
                   </TableCell>
                 )}
@@ -834,18 +532,198 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
         </TabsContent>
       </Tabs>
 
-      {/* MOD-23: kardex del producto (TBL-48) en panel lateral */}
+      {panel === "entrada" && (
+        <DialogoFormulario
+          titulo="Entrada de producto al almacén"
+          icono={PackagePlusIcon}
+          ancho="amplio"
+          etiquetaEnviar="Registrar entrada"
+          etiquetaEnviando="Registrando…"
+          enviando={guardando}
+          error={errorGeneral(error, ["productoId", "nombre", "categoriaId", "codigoBarras", "stockMinimo", "precioVenta", "descripcion", "cantidad", "observacion"])}
+          alEnviar={() => void registrar()}
+          alCerrar={cerrarPanel}
+        >
+          <div className="flex items-center gap-2">
+            <Switch id="entrada-nuevo" checked={entrada.esNuevo} onCheckedChange={(v) => setEntrada({ ...entrada, esNuevo: v })} />
+            <Label htmlFor="entrada-nuevo">Es producto nuevo</Label>
+          </div>
+          <div className={rejilla}>
+            {!entrada.esNuevo ? (
+              <Campo id="entrada-producto" etiqueta="Producto" error={msg("productoId")}>
+                <NativeSelect value={entrada.productoId} onChange={(e) => setEntrada({ ...entrada, productoId: e.target.value })}>
+                  <option value="">Seleccione…</option>
+                  {productos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.codigo} · {p.nombre} (stock {p.stockActual})
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Campo>
+            ) : (
+              <>
+                <Campo id="entrada-nombre" etiqueta="Nombre" error={msg("nombre")}>
+                  <Input maxLength={120} value={entrada.nombre} onChange={(e) => setEntrada({ ...entrada, nombre: e.target.value })} />
+                </Campo>
+                <Campo id="entrada-categoria" etiqueta="Categoría" error={msg("categoriaId")}>
+                  <NativeSelect value={entrada.categoriaId} onChange={(e) => setEntrada({ ...entrada, categoriaId: e.target.value })}>
+                    <option value="">Seleccione…</option>
+                    {categoriasProducto.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre} ({c.subcategoria === "ACCESORIO" ? "Accesorio" : "Repuesto"})
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Campo>
+                <Campo id="entrada-barras" etiqueta="Código de barras / QR (opcional)" error={msg("codigoBarras")}>
+                  <Input placeholder="Escanee o digite" value={entrada.codigoBarras} onChange={(e) => setEntrada({ ...entrada, codigoBarras: e.target.value })} />
+                </Campo>
+                <Campo id="entrada-minimo" etiqueta="Stock mínimo (opcional)" error={msg("stockMinimo")}>
+                  <Input inputMode="numeric" value={entrada.stockMinimo} onChange={(e) => setEntrada({ ...entrada, stockMinimo: e.target.value })} />
+                </Campo>
+                <Campo id="entrada-precio" etiqueta="Precio de venta S/ (opcional)" error={msg("precioVenta")}>
+                  <Input inputMode="decimal" placeholder="0.00" value={entrada.precioVenta} onChange={(e) => setEntrada({ ...entrada, precioVenta: e.target.value })} />
+                </Campo>
+                <Campo id="entrada-descripcion" etiqueta="Descripción (opcional)" error={msg("descripcion")}>
+                  <Input maxLength={300} value={entrada.descripcion} onChange={(e) => setEntrada({ ...entrada, descripcion: e.target.value })} />
+                </Campo>
+              </>
+            )}
+            <Campo id="entrada-cantidad" etiqueta={entrada.esNuevo ? "Cantidad inicial" : "Cantidad ingresada"} error={msg("cantidad")}>
+              <Input inputMode="numeric" value={entrada.cantidad} onChange={(e) => setEntrada({ ...entrada, cantidad: e.target.value })} />
+            </Campo>
+            <Campo id="entrada-referencia" etiqueta="Referencia (proveedor, guía)" error={msg("observacion")}>
+              <Input maxLength={200} value={entrada.observacion} onChange={(e) => setEntrada({ ...entrada, observacion: e.target.value })} />
+            </Campo>
+          </div>
+        </DialogoFormulario>
+      )}
+
+      {panel === "salida" && (
+        <DialogoFormulario
+          titulo="Salida de producto del almacén"
+          icono={PackageMinusIcon}
+          ancho="amplio"
+          etiquetaEnviar="Registrar salida"
+          etiquetaEnviando="Registrando…"
+          enviando={guardando}
+          error={errorGeneral(error, ["productoId", "destinoTipo", "destinoId", "cantidad"])}
+          alEnviar={() => void registrar()}
+          alCerrar={cerrarPanel}
+        >
+          <div className={rejilla}>
+            <Campo id="salida-producto" etiqueta="Producto" error={msg("productoId")}>
+              <NativeSelect value={salida.productoId} onChange={(e) => setSalida({ ...salida, productoId: e.target.value })}>
+                <option value="">Seleccione…</option>
+                {productos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.codigo} · {p.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo id="salida-stock" etiqueta="Stock disponible">
+              <Input disabled value={productoSalida ? `${productoSalida.stockActual} unidades` : "—"} />
+            </Campo>
+            <Campo id="salida-destino" etiqueta="Destino" error={msg("destinoTipo")}>
+              <NativeSelect value={salida.destinoTipo} onChange={(e) => void elegirDestino(e.target.value)}>
+                <option value="">Seleccione…</option>
+                <option value="MECANICO">Mecánico (taller)</option>
+                <option value="CLIENTE">Cliente (mostrador)</option>
+              </NativeSelect>
+            </Campo>
+            <Campo id="salida-destinatario" etiqueta="Destinatario" error={msg("destinoId")}>
+              <NativeSelect value={salida.destinoId} disabled={!salida.destinoTipo} onChange={(e) => setSalida({ ...salida, destinoId: e.target.value })}>
+                <option value="">Seleccione…</option>
+                {destinatarios.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            <Campo id="salida-cantidad" etiqueta="Cantidad a retirar" error={msg("cantidad")}>
+              <Input inputMode="numeric" value={salida.cantidad} onChange={(e) => setSalida({ ...salida, cantidad: e.target.value })} />
+            </Campo>
+            <Campo id="salida-observacion" etiqueta="Observación (opcional)">
+              <Input maxLength={200} value={salida.observacion} onChange={(e) => setSalida({ ...salida, observacion: e.target.value })} />
+            </Campo>
+          </div>
+        </DialogoFormulario>
+      )}
+
+      {mostrarCategoria && (
+        <DialogoFormulario
+          titulo={editandoCategoria ? `Editar categoría ${editandoCategoria.nombre}` : "Nueva categoría"}
+          icono={editandoCategoria ? PencilIcon : PackageIcon}
+          enviando={guardando}
+          error={errorGeneral(error, ["nombre", "tipo", "subcategoria"])}
+          alEnviar={() => void guardarCategoria()}
+          alCerrar={() => {
+            setMostrarCategoria(false);
+            setError(null);
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="categoria-nombre" etiqueta="Nombre" error={msg("nombre")}>
+              <Input maxLength={80} value={formCategoria.nombre} onChange={(e) => setFormCategoria({ ...formCategoria, nombre: e.target.value })} />
+            </Campo>
+            <Campo id="categoria-tipo" etiqueta="Tipo" error={msg("tipo")}>
+              <NativeSelect
+                value={formCategoria.tipo}
+                onChange={(e) =>
+                  // Al pasar a Motos o Servicios se limpia la subcategoría.
+                  setFormCategoria({
+                    ...formCategoria,
+                    tipo: e.target.value,
+                    subcategoria: conSub(e.target.value) ? formCategoria.subcategoria : "",
+                  })
+                }
+              >
+                <option value="">Seleccione…</option>
+                {Object.entries(TIPOS).map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+            {conSub(formCategoria.tipo) && (
+              <Campo id="categoria-subcategoria" etiqueta="Subcategoría" error={msg("subcategoria")}>
+                <NativeSelect value={formCategoria.subcategoria} onChange={(e) => setFormCategoria({ ...formCategoria, subcategoria: e.target.value })}>
+                  <option value="">Seleccione…</option>
+                  <option value="REPUESTO">Repuesto</option>
+                  <option value="ACCESORIO">Accesorio</option>
+                </NativeSelect>
+              </Campo>
+            )}
+            <Campo id="categoria-descripcion" etiqueta="Descripción (opcional)">
+              <Input maxLength={300} value={formCategoria.descripcion} onChange={(e) => setFormCategoria({ ...formCategoria, descripcion: e.target.value })} />
+            </Campo>
+          </div>
+        </DialogoFormulario>
+      )}
+
       {kardex && (
-        <PanelLateral
+        <DialogoDetalle
+          icono={HistoryIcon}
           titulo={`Kardex de ${kardex.producto.nombre}`}
-          descripcion={
+          subtitulo="Entradas y salidas del producto, con el saldo después de cada movimiento."
+          estado={
             <EtiquetaEstado tono={TONO_SEMAFORO[kardex.producto.semaforo]} punto>
               Stock {kardex.producto.stockActual} · {SEMAFORO[kardex.producto.semaforo]}
             </EtiquetaEstado>
           }
+          secciones={[
+            {
+              campos: [
+                { etiqueta: "Código", valor: kardex.producto.codigo },
+                { etiqueta: "Categoría", valor: kardex.producto.categoria },
+              ],
+            },
+          ]}
+          ancho="extra"
           alCerrar={() => setKardex(null)}
-          className="sm:max-w-2xl"
-          pie={<Button onClick={() => setKardex(null)}>Cerrar</Button>}
         >
           {kardex.movimientos.length === 0 ? (
             <Alerta tono="info">El producto no registra movimientos.</Alerta>
@@ -865,13 +743,9 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                 <TableRow key={m.id}>
                   <TableCell>{fechaHora(m.fecha)}</TableCell>
                   <TableCell>
-                    <EtiquetaEstado tono={m.tipo === "ENTRADA" ? "verde" : "azul"}>
-                      {m.tipo === "ENTRADA" ? "Entrada" : "Salida"}
-                    </EtiquetaEstado>
+                    <EtiquetaEstado tono={m.tipo === "ENTRADA" ? "verde" : "azul"}>{m.tipo === "ENTRADA" ? "Entrada" : "Salida"}</EtiquetaEstado>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {m.tipo === "ENTRADA" ? `+${m.cantidad}` : `−${m.cantidad}`}
-                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{m.tipo === "ENTRADA" ? `+${m.cantidad}` : `−${m.cantidad}`}</TableCell>
                   <TableCell className="text-right tabular-nums">{m.stockResultante}</TableCell>
                   <TableCell className="whitespace-normal">
                     {m.ordenServicio
@@ -888,30 +762,19 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
               ))}
             </TablaDatos>
           )}
-        </PanelLateral>
+        </DialogoDetalle>
       )}
 
-      {/* Confirmación de borrado físico (CU-INV-03) */}
       {eliminando && (
-        <Dialogo
+        <DialogoConfirmacion
           titulo="Eliminar categoría"
+          descripcion={`¿Eliminar definitivamente la categoría «${eliminando.nombre}»? Esta acción no se puede deshacer.`}
+          etiquetaConfirmar="Eliminar definitivamente"
+          procesando={guardando}
+          error={errorGeneral(error)}
+          alConfirmar={() => void confirmarEliminacion()}
           alCerrar={() => setEliminando(null)}
-          pie={
-            <>
-              <Button variant="secondary" onClick={() => setEliminando(null)}>
-                Cancelar
-              </Button>
-              <Button variant="destructive" onClick={() => void confirmarEliminacion()}>
-                Eliminar definitivamente
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm">
-            ¿Eliminar definitivamente la categoría «{eliminando.nombre}»? Esta acción no se puede deshacer.
-          </p>
-          <MensajeError error={error} />
-        </Dialogo>
+        />
       )}
     </section>
   );

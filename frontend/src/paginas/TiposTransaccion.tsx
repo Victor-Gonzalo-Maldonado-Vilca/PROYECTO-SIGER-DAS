@@ -3,13 +3,16 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposTipoTransaccion, type FormularioTipo } from '../componentes/CamposTipoTransaccion';
 import { DetalleTipo, EliminarTipo, nombreEstado } from '../componentes/ModalesTipoTransaccion';
-import { SearchIcon, TagsIcon, PlusIcon } from 'lucide-react';
+import { EyeIcon, PencilIcon, SearchIcon, TagsIcon, Trash2Icon } from 'lucide-react';
+import { toast } from 'sonner';
 import { Alerta } from '@/componentes/Alerta';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -35,7 +38,6 @@ export default function TiposTransaccion() {
   const consultas = useQueryClient();
   const [busqueda, setBusqueda] = useState(SIN_FILTRO);
   const [filtro, setFiltro] = useState(SIN_FILTRO);
-  const [exito, setExito] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [detalle, setDetalle] = useState<TipoTransaccionNegocio | null>(null);
   const [aEliminar, setAEliminar] = useState<TipoTransaccionNegocio | null>(null);
@@ -46,7 +48,7 @@ export default function TiposTransaccion() {
   });
   const refrescar = () => consultas.invalidateQueries({ queryKey: ['tipos-transaccion'] });
   const terminar = (mensaje: string) => {
-    setExito(mensaje);
+    toast.success(mensaje);
     setFormulario(null);
     setAEliminar(null);
     return refrescar();
@@ -81,7 +83,6 @@ export default function TiposTransaccion() {
   });
 
   const limpiarAvisos = () => {
-    setExito(null);
     guardar.reset();
     verDetalle.reset();
     abrirEdicion.reset();
@@ -101,12 +102,6 @@ export default function TiposTransaccion() {
     void refrescar();
   };
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
-    if (formulario) guardar.mutate(formulario);
-  };
-
   const errorLectura = lista.error ?? verDetalle.error ?? abrirEdicion.error ?? verificar.error;
   const errorGuardado = guardar.error ? leerErrorApi(guardar.error) : null;
   const tipos = lista.data ?? [];
@@ -117,44 +112,10 @@ export default function TiposTransaccion() {
       <EncabezadoPagina
         icono={TagsIcon}
         titulo="Tipos de transacción"
-        acciones={
-          !formulario && (
-            <Button onClick={abrir(() => setFormulario({ form: VACIO }))}>
-              <PlusIcon data-icon="inline-start" />
-              Nuevo Tipo de Transacción
-            </Button>
-          )
-        }
+        acciones={<BotonNuevo entidad="tipo de transacción" onClick={abrir(() => setFormulario({ form: VACIO }))} />}
       />
 
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
       {errorLectura && <Alerta tono="error">{leerErrorApi(errorLectura).mensaje}</Alerta>}
-
-      {formulario && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{formulario.id ? 'Editar tipo de transacción' : 'Registrar tipo de transacción'}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="flex flex-col gap-4" onSubmit={enviar} noValidate>
-              <CamposTipoTransaccion
-                form={formulario.form}
-                error={errorGuardado}
-                cambiar={(campo, valor) => setFormulario({ ...formulario, form: { ...formulario.form, [campo]: valor } })}
-              />
-              {errorGuardado && !['nombre', 'estado', 'descripcion'].includes(errorGuardado.campo ?? '') && <Alerta tono="error">{errorGuardado.mensaje}</Alerta>}
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="secondary" disabled={guardar.isPending} onClick={abrir(() => setFormulario(null))}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={guardar.isPending}>
-                  {guardar.isPending ? 'Guardando…' : 'Guardar'}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">Listado de tipos</h2>
@@ -194,7 +155,7 @@ export default function TiposTransaccion() {
         </form>
         <p className="text-sm text-muted-foreground">Total de registros: {tipos.length}</p>
         <TablaDatos
-          columnas={['Código', 'Nombre', 'Descripción', 'Estado', { contenido: 'Acciones', className: 'text-right' }]}
+          columnas={['Código', 'Nombre', 'Descripción', 'Estado', { contenido: <span className="sr-only">Acciones</span>, className: 'w-12' }]}
           filas={tipos.length}
           cargando={lista.isPending}
           vacio={{
@@ -217,16 +178,15 @@ export default function TiposTransaccion() {
                 </EtiquetaEstado>
               </TableCell>
               <TableCell>
-                <div className="flex flex-wrap justify-end gap-1">
-                  <Button variant="secondary" size="sm" onClick={abrir(() => verDetalle.mutate(t.id))}>
-                    Ver Detalle
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={abrir(() => abrirEdicion.mutate(t.id))}>
-                    Editar
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={abrir(() => verificar.mutate(t.id))}>
-                    Eliminar
-                  </Button>
+                <div className="flex justify-end">
+                  <MenuAcciones
+                    etiqueta={`Acciones de ${t.nombre}`}
+                    acciones={[
+                      { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: abrir(() => verDetalle.mutate(t.id)) },
+                      { etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: abrir(() => abrirEdicion.mutate(t.id)) },
+                      { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: abrir(() => verificar.mutate(t.id)) },
+                    ]}
+                  />
                 </div>
               </TableCell>
             </TableRow>
@@ -235,6 +195,23 @@ export default function TiposTransaccion() {
       </div>
 
       {detalle && <DetalleTipo tipo={detalle} cerrar={() => setDetalle(null)} />}
+
+      {formulario && (
+        <DialogoFormulario
+          titulo={formulario.id ? 'Editar tipo de transacción' : 'Registrar tipo de transacción'}
+          icono={formulario.id ? PencilIcon : TagsIcon}
+          enviando={guardar.isPending}
+          error={errorGuardado && !['nombre', 'estado', 'descripcion'].includes(errorGuardado.campo ?? '') ? errorGuardado.mensaje : null}
+          alEnviar={() => guardar.mutate(formulario)}
+          alCerrar={abrir(() => setFormulario(null))}
+        >
+          <CamposTipoTransaccion
+            form={formulario.form}
+            error={errorGuardado}
+            cambiar={(campo, valor) => setFormulario({ ...formulario, form: { ...formulario.form, [campo]: valor } })}
+          />
+        </DialogoFormulario>
+      )}
 
       {aEliminar && (
         <EliminarTipo

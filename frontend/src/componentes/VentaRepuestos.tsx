@@ -1,27 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { cloneElement, useState, type FormEvent, type ReactElement } from 'react';
+import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import { toast } from 'sonner';
 import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Spinner } from '@/componentes/ui/spinner';
 import type { Producto, ResultadoVentaRepuesto } from '../tipos';
 import { PlusIcon, XIcon } from 'lucide-react';
 
 // MOD-03 venta de repuestos (D4 de Docs/integrante-3.md): soporte sin ILA propia.
-
-// Etiqueta + control propios: las pruebas leen aria-invalid="false", que Campo no emite.
-function CampoVenta({ id, etiqueta, children }: { id: string; etiqueta: string; children: ReactElement<Record<string, unknown>> }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{etiqueta}</Label>
-      {cloneElement(children, { id })}
-    </div>
-  );
-}
 
 const LINEA_VACIA = { productoId: '', cantidad: '1' };
 
@@ -48,7 +39,8 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
             .map((l) => ({ productoId: Number(l.productoId), cantidad: Number(l.cantidad) })),
         })
       ).data,
-    onSuccess: async () => {
+    onSuccess: async (r) => {
+      toast.success(r.mensaje);
       setClienteId('');
       setLineas([LINEA_VACIA]);
       await Promise.all([cache.invalidateQueries({ queryKey: ['inventario'] }), alVender()]);
@@ -83,7 +75,6 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-4" onSubmit={enviar} noValidate>
-          {vender.data && <Alerta tono="exito">{vender.data.mensaje}</Alerta>}
           {vender.data?.notificaciones.map((n) => (
             <Alerta key={n.mensaje} tono="aviso">
               {n.mensaje}
@@ -94,7 +85,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
           {productos.data?.length === 0 && <p className="text-sm text-muted-foreground">No hay repuestos registrados.</p>}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <CampoVenta id="venta-cliente" etiqueta="Cliente">
+            <Campo id="venta-cliente" etiqueta="Cliente">
               <NativeSelect
                 value={clienteId}
                 aria-invalid={detalleError?.campo === 'clienteId'}
@@ -107,12 +98,12 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
                   </option>
                 ))}
               </NativeSelect>
-            </CampoVenta>
+            </Campo>
           </div>
 
           {lineas.map((linea, i) => (
             <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]" key={i}>
-              <CampoVenta id={`venta-repuesto-${i}`} etiqueta={`Repuesto ${i + 1}`}>
+              <Campo id={`venta-repuesto-${i}`} etiqueta={`Repuesto ${i + 1}`}>
                 <NativeSelect
                   value={linea.productoId}
                   aria-invalid={detalleError?.campo === 'items'}
@@ -129,10 +120,10 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
                     </option>
                   ))}
                 </NativeSelect>
-              </CampoVenta>
-              <CampoVenta id={`venta-cantidad-${i}`} etiqueta={`Cantidad ${i + 1}`}>
+              </Campo>
+              <Campo id={`venta-cantidad-${i}`} etiqueta={`Cantidad ${i + 1}`}>
                 <Input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
-              </CampoVenta>
+              </Campo>
               {lineas.length > 1 && (
                 <Button type="button" variant="secondary" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
                   <XIcon data-icon="inline-start" />

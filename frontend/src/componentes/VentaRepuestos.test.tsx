@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/cliente';
 import VentaRepuestos from './VentaRepuestos';
 
+vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
+const { toast } = await import('sonner');
+
 // S38: soporte de MOD-03; la red se simula sobre el mismo cliente `api`.
 
 const CLIENTES = [{ id: 7, nombre: 'Ana Quispe' }];
@@ -43,6 +46,7 @@ describe('VentaRepuestos', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.mocked(toast.success).mockClear();
   });
 
   it('envía cliente y líneas como números, sin las líneas vacías', async () => {
@@ -56,7 +60,7 @@ describe('VentaRepuestos', () => {
     pulsar('Agregar repuesto');
     pulsar('Registrar venta');
 
-    await screen.findByText('Venta registrada');
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Venta registrada'));
     expect(post).toHaveBeenCalledExactlyOnceWith('/inventario/ventas-repuesto', {
       clienteId: 7,
       items: [
@@ -87,8 +91,9 @@ describe('VentaRepuestos', () => {
     pulsar('Agregar repuesto');
     pulsar('Registrar venta');
 
-    await screen.findByText('Venta registrada');
-    expect(screen.getByText(ALERTA)).toBeTruthy();
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Venta registrada'));
+    expect(await screen.findByText(ALERTA)).toBeTruthy();
+    expect(screen.queryByText('Venta registrada')).toBeNull();
     await waitFor(() => expect(alVender).toHaveBeenCalledOnce());
     expect(campo('Cliente').value).toBe('');
     expect(campo('Repuesto 1').value).toBe('');
