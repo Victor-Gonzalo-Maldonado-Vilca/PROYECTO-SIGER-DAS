@@ -49,6 +49,7 @@ Quien entrega una dependencia la integra a `main` primero: tabla y repositorio, 
 
 | Aviso | Para | Qué hacer |
 |---|---|---|
+| Despliegue (rama `integrante-1-despliegue`): frontend en Vercel, backend en Render y base en Neon; archivos `render.yaml`, `frontend/vercel.json` y `db/cargar-neon.sh`; variable nueva `DB_SSL` (sin definir en local). La contraseña de los usuarios de prueba ya no está escrita en el repositorio | Todos | Nada en local. Un script nuevo de `db/init` también hay que aplicarlo en Neon: [Volver a desplegar](Docs/despliegue.md#volver-a-desplegar). La contraseña se pide al equipo. |
 | Rediseño de la interfaz (rama `integrante-1-rediseno-web-v2`): React + Tailwind + shadcn/ui; se borraron `frontend/src/estilos.css` y `DESIGN_SYSTEM.md`; dependencias nuevas `cmdk`, `sonner`, `recharts`, `jspdf` y `html2canvas-pro` (ADR 0006-0010, en Propuesta). Sin cambios en el backend ni en `db/init` | Todos | Correr `pnpm install` en `frontend/`. Pantallas nuevas: componentes de `frontend/src/componentes/` y reglas de `DESIGN.md` (§8 modales; Buscar antes que Limpiar filtro; montos con `soles()`). Revisar y votar las ADR 0006-0010. |
 | Ya están en `main` los scripts `061` a `065` (MOD-09) | Todos | Aplicarlos en la base local: [Después de actualizar `main`](Docs/ejecucion.md#después-de-actualizar-main). |
 | El kardex ahora se ordena por el orden real de los movimientos (PR #9, MOD-03) | Integrante 3 | Tenerlo en cuenta: no ordenar movimientos por `fecha`, que es la hora de inicio de la transacción. |

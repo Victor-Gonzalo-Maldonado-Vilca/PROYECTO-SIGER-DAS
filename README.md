@@ -47,6 +47,7 @@ Cada integrante trabaja en su rama `integrante-1`, `integrante-2` o `integrante-
 | Tema | Documento |
 |---|---|
 | Índice general | [Docs/](Docs/README.md) |
+| Despliegue (Vercel, Render y Neon) | [Docs/despliegue.md](Docs/despliegue.md) |
 | Arquitectura | [Docs/arquitectura.md](Docs/arquitectura.md) |
 | Decisiones (ADR) | [Docs/adr/](Docs/adr/README.md) |
 | Avance por caso de uso | [Docs/avance.md](Docs/avance.md) |
