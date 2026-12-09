@@ -1,6 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ComponentProps, type FormEvent } from 'react';
+import { PlusIcon, WrenchIcon } from 'lucide-react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
-import EditarOrden from './EditarOrden';
+import { Alerta } from '@/componentes/Alerta';
+import { Buscador } from '@/componentes/Buscador';
+import { Campo } from '@/componentes/Campo';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardFooter, CardHeader } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { TableCell, TableRow } from '@/componentes/ui/table';
+import { Textarea } from '@/componentes/ui/textarea';
+import EditarOrden, { TONO_ORDEN } from './EditarOrden';
 import EliminarOrden from './EliminarOrden';
 import RepuestosOrden from './RepuestosOrden';
 
@@ -45,6 +58,10 @@ const ESTADO: Record<string, string> = {
   CANCELADO: 'Cancelado',
 };
 const SERVICIO: Record<string, string> = { MANTENIMIENTO: 'Mantenimiento', REPARACION: 'Reparación' };
+const CAMPOS = ['nombresCliente', 'telefono', 'documento', 'placa', 'color', 'modelo', 'tipoServicio', 'descripcion'];
+const textoError = (e: ErrorApi) => (e.codigo ? `${e.codigo}: ${e.mensaje}` : e.mensaje);
+const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
+const rejilla = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
 export default function OrdenesServicio() {
   const [abierto, setAbierto] = useState(false);
@@ -157,177 +174,164 @@ export default function OrdenesServicio() {
     }
   };
 
-  const campo = (nombre: keyof Formulario, etiqueta: string, codigo: string, props: Record<string, unknown> = {}) => (
-    <label className={error?.campo === nombre ? 'invalido' : ''}>
-      {etiqueta} <span className="sutil">({codigo})</span>
-      <input
-        value={form[nombre]}
-        onChange={(e) => setForm({ ...form, [nombre]: e.target.value })}
-        aria-invalid={error?.campo === nombre}
-        {...props}
-      />
-    </label>
+  const errorDe = (nombre: string) => (error?.campo === nombre ? textoError(error) : undefined);
+  const errorEnCampo = error?.campo !== undefined && CAMPOS.includes(error.campo);
+  const campo = (nombre: keyof Formulario, etiqueta: string, codigo: string, props: ComponentProps<'input'> = {}) => (
+    <Campo id={`orden-${nombre}`} etiqueta={`${etiqueta} (${codigo})`} error={errorDe(nombre)}>
+      <Input value={form[nombre]} onChange={(e) => setForm({ ...form, [nombre]: e.target.value })} {...props} />
+    </Campo>
   );
+  const sinPanel = !abierto && editando === null && repuestosDe === null && detalleDe === null && eliminando === null;
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Órdenes de servicio</h2>
-        {!abierto && editando === null && repuestosDe === null && detalleDe === null && eliminando === null && (
-          <button onClick={() => void nuevo()}>Nueva orden</button>
-        )}
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={WrenchIcon}
+        titulo="Órdenes de servicio"
+        acciones={
+          sinPanel && (
+            <Button onClick={() => void nuevo()}>
+              <PlusIcon data-icon="inline-start" />
+              Nueva orden
+            </Button>
+          )
+        }
+      />
 
-      {aviso && <p className="mensaje exito">{aviso}</p>}
+      {aviso && <Alerta tono="exito">{aviso}</Alerta>}
       {editando !== null && <EditarOrden key={editando} ordenId={editando} alCerrar={cerrarEdicion} />}
       {detalleDe !== null && <EditarOrden key={`d${detalleDe}`} ordenId={detalleDe} soloLectura alCerrar={cerrarEdicion} />}
       {eliminando !== null && <EliminarOrden key={`e${eliminando}`} ordenId={eliminando} alCerrar={cerrarEdicion} />}
       {repuestosDe !== null && <RepuestosOrden key={repuestosDe} ordenId={repuestosDe} alCerrar={cerrarEdicion} />}
 
       {exito && (
-        <p className="mensaje exito">
+        <Alerta tono="exito">
           {exito.mensaje}: <strong>{exito.nroOrden}</strong> · Estado: {ESTADO[exito.estado] ?? exito.estado}
-        </p>
+        </Alerta>
       )}
 
       {abierto && (
-        <form className="tarjeta" onSubmit={guardar} noValidate>
-          <div className="encabezado">
-            <h3>Recepción de motocicleta</h3>
-            {cabecera && (
-              <span className="sutil">
-                N.° {cabecera.nroOrdenReferencial} (referencial) · {new Date(cabecera.fecha).toLocaleString('es-PE')}
-              </span>
-            )}
-          </div>
+        <Card>
+          <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
+            <CardHeader>
+              <h2 className="text-base font-semibold">Recepción de motocicleta</h2>
+              {cabecera && (
+                <span className="text-sm text-muted-foreground">
+                  N.° {cabecera.nroOrdenReferencial} (referencial) · {new Date(cabecera.fecha).toLocaleString('es-PE')}
+                </span>
+              )}
+            </CardHeader>
 
-          <h4 className="subtitulo">Cliente</h4>
-          <div className="rejilla">
-            {campo('nombresCliente', 'Nombres', 'INP-01', { autoFocus: true, maxLength: 150 })}
-            {campo('telefono', 'Teléfono', 'INP-02', { inputMode: 'tel', placeholder: '959123456' })}
-            {campo('documento', 'DNI / RUC (opcional)', 'no figura en INT-001', { inputMode: 'numeric', maxLength: 11 })}
-          </div>
+            <CardContent className="flex flex-col gap-4">
+              <h3 className={subtitulo}>Cliente</h3>
+              <div className={rejilla}>
+                {campo('nombresCliente', 'Nombres', 'INP-01', { autoFocus: true, maxLength: 150 })}
+                {campo('telefono', 'Teléfono', 'INP-02', { inputMode: 'tel', placeholder: '959123456' })}
+                {campo('documento', 'DNI / RUC (opcional)', 'no figura en INT-001', { inputMode: 'numeric', maxLength: 11 })}
+              </div>
 
-          <h4 className="subtitulo">Motocicleta</h4>
-          <div className="rejilla">
-            {campo('placa', 'Placa', 'INP-03', { placeholder: '1234-AB', style: { textTransform: 'uppercase' } })}
-            {campo('color', 'Color (opcional)', 'INP-04', { maxLength: 30 })}
-            {campo('modelo', 'Modelo (opcional)', 'INP-05', { maxLength: 50 })}
-          </div>
+              <h3 className={subtitulo}>Motocicleta</h3>
+              <div className={rejilla}>
+                {campo('placa', 'Placa', 'INP-03', { placeholder: '1234-AB', className: 'uppercase' })}
+                {campo('color', 'Color (opcional)', 'INP-04', { maxLength: 30 })}
+                {campo('modelo', 'Modelo (opcional)', 'INP-05', { maxLength: 50 })}
+              </div>
 
-          <h4 className="subtitulo">Servicio</h4>
-          <div className="rejilla">
-            <label className={error?.campo === 'tipoServicio' ? 'invalido' : ''}>
-              Tipo de servicio <span className="sutil">(SEL-01)</span>
-              <select value={form.tipoServicio} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
-                <option value="">Seleccione…</option>
-                <option value="MANTENIMIENTO">Mantenimiento</option>
-                <option value="REPARACION">Reparación</option>
-              </select>
-            </label>
-          </div>
-          <label className={`ancho ${error?.campo === 'descripcion' ? 'invalido' : ''}`}>
-            Descripción de la falla o requerimiento <span className="sutil">(INP-06)</span>
-            <textarea
-              rows={3}
-              maxLength={500}
-              value={form.descripcion}
-              onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-            />
-          </label>
+              <h3 className={subtitulo}>Servicio</h3>
+              <div className={rejilla}>
+                <Campo id="orden-tipoServicio" etiqueta="Tipo de servicio (SEL-01)" error={errorDe('tipoServicio')}>
+                  <NativeSelect value={form.tipoServicio} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
+                    <option value="">Seleccione…</option>
+                    <option value="MANTENIMIENTO">Mantenimiento</option>
+                    <option value="REPARACION">Reparación</option>
+                  </NativeSelect>
+                </Campo>
+              </div>
+              <Campo id="orden-descripcion" etiqueta="Descripción de la falla o requerimiento (INP-06)" error={errorDe('descripcion')}>
+                <Textarea rows={3} maxLength={500} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} />
+              </Campo>
 
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
+              {error && !errorEnCampo && (
+                <Alerta tono="error">
+                  {error.codigo && <strong>{error.codigo}: </strong>}
+                  {error.mensaje}
+                </Alerta>
+              )}
+            </CardContent>
+
+            <CardFooter>
+              <Button type="button" variant="secondary" onClick={cancelar} disabled={guardando}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={guardando}>
+                {guardando ? 'Guardando…' : 'Guardar'}
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Órdenes registradas</h3>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">Órdenes registradas</h2>
           <form
-            className="busqueda"
+            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void cargar(busqueda.trim());
             }}
           >
-            <input placeholder="N.° de orden, placa o cliente" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-            <button type="submit" className="secundario">
+            <Buscador etiqueta="Buscar órdenes" placeholder="N.° de orden, placa o cliente" valor={busqueda} alCambiar={setBusqueda} className="w-64" />
+            <Button type="submit" variant="secondary">
               Buscar
-            </button>
+            </Button>
           </form>
         </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° orden</th>
-                <th>Recepción</th>
-                <th>Cliente</th>
-                <th>Teléfono</th>
-                <th>Placa</th>
-                <th>Servicio</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordenes.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="sutil">
-                    {buscado ? 'No se encontraron órdenes de servicio con el criterio ingresado.' : 'Aún no hay órdenes registradas.'}
-                  </td>
-                </tr>
-              ) : (
-                ordenes.map((o) => (
-                  <tr key={o.id}>
-                    <td>{o.nroOrden}</td>
-                    <td>{new Date(o.fechaRecepcion).toLocaleString('es-PE')}</td>
-                    <td>{o.cliente}</td>
-                    <td>{o.telefono ?? '—'}</td>
-                    <td>{o.placa ?? '—'}</td>
-                    <td>{SERVICIO[o.tipoServicio] ?? o.tipoServicio}</td>
-                    <td className="ajustar">{o.descripcion}</td>
-                    <td>
-                      <span className={`estado ${o.estado}`}>{ESTADO[o.estado] ?? o.estado}</span>
-                    </td>
-                    <td>
-                      {/* BTN-05 Ver detalle (ILA-0002) */}
-                      <button className="secundario" onClick={() => abrirPanel('detalle', o.id)}>
-                        Ver detalle
-                      </button>{' '}
-                      {/* BTN-03 Editar (las órdenes Entregado/Cancelado se abren en solo lectura) */}
-                      <button className="secundario" onClick={() => editar(o.id)}>
-                        {o.estado === 'ENTREGADO' || o.estado === 'CANCELADO' ? 'Ver' : 'Editar'}
-                      </button>{' '}
-                      {/* ILA-0005: INT-005 repuestos de la orden */}
-                      <button className="secundario" onClick={() => verRepuestos(o.id)}>
-                        Repuestos
-                      </button>{' '}
-                      {/* ILA-0004: BTN-04 Eliminar (el backend valida estado y movimientos) */}
-                      <button className="secundario" onClick={() => abrirPanel('eliminar', o.id)}>
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <TablaDatos
+          columnas={['N.° orden', 'Recepción', 'Cliente', 'Teléfono', 'Placa', 'Servicio', 'Descripción', 'Estado', '']}
+          filas={ordenes.length}
+          vacio={{
+            titulo: buscado ? 'No se encontraron órdenes de servicio con el criterio ingresado.' : 'Aún no hay órdenes registradas.',
+            icono: WrenchIcon,
+          }}
+        >
+          {ordenes.map((o) => (
+            <TableRow key={o.id}>
+              <TableCell>{o.nroOrden}</TableCell>
+              <TableCell>{new Date(o.fechaRecepcion).toLocaleString('es-PE')}</TableCell>
+              <TableCell>{o.cliente}</TableCell>
+              <TableCell>{o.telefono ?? '—'}</TableCell>
+              <TableCell>{o.placa ?? '—'}</TableCell>
+              <TableCell>{SERVICIO[o.tipoServicio] ?? o.tipoServicio}</TableCell>
+              <TableCell className="max-w-64 whitespace-normal">{o.descripcion}</TableCell>
+              <TableCell>
+                <EtiquetaEstado tono={TONO_ORDEN[o.estado] ?? 'gris'} punto>
+                  {ESTADO[o.estado] ?? o.estado}
+                </EtiquetaEstado>
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-wrap justify-end gap-1">
+                  {/* BTN-05 Ver detalle (ILA-0002) */}
+                  <Button variant="secondary" size="sm" onClick={() => abrirPanel('detalle', o.id)}>
+                    Ver detalle
+                  </Button>
+                  {/* BTN-03 Editar (las órdenes Entregado/Cancelado se abren en solo lectura) */}
+                  <Button variant="secondary" size="sm" onClick={() => editar(o.id)}>
+                    {o.estado === 'ENTREGADO' || o.estado === 'CANCELADO' ? 'Ver' : 'Editar'}
+                  </Button>
+                  {/* ILA-0005: INT-005 repuestos de la orden */}
+                  <Button variant="secondary" size="sm" onClick={() => verRepuestos(o.id)}>
+                    Repuestos
+                  </Button>
+                  {/* ILA-0004: BTN-04 Eliminar (el backend valida estado y movimientos) */}
+                  <Button variant="destructive" size="sm" onClick={() => abrirPanel('eliminar', o.id)}>
+                    Eliminar
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
     </section>
   );

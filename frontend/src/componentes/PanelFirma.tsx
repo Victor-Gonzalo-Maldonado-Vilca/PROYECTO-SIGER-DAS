@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 /**
  * PAD-01 — panel de digitalización de la firma del cliente.
@@ -11,8 +12,8 @@ export interface PanelFirmaRef {
   limpiar: () => void;
 }
 
-export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: boolean) => void }>(
-  function PanelFirma({ alCambiar }, ref) {
+export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: boolean) => void; invalido?: boolean }>(
+  function PanelFirma({ alCambiar, invalido }, ref) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const dibujando = useRef(false);
     const [tieneTrazo, setTieneTrazo] = useState(false);
@@ -32,6 +33,7 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
         ctx.lineWidth = 2.2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        // La firma se exporta como PNG con tinta oscura, por eso el papel es siempre claro.
         ctx.strokeStyle = '#111';
       }
     }, []);
@@ -78,16 +80,22 @@ export const PanelFirma = forwardRef<PanelFirmaRef, { alCambiar?: (tieneTrazo: b
     }));
 
     return (
-      <div className="panel-firma">
+      <div className="relative select-none">
         <canvas
           ref={canvas}
+          className={cn(
+            'block h-[180px] w-full cursor-crosshair touch-none rounded-lg border-2 border-dashed bg-white',
+            invalido ? 'border-destructive-text' : 'border-input',
+          )}
           aria-label="Panel de firma del cliente (PAD-01)"
           onPointerDown={iniciar}
           onPointerMove={mover}
           onPointerUp={terminar}
           onPointerLeave={terminar}
         />
-        {!tieneTrazo && <span className="indicacion">Firme aquí</span>}
+        {!tieneTrazo && (
+          <span className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-black/60">Firme aquí</span>
+        )}
       </div>
     );
   },

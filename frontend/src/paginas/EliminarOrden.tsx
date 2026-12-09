@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardFooter, CardHeader } from '@/componentes/ui/card';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 
 /**
  * INT-004 — Eliminación de órdenes de servicio (ILA-0004).
@@ -60,71 +66,86 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
     }
   };
 
+  const errorMotivo = error?.campo === 'motivo' ? `${error.codigo ? `${error.codigo}: ` : ''}${error.mensaje}` : undefined;
+
   return (
-    <form className="tarjeta" onSubmit={pedirConfirmacion} noValidate>
-      <div className="encabezado">
-        <h3>Eliminar orden de servicio</h3>
-      </div>
+    <Card>
+      <form onSubmit={pedirConfirmacion} noValidate className="flex flex-col gap-4">
+        <CardHeader>
+          <h2 className="text-base font-semibold">Eliminar orden de servicio</h2>
+        </CardHeader>
 
-      {!datos && (error ? <p className="mensaje error">{error.codigo && <strong>{error.codigo}: </strong>}{error.mensaje}</p> : <p className="sutil">Verificando la orden…</p>)}
-
-      {datos && (
-        <>
-          <p>
-            <strong>{datos.resumen}</strong> <span className="sutil">(LBL-03)</span>
-          </p>
-          <div className="rejilla">
-            <label className={error?.campo === 'motivo' ? 'invalido' : ''}>
-              Motivo de eliminación <span className="sutil">(SEL-03)</span>
-              <select value={motivo} disabled={confirmando} onChange={(e) => setMotivo(e.target.value)}>
-                <option value="">Seleccione…</option>
-                {datos.motivos.map((m) => (
-                  <option key={m.codigo} value={m.codigo}>
-                    {m.etiqueta}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label className="ancho">
-            Observaciones (opcional) <span className="sutil">(INP-08)</span>
-            <textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
-          </label>
-
-          {confirmando && (
-            <p className="mensaje error" role="alert">
-              <strong>LBL-04: </strong>
-              {datos.advertencia}
-            </p>
-          )}
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
-
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={() => alCerrar()} disabled={eliminando}>
-              Cancelar
-            </button>
-            {confirmando ? (
-              <button type="button" onClick={() => void eliminar()} disabled={eliminando}>
-                {eliminando ? 'Eliminando…' : 'Confirmar eliminación'}
-              </button>
+        <CardContent className="flex flex-col gap-4">
+          {!datos &&
+            (error ? (
+              <Alerta tono="error">
+                {error.codigo && <strong>{error.codigo}: </strong>}
+                {error.mensaje}
+              </Alerta>
             ) : (
-              <button type="submit">Eliminar</button>
-            )}
-          </div>
-        </>
-      )}
-      {!datos && (
-        <div className="acciones">
-          <button type="button" className="secundario" onClick={() => alCerrar()}>
-            Volver
-          </button>
-        </div>
-      )}
-    </form>
+              <p className="text-sm text-muted-foreground">Verificando la orden…</p>
+            ))}
+
+          {datos && (
+            <>
+              <p>
+                <strong>{datos.resumen}</strong> <span className="text-sm text-muted-foreground">(LBL-03)</span>
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Campo id="eliminar-motivo" etiqueta="Motivo de eliminación (SEL-03)" error={errorMotivo}>
+                  <NativeSelect value={motivo} disabled={confirmando} onChange={(e) => setMotivo(e.target.value)}>
+                    <option value="">Seleccione…</option>
+                    {datos.motivos.map((m) => (
+                      <option key={m.codigo} value={m.codigo}>
+                        {m.etiqueta}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Campo>
+              </div>
+              <Campo id="eliminar-observaciones" etiqueta="Observaciones (opcional) (INP-08)">
+                <Textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
+              </Campo>
+
+              {confirmando && (
+                <Alerta tono="error">
+                  <strong>LBL-04: </strong>
+                  {datos.advertencia}
+                </Alerta>
+              )}
+              {error && !errorMotivo && (
+                <Alerta tono="error">
+                  {error.codigo && <strong>{error.codigo}: </strong>}
+                  {error.mensaje}
+                </Alerta>
+              )}
+            </>
+          )}
+        </CardContent>
+
+        <CardFooter>
+          {datos ? (
+            <>
+              <Button type="button" variant="secondary" onClick={() => alCerrar()} disabled={eliminando}>
+                Cancelar
+              </Button>
+              {confirmando ? (
+                <Button type="button" variant="destructive" onClick={() => void eliminar()} disabled={eliminando}>
+                  {eliminando ? 'Eliminando…' : 'Confirmar eliminación'}
+                </Button>
+              ) : (
+                <Button type="submit" variant="destructive">
+                  Eliminar
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button type="button" variant="secondary" onClick={() => alCerrar()}>
+              Volver
+            </Button>
+          )}
+        </CardFooter>
+      </form>
+    </Card>
   );
 }

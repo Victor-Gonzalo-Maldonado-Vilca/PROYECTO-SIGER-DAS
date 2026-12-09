@@ -3,6 +3,16 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import HistorialConformidades from './HistorialConformidades';
 import { PanelFirma, type PanelFirmaRef } from '../componentes/PanelFirma';
+import { ClipboardCheckIcon } from 'lucide-react';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardFooter } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 
 /**
  * INT-075 — Registro de Conformidad de Servicio (ILA-0075, EDU-0019).
@@ -96,124 +106,116 @@ export default function Conformidades() {
     });
   };
 
+  const CAMPOS = ['ordenId', 'kilometraje', 'firma'];
+  const errorDe = (nombre: string) => (error?.campo === nombre ? `${error.codigo ? `${error.codigo}: ` : ''}${error.mensaje}` : undefined);
+  const errorEnCampo = error?.campo !== undefined && CAMPOS.includes(error.campo);
+  const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
+
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Conformidad de servicio</h2>
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina icono={ClipboardCheckIcon} titulo="Conformidad de servicio" />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
+      {exito && <Alerta tono="exito">{exito}</Alerta>}
 
-      <form className="tarjeta" onSubmit={guardar} noValidate>
-        <label className={error?.campo === 'ordenId' ? 'invalido' : ''}>
-          Orden de servicio <span className="sutil">(SEL-04)</span>
-          <select value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
-            <option value="">
-              {aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}
-            </option>
-            {aptas.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.nroOrden} · {o.placa ?? 'sin placa'} · {o.cliente} · {ESTADO[o.estado] ?? o.estado}
-              </option>
-            ))}
-          </select>
-        </label>
+      <Card>
+        <form onSubmit={guardar} noValidate className="flex flex-col gap-4">
+          <CardContent className="flex flex-col gap-4">
+            <Campo id="conformidad-orden" etiqueta="Orden de servicio (SEL-04)" error={errorDe('ordenId')}>
+              <NativeSelect value={ordenId} onChange={(e) => seleccionar(e.target.value)} disabled={guardando}>
+                <option value="">{aptas.length ? 'Seleccione una orden apta…' : 'No hay órdenes aptas para conformidad'}</option>
+                {aptas.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.nroOrden} · {o.placa ?? 'sin placa'} · {o.cliente} · {ESTADO[o.estado] ?? o.estado}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
 
-        {resumen && (
-          <div className="resumen">
-            <div>
-              <h4>Cliente <span className="sutil">(TBL-05)</span></h4>
-              <p>{resumen.cliente.nombre}</p>
-              <p className="sutil">
-                {resumen.cliente.tipoDocumento} {resumen.cliente.numeroDocumento}
-                {resumen.cliente.telefono ? ` · ${resumen.cliente.telefono}` : ''}
-              </p>
+            {resumen && (
+              <div className="grid gap-4 rounded-lg border bg-muted/40 p-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <h3 className={subtitulo}>Cliente (TBL-05)</h3>
+                  <p>{resumen.cliente.nombre}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {resumen.cliente.tipoDocumento} {resumen.cliente.numeroDocumento}
+                    {resumen.cliente.telefono ? ` · ${resumen.cliente.telefono}` : ''}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <h3 className={subtitulo}>Vehículo (TBL-06)</h3>
+                  <p>
+                    {resumen.vehiculo.marca} {resumen.vehiculo.modelo} {resumen.vehiculo.anio}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Placa {resumen.vehiculo.placa ?? '—'} · {resumen.vehiculo.color}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <h3 className={subtitulo}>Servicios e insumos (TBL-07)</h3>
+                  <p className="text-sm text-muted-foreground">{resumen.orden.descripcion}</p>
+                  <TablaDatos
+                    columnas={['Tipo', 'Descripción', 'Cant.', 'Subtotal']}
+                    filas={resumen.servicios.length}
+                    vacio={{ titulo: 'Sin servicios ni insumos registrados.' }}
+                    pie={
+                      <TableRow>
+                        <TableCell colSpan={3} className="font-semibold">
+                          Precio total
+                        </TableCell>
+                        <TableCell className="font-semibold">{soles(resumen.precioTotal)}</TableCell>
+                      </TableRow>
+                    }
+                  >
+                    {resumen.servicios.map((s, i) => (
+                      <TableRow key={i}>
+                        <TableCell>{s.tipoItem === 'SERVICIO' ? 'Servicio' : 'Insumo'}</TableCell>
+                        <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
+                        <TableCell>{s.cantidad}</TableCell>
+                        <TableCell>{soles(s.subtotal)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TablaDatos>
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Campo id="conformidad-kilometraje" etiqueta="Kilometraje" error={errorDe('kilometraje')}>
+                <Input type="number" min={0} step={1} value={kilometraje} onChange={(e) => setKilometraje(e.target.value)} />
+              </Campo>
             </div>
-            <div>
-              <h4>Vehículo <span className="sutil">(TBL-06)</span></h4>
-              <p>
-                {resumen.vehiculo.marca} {resumen.vehiculo.modelo} {resumen.vehiculo.anio}
-              </p>
-              <p className="sutil">
-                Placa {resumen.vehiculo.placa ?? '—'} · {resumen.vehiculo.color}
-              </p>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-sm font-medium">
+                  Firma del cliente <span className="font-normal text-muted-foreground">(PAD-01)</span>
+                </strong>
+                <Button type="button" variant="secondary" size="sm" onClick={() => firma.current?.limpiar()} disabled={!tieneFirma}>
+                  Limpiar firma
+                </Button>
+              </div>
+              <PanelFirma ref={firma} alCambiar={setTieneFirma} invalido={error?.campo === 'firma'} />
+              {error?.campo === 'firma' && <p className="text-xs text-destructive-text">{errorDe('firma')}</p>}
             </div>
-            <div className="ancho-completo">
-              <h4>
-                Servicios e insumos <span className="sutil">(TBL-07)</span>
-              </h4>
-              <p className="sutil">{resumen.orden.descripcion}</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tipo</th>
-                    <th>Descripción</th>
-                    <th>Cant.</th>
-                    <th>Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resumen.servicios.map((s, i) => (
-                    <tr key={i}>
-                      <td>{s.tipoItem === 'SERVICIO' ? 'Servicio' : 'Insumo'}</td>
-                      <td>{s.descripcion}</td>
-                      <td>{s.cantidad}</td>
-                      <td>{soles(s.subtotal)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th colSpan={3}>Precio total</th>
-                    <th>{soles(resumen.precioTotal)}</th>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        )}
 
-        <div className="rejilla">
-          <label className={error?.campo === 'kilometraje' ? 'invalido' : ''}>
-            Kilometraje
-            <input
-              type="number"
-              min={0}
-              step={1}
-              value={kilometraje}
-              onChange={(e) => setKilometraje(e.target.value)}
-            />
-          </label>
-        </div>
+            {error && !errorEnCampo && (
+              <Alerta tono="error">
+                {error.codigo && <strong>{error.codigo}: </strong>}
+                {error.mensaje}
+              </Alerta>
+            )}
+          </CardContent>
 
-        <div className={`campo-firma ${error?.campo === 'firma' ? 'invalido' : ''}`}>
-          <div className="encabezado">
-            <strong>
-              Firma del cliente <span className="sutil">(PAD-01)</span>
-            </strong>
-            <button type="button" className="secundario" onClick={() => firma.current?.limpiar()} disabled={!tieneFirma}>
-              Limpiar firma
-            </button>
-          </div>
-          <PanelFirma ref={firma} alCambiar={setTieneFirma} />
-        </div>
-
-        {error && (
-          <p className="mensaje error">
-            {error.codigo && <strong>{error.codigo}: </strong>}
-            {error.mensaje}
-          </p>
-        )}
-
-        <div className="acciones">
-          <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
-            Cancelar
-          </button>
-          <button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando…' : 'Guardar'}
-          </button>
-        </div>
-      </form>
+          <CardFooter>
+            <Button type="button" variant="secondary" onClick={cancelar} disabled={guardando}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
 
       <HistorialConformidades />
     </section>
