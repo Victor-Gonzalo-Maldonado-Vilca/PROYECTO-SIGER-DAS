@@ -16,6 +16,8 @@ export const config = {
     nombre: process.env.DB_NAME ?? 'db_siger',
     usuario: requerida('DB_USER'),
     contrasena: requerida('DB_PASSWORD'),
+    // Neon exige SSL; Docker local no lo usa.
+    ssl: process.env.DB_SSL === 'true',
   },
   jwt: {
     secreto: requerida('JWT_SECRET'),

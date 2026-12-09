@@ -12,6 +12,7 @@ export function crearFuenteDatos(): DataSource {
     database: config.db.nombre,
     username: config.db.usuario,
     password: config.db.contrasena,
+    ssl: config.db.ssl ? { rejectUnauthorized: true } : false,
     entities: ESQUEMAS,
     synchronize: false, // el esquema lo controla db/init/*.sql, nunca el ORM
     logging: false,
