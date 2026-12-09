@@ -34,7 +34,7 @@ pnpm install
 pnpm dev                        # http://localhost:5173
 ```
 
-Usuarios de prueba (solo desarrollo): `gerente`, `vendedor` y `mecanico`, con la contraseña indicada en [002_datos_iniciales.sql](db/init/002_datos_iniciales.sql).
+Usuarios de prueba (solo desarrollo): `gerente`, `vendedor` y `mecanico`, definidos en [002_datos_iniciales.sql](db/init/002_datos_iniciales.sql). La contraseña se pide al equipo.
 
 Datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/ejecucion.md).
 
@@ -47,6 +47,7 @@ Cada integrante trabaja en su rama `integrante-1`, `integrante-2` o `integrante-
 | Tema | Documento |
 |---|---|
 | Índice general | [Docs/](Docs/README.md) |
+| Despliegue (Vercel, Render y Neon) | [Docs/despliegue.md](Docs/despliegue.md) |
 | Arquitectura | [Docs/arquitectura.md](Docs/arquitectura.md) |
 | Decisiones (ADR) | [Docs/adr/](Docs/adr/README.md) |
 | Avance por caso de uso | [Docs/avance.md](Docs/avance.md) |

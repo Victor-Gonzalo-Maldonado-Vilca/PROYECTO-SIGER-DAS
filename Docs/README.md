@@ -5,6 +5,7 @@
 | Entender las capas y las transacciones | [arquitectura.md](arquitectura.md) |
 | Saber por qué se decidió algo | [adr/](adr/README.md) |
 | Levantar el proyecto, usar datos demo y correr pruebas | [ejecucion.md](ejecucion.md) |
+| Publicar SIGER (Vercel, Render y Neon) | [despliegue.md](despliegue.md) |
 | Saber qué está hecho y qué falta confirmar | [avance.md](avance.md) |
 | Consultar requisitos (EDU, ILA, ESP) | [requisitos/](requisitos/README.md) |
 | Escribir código en este repo | [AGENTS.md](../AGENTS.md) |
