@@ -1,5 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { Alerta } from '@/componentes/Alerta';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import { api, leerErrorApi } from '../api/cliente';
 import type { IngresoMecanico, Mecanico } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
@@ -32,63 +37,73 @@ export function DesgloseMecanicos() {
   };
 
   return (
-    <div className="tarjeta">
-      <h3>Desglose de ingresos por mecánico</h3>
-      <form className="busqueda" onSubmit={enviar} noValidate>
-        <select
-          aria-label="Tipo de período del desglose"
-          value={filtro.tipo}
-          onChange={(e) => {
-            const tipo = e.target.value as TipoPeriodo;
-            setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
-          }}
-        >
-          <option value="SEMANAL">Semanal</option>
-          <option value="MENSUAL">Mensual</option>
-        </select>
-        <input
-          type="date"
-          aria-label="Fecha de inicio del desglose"
-          value={filtro.desde}
-          onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Fecha de fin del desglose"
-          value={filtro.hasta}
-          onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
-        />
-        <select aria-label="Mecánico" value={filtro.empleadoId} onChange={(e) => setFiltro({ ...filtro, empleadoId: e.target.value })}>
-          <option value="">Todos los mecánicos</option>
-          {(mecanicos.data ?? []).map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.nombre}
-            </option>
-          ))}
-        </select>
-        <button type="submit" disabled={generar.isPending}>
-          {generar.isPending ? 'Generando…' : 'Generar Desglose'}
-        </button>
-        <button
-          type="button"
-          className="secundario"
-          onClick={() => {
-            setFiltro(inicial());
-            generar.reset();
-          }}
-        >
-          Limpiar Filtros
-        </button>
-      </form>
-      {error && <p className="mensaje error">{leerErrorApi(error).mensaje}</p>}
-      {resultado && (
-        <>
-          <TablaMecanicos filas={resultado.mecanicos} />
-          <p>
-            <strong>Total del Área de Servicio: S/ {resultado.total.toFixed(2)}</strong>
-          </p>
-        </>
-      )}
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Desglose de ingresos por mecánico</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <form className="flex flex-wrap items-center gap-2" onSubmit={enviar} noValidate>
+          <NativeSelect
+            className="w-full sm:w-36"
+            aria-label="Tipo de período del desglose"
+            value={filtro.tipo}
+            onChange={(e) => {
+              const tipo = e.target.value as TipoPeriodo;
+              setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
+            }}
+          >
+            <option value="SEMANAL">Semanal</option>
+            <option value="MENSUAL">Mensual</option>
+          </NativeSelect>
+          <Input
+            type="date"
+            className="w-full sm:w-40"
+            aria-label="Fecha de inicio del desglose"
+            value={filtro.desde}
+            onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
+          />
+          <Input
+            type="date"
+            className="w-full sm:w-40"
+            aria-label="Fecha de fin del desglose"
+            value={filtro.hasta}
+            onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
+          />
+          <NativeSelect
+            className="w-full sm:w-48"
+            aria-label="Mecánico"
+            value={filtro.empleadoId}
+            onChange={(e) => setFiltro({ ...filtro, empleadoId: e.target.value })}
+          >
+            <option value="">Todos los mecánicos</option>
+            {(mecanicos.data ?? []).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre}
+              </option>
+            ))}
+          </NativeSelect>
+          <Button type="submit" disabled={generar.isPending}>
+            {generar.isPending ? 'Generando…' : 'Generar Desglose'}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setFiltro(inicial());
+              generar.reset();
+            }}
+          >
+            Limpiar Filtros
+          </Button>
+        </form>
+        {error && <Alerta tono="error">{leerErrorApi(error).mensaje}</Alerta>}
+        {resultado && (
+          <>
+            <TablaMecanicos filas={resultado.mecanicos} />
+            <p className="text-sm font-semibold tabular-nums">Total del Área de Servicio: S/ {resultado.total.toFixed(2)}</p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

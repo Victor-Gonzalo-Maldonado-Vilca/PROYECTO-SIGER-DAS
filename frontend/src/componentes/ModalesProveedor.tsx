@@ -1,3 +1,6 @@
+import { Alerta } from '@/componentes/Alerta';
+import { Dialogo } from '@/componentes/Dialogo';
+import { Button } from '@/componentes/ui/button';
 import type { Proveedor } from '../tipos';
 
 const soles = (n: number | null) => (n === null ? '—' : `S/ ${n.toFixed(2)}`);
@@ -5,36 +8,30 @@ const soles = (n: number | null) => (n === null ? '—' : `S/ ${n.toFixed(2)}`);
 // ILA-0024: MOD-05 (modal) de solo lectura.
 export function DetalleProveedor({ proveedor, cerrar }: { proveedor: Proveedor; cerrar: () => void }) {
   return (
-    <div className="fondo-modal" onClick={cerrar}>
-      <div className="modal" role="dialog" aria-label="Detalle del proveedor" onClick={(e) => e.stopPropagation()}>
-        <h3>Detalle del proveedor</h3>
-        <dl className="ficha">
-          <dt>Código</dt>
-          <dd>{proveedor.codigo}</dd>
-          <dt>Nombre</dt>
-          <dd>{proveedor.nombre}</dd>
-          <dt>RUC</dt>
-          <dd>{proveedor.ruc}</dd>
-          <dt>Dirección</dt>
-          <dd>{proveedor.direccion}</dd>
-          <dt>Rubro</dt>
-          <dd>{proveedor.rubro}</dd>
-          <dt>Nombre de Contacto</dt>
-          <dd>{proveedor.contacto}</dd>
-          <dt>Teléfono</dt>
-          <dd>{proveedor.telefono ?? '—'}</dd>
-          <dt>Correo Electrónico</dt>
-          <dd>{proveedor.correo ?? '—'}</dd>
-          <dt>Precio de Costo</dt>
-          <dd>{soles(proveedor.precioCosto)}</dd>
-          <dt>Precio de Venta</dt>
-          <dd>{soles(proveedor.precioVenta)}</dd>
-        </dl>
-        <div className="acciones">
-          <button onClick={cerrar}>Cerrar</button>
-        </div>
-      </div>
-    </div>
+    <Dialogo titulo="Detalle del proveedor" alCerrar={cerrar} pie={<Button onClick={cerrar}>Cerrar</Button>}>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dt className="text-muted-foreground">Código</dt>
+        <dd>{proveedor.codigo}</dd>
+        <dt className="text-muted-foreground">Nombre</dt>
+        <dd>{proveedor.nombre}</dd>
+        <dt className="text-muted-foreground">RUC</dt>
+        <dd>{proveedor.ruc}</dd>
+        <dt className="text-muted-foreground">Dirección</dt>
+        <dd>{proveedor.direccion}</dd>
+        <dt className="text-muted-foreground">Rubro</dt>
+        <dd>{proveedor.rubro}</dd>
+        <dt className="text-muted-foreground">Nombre de Contacto</dt>
+        <dd>{proveedor.contacto}</dd>
+        <dt className="text-muted-foreground">Teléfono</dt>
+        <dd>{proveedor.telefono ?? '—'}</dd>
+        <dt className="text-muted-foreground">Correo Electrónico</dt>
+        <dd>{proveedor.correo ?? '—'}</dd>
+        <dt className="text-muted-foreground">Precio de Costo</dt>
+        <dd>{soles(proveedor.precioCosto)}</dd>
+        <dt className="text-muted-foreground">Precio de Venta</dt>
+        <dd>{soles(proveedor.precioVenta)}</dd>
+      </dl>
+    </Dialogo>
   );
 }
 
@@ -49,23 +46,25 @@ interface Confirmacion {
 // ILA-0026: MOD-07 (modal) con la advertencia LBL-16.
 export function ConfirmarEliminacion({ proveedor, error, eliminando, cancelar, confirmar }: Confirmacion) {
   return (
-    <div className="fondo-modal">
-      <div className="modal" role="dialog" aria-label="Confirmar eliminación">
-        <h3>Eliminar proveedor</h3>
-        <p>
-          ¿Está seguro de que desea eliminar al proveedor {proveedor.nombre} con RUC {proveedor.ruc}? Esta acción es
-          permanente e irreversible y no podrá deshacerse una vez confirmada.
-        </p>
-        {error && <p className="mensaje error">{error}</p>}
-        <div className="acciones">
-          <button className="secundario" disabled={eliminando} onClick={cancelar}>
+    <Dialogo
+      titulo="Eliminar proveedor"
+      alCerrar={cancelar}
+      pie={
+        <>
+          <Button variant="secondary" disabled={eliminando} onClick={cancelar}>
             Cancelar
-          </button>
-          <button disabled={eliminando} onClick={confirmar}>
+          </Button>
+          <Button variant="destructive" disabled={eliminando} onClick={confirmar}>
             {eliminando ? 'Eliminando…' : 'Confirmar Eliminación'}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm">
+        ¿Está seguro de que desea eliminar al proveedor {proveedor.nombre} con RUC {proveedor.ruc}? Esta acción es
+        permanente e irreversible y no podrá deshacerse una vez confirmada.
+      </p>
+      {error && <Alerta tono="error">{error}</Alerta>}
+    </Dialogo>
   );
 }

@@ -1,3 +1,6 @@
+import { Campo } from '@/componentes/Campo';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
 import type { ErrorApi } from '../api/cliente';
 import type { Rubro } from '../tipos';
 
@@ -13,7 +16,7 @@ export interface FormularioProveedor {
   precioVenta: string;
 }
 
-type Campo = keyof FormularioProveedor;
+type Campos = keyof FormularioProveedor;
 
 interface Props {
   form: FormularioProveedor;
@@ -21,66 +24,56 @@ interface Props {
   error: ErrorApi | null;
   /** ILA-0025: nombre y RUC en solo lectura y precios visibles. */
   edicion?: boolean;
-  cambiar: (campo: Campo, valor: string) => void;
+  cambiar: (campo: Campos, valor: string) => void;
 }
 
 // INP-40 a INP-48 y SEL-15, compartidos por el registro y MOD-06 (modal).
 export function CamposProveedor({ form, rubros, error, edicion = false, cambiar }: Props) {
-  const clase = (campo: Campo) => (error?.campo === campo ? 'invalido' : '');
-  const control = (campo: Campo) => ({
+  const control = (campo: Campos) => ({
     value: form[campo],
     onChange: (e: { target: { value: string } }) => cambiar(campo, e.target.value),
-    'aria-invalid': error?.campo === campo,
   });
-  const opcional = <span className="sutil">(opcional)</span>;
+  // El mensaje del backend se muestra bajo el campo al que pertenece.
+  const msg = (campo: Campos) => (error?.campo === campo ? error.mensaje : undefined);
 
   return (
-    <div className="rejilla">
-      <label className={clase('nombre')}>
-        Nombre del Proveedor
-        <input maxLength={150} readOnly={edicion} {...control('nombre')} />
-      </label>
-      <label className={clase('ruc')}>
-        RUC
-        <input inputMode="numeric" maxLength={11} placeholder="11 dígitos" readOnly={edicion} {...control('ruc')} />
-      </label>
-      <label className={clase('direccion')}>
-        Dirección
-        <input maxLength={200} {...control('direccion')} />
-      </label>
-      <label className={clase('rubroId')}>
-        Rubro
-        <select {...control('rubroId')}>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <Campo id="proveedor-nombre" etiqueta="Nombre del Proveedor" error={msg('nombre')}>
+        <Input maxLength={150} readOnly={edicion} {...control('nombre')} />
+      </Campo>
+      <Campo id="proveedor-ruc" etiqueta="RUC" error={msg('ruc')}>
+        <Input inputMode="numeric" maxLength={11} placeholder="11 dígitos" readOnly={edicion} {...control('ruc')} />
+      </Campo>
+      <Campo id="proveedor-direccion" etiqueta="Dirección" error={msg('direccion')}>
+        <Input maxLength={200} {...control('direccion')} />
+      </Campo>
+      <Campo id="proveedor-rubro" etiqueta="Rubro" error={msg('rubroId')}>
+        <NativeSelect {...control('rubroId')}>
           <option value="">Seleccione un rubro…</option>
           {rubros.map((r) => (
             <option key={r.id} value={r.id}>
               {r.nombre}
             </option>
           ))}
-        </select>
-      </label>
-      <label className={clase('contacto')}>
-        Nombre de Contacto
-        <input maxLength={100} {...control('contacto')} />
-      </label>
-      <label className={clase('telefono')}>
-        <span>Teléfono de Contacto {opcional}</span>
-        <input inputMode="tel" maxLength={20} {...control('telefono')} />
-      </label>
-      <label className={clase('correo')}>
-        <span>Correo Electrónico de Contacto {opcional}</span>
-        <input type="email" maxLength={100} {...control('correo')} />
-      </label>
+        </NativeSelect>
+      </Campo>
+      <Campo id="proveedor-contacto" etiqueta="Nombre de Contacto" error={msg('contacto')}>
+        <Input maxLength={100} {...control('contacto')} />
+      </Campo>
+      <Campo id="proveedor-telefono" etiqueta="Teléfono de Contacto (opcional)" error={msg('telefono')}>
+        <Input inputMode="tel" maxLength={20} {...control('telefono')} />
+      </Campo>
+      <Campo id="proveedor-correo" etiqueta="Correo Electrónico de Contacto (opcional)" error={msg('correo')}>
+        <Input type="email" maxLength={100} {...control('correo')} />
+      </Campo>
       {edicion && (
         <>
-          <label className={clase('precioCosto')}>
-            <span>Precio de Costo (S/) {opcional}</span>
-            <input inputMode="decimal" {...control('precioCosto')} />
-          </label>
-          <label className={clase('precioVenta')}>
-            <span>Precio de Venta (S/) {opcional}</span>
-            <input inputMode="decimal" {...control('precioVenta')} />
-          </label>
+          <Campo id="proveedor-costo" etiqueta="Precio de Costo (S/) (opcional)" error={msg('precioCosto')}>
+            <Input inputMode="decimal" {...control('precioCosto')} />
+          </Campo>
+          <Campo id="proveedor-venta" etiqueta="Precio de Venta (S/) (opcional)" error={msg('precioVenta')}>
+            <Input inputMode="decimal" {...control('precioVenta')} />
+          </Campo>
         </>
       )}
     </div>

@@ -1,4 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { Dialogo } from '@/componentes/Dialogo';
+import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 import type { ErrorApi } from '../api/cliente';
 import type { TipoTransaccionNegocio } from '../tipos';
 
@@ -9,16 +16,18 @@ const MOTIVOS = ['Registrado por error', 'Registro duplicado', 'Línea de negoci
 
 function Ficha({ tipo }: { tipo: TipoTransaccionNegocio }) {
   return (
-    <dl className="ficha">
-      <dt>Código</dt>
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt className="text-muted-foreground">Código</dt>
       <dd>{tipo.codigo}</dd>
-      <dt>Nombre</dt>
+      <dt className="text-muted-foreground">Nombre</dt>
       <dd>{tipo.nombre}</dd>
-      <dt>Descripción</dt>
+      <dt className="text-muted-foreground">Descripción</dt>
       <dd>{tipo.descripcion ?? '—'}</dd>
-      <dt>Estado</dt>
-      <dd>{nombreEstado(tipo.estado)}</dd>
-      <dt>Fecha de creación</dt>
+      <dt className="text-muted-foreground">Estado</dt>
+      <dd>
+        <EtiquetaEstado tono={tipo.estado === 'ACTIVO' ? 'verde' : 'gris'}>{nombreEstado(tipo.estado)}</EtiquetaEstado>
+      </dd>
+      <dt className="text-muted-foreground">Fecha de creación</dt>
       <dd>{new Date(tipo.fechaCreacion).toLocaleString('es-PE')}</dd>
     </dl>
   );
@@ -27,15 +36,13 @@ function Ficha({ tipo }: { tipo: TipoTransaccionNegocio }) {
 // ILA-0009: MOD-01 (modal) de solo lectura.
 export function DetalleTipo({ tipo, cerrar }: { tipo: TipoTransaccionNegocio; cerrar: () => void }) {
   return (
-    <div className="fondo-modal" onClick={cerrar}>
-      <div className="modal" role="dialog" aria-label="Detalle del tipo de transacción" onClick={(e) => e.stopPropagation()}>
-        <h3>Detalle del tipo de transacción</h3>
-        <Ficha tipo={tipo} />
-        <div className="acciones">
-          <button onClick={cerrar}>Cerrar</button>
-        </div>
-      </div>
-    </div>
+    <Dialogo
+      titulo="Detalle del tipo de transacción"
+      alCerrar={cerrar}
+      pie={<Button onClick={cerrar}>Cerrar</Button>}
+    >
+      <Ficha tipo={tipo} />
+    </Dialogo>
   );
 }
 
@@ -58,39 +65,34 @@ export function EliminarTipo({ tipo, error, eliminando, cancelar, confirmar }: B
   };
 
   return (
-    <div className="fondo-modal">
-      <form className="modal" role="dialog" aria-label="Eliminar tipo de transacción" onSubmit={enviar} noValidate>
-        <h3>Eliminar tipo de transacción</h3>
+    <Dialogo titulo="Eliminar tipo de transacción" alCerrar={cancelar}>
+      <form className="flex flex-col gap-4" onSubmit={enviar} noValidate>
         <Ficha tipo={tipo} />
-        <p>
+        <Alerta tono="aviso">
           Advertencia: la operación de eliminación es permanente e irreversible. El registro será dado de baja de forma
           definitiva de db_siger.
-        </p>
-        <label className={error?.campo === 'motivo' ? 'invalido' : ''}>
-          Motivo de eliminación
-          <select value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-invalid={error?.campo === 'motivo'}>
+        </Alerta>
+        <Campo id="tipo-motivo" etiqueta="Motivo de eliminación" error={error?.campo === 'motivo' ? error.mensaje : undefined}>
+          <NativeSelect value={motivo} onChange={(e) => setMotivo(e.target.value)}>
             <option value="">Seleccione un motivo…</option>
             {MOTIVOS.map((m) => (
               <option key={m}>{m}</option>
             ))}
-          </select>
-        </label>
-        <label className="ancho">
-          <span>
-            Observaciones <span className="sutil">(opcional)</span>
-          </span>
-          <textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
-        </label>
-        {error && <p className="mensaje error">{error.mensaje}</p>}
-        <div className="acciones">
-          <button type="button" className="secundario" disabled={eliminando} onClick={cancelar}>
+          </NativeSelect>
+        </Campo>
+        <Campo id="tipo-observaciones" etiqueta="Observaciones (opcional)">
+          <Textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+        </Campo>
+        {error && error.campo !== 'motivo' && <Alerta tono="error">{error.mensaje}</Alerta>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" disabled={eliminando} onClick={cancelar}>
             Cancelar
-          </button>
-          <button type="submit" disabled={eliminando}>
+          </Button>
+          <Button type="submit" variant="destructive" disabled={eliminando}>
             {eliminando ? 'Eliminando…' : 'Confirmar Eliminación'}
-          </button>
+          </Button>
         </div>
       </form>
-    </div>
+    </Dialogo>
   );
 }

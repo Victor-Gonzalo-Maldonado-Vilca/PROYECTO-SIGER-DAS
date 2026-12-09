@@ -3,6 +3,16 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposTipoTransaccion, type FormularioTipo } from '../componentes/CamposTipoTransaccion';
 import { DetalleTipo, EliminarTipo, nombreEstado } from '../componentes/ModalesTipoTransaccion';
+import { SearchIcon, TagsIcon, PlusIcon } from 'lucide-react';
+import { Alerta } from '@/componentes/Alerta';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { TipoTransaccionNegocio } from '../tipos';
 
 // MOD-09 Tipos de transacción (ILA-0008 a ILA-0011): INT-008 a INT-011 en una pantalla.
@@ -103,121 +113,125 @@ export default function TiposTransaccion() {
   const filtrado = Boolean(filtro.nombre || filtro.estado);
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Tipos de transacción</h2>
-        {!formulario && <button onClick={abrir(() => setFormulario({ form: VACIO }))}>Nuevo Tipo de Transacción</button>}
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={TagsIcon}
+        titulo="Tipos de transacción"
+        acciones={
+          !formulario && (
+            <Button onClick={abrir(() => setFormulario({ form: VACIO }))}>
+              <PlusIcon data-icon="inline-start" />
+              Nuevo Tipo de Transacción
+            </Button>
+          )
+        }
+      />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{leerErrorApi(errorLectura).mensaje}</p>}
+      {exito && <Alerta tono="exito">{exito}</Alerta>}
+      {errorLectura && <Alerta tono="error">{leerErrorApi(errorLectura).mensaje}</Alerta>}
 
       {formulario && (
-        <form className="tarjeta" onSubmit={enviar} noValidate>
-          <h3>{formulario.id ? 'Editar tipo de transacción' : 'Registrar tipo de transacción'}</h3>
-          <CamposTipoTransaccion
-            form={formulario.form}
-            error={errorGuardado}
-            cambiar={(campo, valor) => setFormulario({ ...formulario, form: { ...formulario.form, [campo]: valor } })}
-          />
-          {errorGuardado && <p className="mensaje error">{errorGuardado.mensaje}</p>}
-          <div className="acciones">
-            <button
-              type="button"
-              className="secundario"
-              disabled={guardar.isPending}
-              onClick={abrir(() => setFormulario(null))}
-            >
-              Cancelar
-            </button>
-            <button type="submit" disabled={guardar.isPending}>
-              {guardar.isPending ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
+        <Card>
+          <CardHeader>
+            <CardTitle>{formulario.id ? 'Editar tipo de transacción' : 'Registrar tipo de transacción'}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="flex flex-col gap-4" onSubmit={enviar} noValidate>
+              <CamposTipoTransaccion
+                form={formulario.form}
+                error={errorGuardado}
+                cambiar={(campo, valor) => setFormulario({ ...formulario, form: { ...formulario.form, [campo]: valor } })}
+              />
+              {errorGuardado && !['nombre', 'estado', 'descripcion'].includes(errorGuardado.campo ?? '') && <Alerta tono="error">{errorGuardado.mensaje}</Alerta>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="secondary" disabled={guardar.isPending} onClick={abrir(() => setFormulario(null))}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={guardar.isPending}>
+                  {guardar.isPending ? 'Guardando…' : 'Guardar'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Listado de tipos</h3>
-          <form className="busqueda" onSubmit={buscar}>
-            <input
-              aria-label="Búsqueda por nombre"
-              placeholder="Nombre"
-              value={busqueda.nombre}
-              onChange={(e) => setBusqueda({ ...busqueda, nombre: e.target.value })}
-            />
-            <select
-              aria-label="Filtro por estado"
-              value={busqueda.estado}
-              onChange={(e) => setBusqueda({ ...busqueda, estado: e.target.value })}
-            >
-              <option value="">Todos los estados</option>
-              <option value="ACTIVO">Activo</option>
-              <option value="INACTIVO">Inactivo</option>
-            </select>
-            <button type="submit">Buscar</button>
-            <button
-              type="button"
-              className="secundario"
-              onClick={abrir(() => {
-                setBusqueda(SIN_FILTRO);
-                setFiltro(SIN_FILTRO);
-              })}
-            >
-              Limpiar Filtro
-            </button>
-          </form>
-        </div>
-        <p className="sutil">Total de registros: {tipos.length}</p>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Nombre</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tipos.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="sutil">
-                    {lista.isPending
-                      ? 'Cargando…'
-                      : lista.isError
-                        ? 'No se pudo cargar el listado.'
-                        : filtrado
-                          ? 'No se encontraron tipos de transacción que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
-                          : 'No se encontraron tipos de transacción registrados en el sistema. Puede iniciar el registro de un nuevo tipo desde el módulo correspondiente.'}
-                  </td>
-                </tr>
-              ) : (
-                tipos.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.codigo}</td>
-                    <td>{t.nombre}</td>
-                    <td>{resumida(t.descripcion)}</td>
-                    <td>{nombreEstado(t.estado)}</td>
-                    <td>
-                      <button className="secundario" onClick={abrir(() => verDetalle.mutate(t.id))}>
-                        Ver Detalle
-                      </button>
-                      <button className="secundario" onClick={abrir(() => abrirEdicion.mutate(t.id))}>
-                        Editar
-                      </button>
-                      <button className="secundario" onClick={abrir(() => verificar.mutate(t.id))}>
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">Listado de tipos</h2>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={buscar}>
+          <Input
+            type="search"
+            className="w-full sm:max-w-64"
+            aria-label="Búsqueda por nombre"
+            placeholder="Nombre"
+            value={busqueda.nombre}
+            onChange={(e) => setBusqueda({ ...busqueda, nombre: e.target.value })}
+          />
+          <NativeSelect
+            className="w-full sm:w-48"
+            aria-label="Filtro por estado"
+            value={busqueda.estado}
+            onChange={(e) => setBusqueda({ ...busqueda, estado: e.target.value })}
+          >
+            <option value="">Todos los estados</option>
+            <option value="ACTIVO">Activo</option>
+            <option value="INACTIVO">Inactivo</option>
+          </NativeSelect>
+          <Button type="submit">
+            <SearchIcon data-icon="inline-start" />
+            Buscar
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={abrir(() => {
+              setBusqueda(SIN_FILTRO);
+              setFiltro(SIN_FILTRO);
+            })}
+          >
+            Limpiar Filtro
+          </Button>
+        </form>
+        <p className="text-sm text-muted-foreground">Total de registros: {tipos.length}</p>
+        <TablaDatos
+          columnas={['Código', 'Nombre', 'Descripción', 'Estado', { contenido: 'Acciones', className: 'text-right' }]}
+          filas={tipos.length}
+          cargando={lista.isPending}
+          vacio={{
+            titulo: lista.isError
+              ? 'No se pudo cargar el listado.'
+              : filtrado
+                ? 'No se encontraron tipos de transacción que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
+                : 'No se encontraron tipos de transacción registrados en el sistema. Puede iniciar el registro de un nuevo tipo desde el módulo correspondiente.',
+            icono: TagsIcon,
+          }}
+        >
+          {tipos.map((t) => (
+            <TableRow key={t.id}>
+              <TableCell>{t.codigo}</TableCell>
+              <TableCell className="font-medium">{t.nombre}</TableCell>
+              <TableCell>{resumida(t.descripcion)}</TableCell>
+              <TableCell>
+                <EtiquetaEstado tono={t.estado === 'ACTIVO' ? 'verde' : 'gris'} punto>
+                  {nombreEstado(t.estado)}
+                </EtiquetaEstado>
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-wrap justify-end gap-1">
+                  <Button variant="secondary" size="sm" onClick={abrir(() => verDetalle.mutate(t.id))}>
+                    Ver Detalle
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={abrir(() => abrirEdicion.mutate(t.id))}>
+                    Editar
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={abrir(() => verificar.mutate(t.id))}>
+                    Eliminar
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
 
       {detalle && <DetalleTipo tipo={detalle} cerrar={() => setDetalle(null)} />}
