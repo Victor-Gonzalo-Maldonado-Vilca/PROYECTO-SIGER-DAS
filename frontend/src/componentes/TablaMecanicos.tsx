@@ -1,35 +1,23 @@
+import { WrenchIcon } from 'lucide-react';
 import type { IngresoMecanico } from '../tipos';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 
 // TBL-30 (ILA-0058) y TBL-38 (ILA-0060).
 export function TablaMecanicos({ filas }: { filas: IngresoMecanico[] }) {
   return (
-    <div className="tabla-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Mecánico</th>
-            <th>Servicios atendidos</th>
-            <th>Monto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.length === 0 ? (
-            <tr>
-              <td colSpan={3} className="sutil">
-                No hay ingresos de taller en el período.
-              </td>
-            </tr>
-          ) : (
-            filas.map((f) => (
-              <tr key={f.empleadoId}>
-                <td>{f.mecanico}</td>
-                <td>{f.servicios}</td>
-                <td>S/ {f.total.toFixed(2)}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <TablaDatos
+      columnas={['Mecánico', 'Servicios atendidos', { contenido: 'Monto', className: 'text-right' }]}
+      filas={filas.length}
+      vacio={{ titulo: 'No hay ingresos de taller en el período.', icono: WrenchIcon }}
+    >
+      {filas.map((f) => (
+        <TableRow key={f.empleadoId}>
+          <TableCell>{f.mecanico}</TableCell>
+          <TableCell className="tabular-nums">{f.servicios}</TableCell>
+          <TableCell className="text-right tabular-nums">S/ {f.total.toFixed(2)}</TableCell>
+        </TableRow>
+      ))}
+    </TablaDatos>
   );
 }
