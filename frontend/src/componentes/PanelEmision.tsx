@@ -1,6 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { FileTextIcon, ReceiptIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { DialogoComprobante } from '@/componentes/DialogoComprobante';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
+import { Input } from '@/componentes/ui/input';
+import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-018 (boleta), INT-019 (factura) e INT-020 (comprobante según personería).
@@ -50,28 +60,27 @@ const CONFIG: Record<
     endpoint: '/comprobantes/boletas',
     boton: 'Emitir boleta',
     placeholder: 'N.° de transacción, cliente o DNI',
-    sinDatos: 'MSG-59: No existen transacciones pendientes de emisión de boleta para clientes personas naturales.',
-    sinResultados: 'MSG-60: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones pendientes de emisión de boleta para clientes personas naturales.',
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
   },
   FACTURA: {
     titulo: 'Transacciones pendientes de factura',
     endpoint: '/comprobantes/facturas',
     boton: 'Emitir factura',
     placeholder: 'N.° de transacción, razón social o RUC',
-    sinDatos: 'MSG-63: No existen transacciones pendientes de emisión de factura para clientes con personería jurídica.',
-    sinResultados: 'MSG-64: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones pendientes de emisión de factura para clientes con personería jurídica.',
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
   },
   GENERAL: {
     titulo: 'Transacciones aceptadas pendientes de comprobante',
     endpoint: '/comprobantes/generar',
     boton: 'Generar comprobante',
     placeholder: 'N.° de transacción, nombre o razón social',
-    sinDatos: 'MSG-65: No existen transacciones con presupuesto aceptado o compra confirmada pendientes de emisión de comprobante.',
-    sinResultados: 'MSG-66: No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen transacciones con presupuesto aceptado o compra confirmada pendientes de emisión de comprobante.',
+    sinResultados: 'No se encontraron transacciones que coincidan con el criterio de búsqueda ingresado.',
   },
 };
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const TIPO: Record<string, string> = { VENTA_MOTO: 'Venta de moto', ORDEN_SERVICIO: 'Orden de servicio', VENTA_REPUESTO: 'Venta de repuestos' };
 
 interface Props {
@@ -85,9 +94,9 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
   const consultas = useQueryClient();
   const [texto, setTexto] = useState('');
   const [filtro, setFiltro] = useState('');
-  const [seleccion, setSeleccion] = useState<Pendiente | null>(null);
   const [vista, setVista] = useState<VistaPrevia | null>(null);
-  const [resultado, setResultado] = useState<ResultadoEmision | null>(null);
+  // Solo se guarda la emisión rechazada: el éxito se avisa con un toast.
+  const [rechazo, setRechazo] = useState<ResultadoEmision | null>(null);
 
   const lista = useQuery({
     queryKey: ['comprobantes', 'pendientes', flujo, filtro],
@@ -98,7 +107,7 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
     mutationFn: async (p: Pendiente) =>
       (await api.get<VistaPrevia>('/comprobantes/vista-previa', { params: { flujo, tipo: p.tipo, id: p.id } })).data,
     onSuccess: (v) => {
-      setResultado(null);
+      setRechazo(null);
       setVista(v);
     },
   });
@@ -107,9 +116,9 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
     mutationFn: async (v: VistaPrevia) =>
       (await api.post<ResultadoEmision>(cfg.endpoint, { tipoTransaccion: v.transaccion.tipo, transaccionId: v.transaccion.id })).data,
     onSuccess: async (r) => {
-      setResultado(r);
+      if (r.emitido) toast.success(`${r.mensaje} (${r.numeroCompleto})`);
+      else setRechazo(r);
       setVista(null);
-      setSeleccion(null);
       alEmitir(r);
       await consultas.invalidateQueries({ queryKey: ['comprobantes'] }); // actualiza la tabla sin la transacción
     },
@@ -117,149 +126,82 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
 
   const buscar = (e: FormEvent) => {
     e.preventDefault();
-    setSeleccion(null);
     setFiltro(texto.trim());
   };
 
   const filas = lista.data ?? [];
-  const falla = previa.error ?? emitir.error ?? lista.error;
+  const falla = previa.error ?? lista.error;
   const error = falla ? leerErrorApi(falla) : null;
+  const errorEmision = emitir.error ? leerErrorApi(emitir.error).mensaje : null;
 
   return (
-    <>
-      {resultado && (
-        <p className={`mensaje ${resultado.emitido ? 'exito' : 'error'}`}>
-          <strong>{resultado.codigo}: </strong>
-          {resultado.mensaje} ({resultado.numeroCompleto})
-        </p>
+    <div className="flex flex-col gap-4">
+      {rechazo && (
+        <Alerta tono="error">
+          {rechazo.mensaje} ({rechazo.numeroCompleto})
+        </Alerta>
       )}
-      {error && (
-        <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
-          {error.mensaje}
-        </p>
-      )}
+      {error && <Alerta tono="error">{error.mensaje}</Alerta>}
 
       {vista && (
-        <div className="tarjeta vista-previa">
-          <h3>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</h3>
-          <p className="sutil">
-            N.° {vista.numeroReferencial} (referencial: el número definitivo se asigna al confirmar) ·{' '}
-            {new Date(vista.fecha).toLocaleString('es-PE')} · {TIPO[vista.transaccion.tipo]} {vista.transaccion.referencia}
-          </p>
-          <p>
-            <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Descripción</th>
-                <th>Cant.</th>
-                <th>Importe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vista.items.map((i, k) => (
-                <tr key={k}>
-                  <td className="ajustar">{i.descripcion}</td>
-                  <td>{i.cantidad}</td>
-                  <td>{soles(i.importe)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2}>Op. gravada</td>
-                <td>{soles(vista.subtotal)}</td>
-              </tr>
-              <tr>
-                <td colSpan={2}>IGV (18 %)</td>
-                <td>{soles(vista.igv)}</td>
-              </tr>
-              <tr>
-                <th colSpan={2}>Importe total</th>
-                <th>{soles(vista.total)}</th>
-              </tr>
-            </tfoot>
-          </table>
-          <div className="acciones">
-            <button className="secundario" onClick={() => setVista(null)} disabled={emitir.isPending}>
-              Cancelar
-            </button>
-            <button onClick={() => emitir.mutate(vista)} disabled={emitir.isPending}>
-              {emitir.isPending ? 'Enviando a SUNAT…' : 'Confirmar emisión'}
-            </button>
-          </div>
-        </div>
+        <DialogoComprobante
+          documento={{ ...vista, numeroCompleto: vista.numeroReferencial, fechaEmision: vista.fecha }}
+          descripcion={`${TIPO[vista.transaccion.tipo]} ${vista.transaccion.referencia}`}
+          vistaPrevia={{ nota: 'Vista previa: el número definitivo se asigna al confirmar la emisión.' }}
+          etiquetaConfirmar="Confirmar emisión"
+          etiquetaProcesando="Enviando a SUNAT…"
+          procesando={emitir.isPending}
+          error={errorEmision}
+          alConfirmar={() => emitir.mutate(vista)}
+          alCerrar={() => {
+            emitir.reset();
+            setVista(null);
+          }}
+        />
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>{cfg.titulo}</h3>
-          <form onSubmit={buscar} className="busqueda">
-            <input aria-label="Búsqueda" placeholder={cfg.placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
-            <button type="submit" className="secundario">
-              Buscar
-            </button>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">{cfg.titulo}</h2>
+          <form onSubmit={buscar} className="flex flex-wrap gap-2">
+            <Input aria-label="Búsqueda" className="w-72 max-w-full" placeholder={cfg.placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <BotonBuscar />
           </form>
         </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th></th>
-                <th>N.° transacción</th>
-                <th>Tipo</th>
-                <th>{flujo === 'FACTURA' ? 'Razón social' : 'Cliente'}</th>
-                <th>{flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : 'Personería'}</th>
-                <th>Monto total</th>
-                <th>Fecha</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.isLoading ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    Cargando…
-                  </td>
-                </tr>
-              ) : filas.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    {filtro ? cfg.sinResultados : cfg.sinDatos}
-                  </td>
-                </tr>
-              ) : (
-                filas.map((p) => {
-                  const marcada = seleccion?.tipo === p.tipo && seleccion.id === p.id;
-                  return (
-                    <tr key={`${p.tipo}-${p.id}`} className={marcada ? 'seleccionada' : ''} onClick={() => setSeleccion(p)}>
-                      <td>
-                        <input type="radio" checked={marcada} onChange={() => setSeleccion(p)} aria-label={p.referencia} />
-                      </td>
-                      <td>{p.referencia}</td>
-                      <td>{TIPO[p.tipo] ?? p.tipo}</td>
-                      <td>{p.cliente}</td>
-                      <td>
-                        {flujo === 'GENERAL'
-                          ? `${p.tipoDocumento === 'RUC' ? 'Jurídica' : 'Natural'} · ${p.documento}`
-                          : p.documento}
-                      </td>
-                      <td>{soles(p.total)}</td>
-                      <td>{new Date(p.fecha).toLocaleDateString('es-PE')}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="acciones">
-          <button disabled={!seleccion || !!vista || previa.isPending} onClick={() => seleccion && previa.mutate(seleccion)}>
-            {cfg.boton}
-          </button>
-        </div>
+        <TablaDatos
+          columnas={[
+            'N.° transacción',
+            'Tipo',
+            flujo === 'FACTURA' ? 'Razón social' : 'Cliente',
+            flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : 'Personería',
+            'Monto total',
+            'Fecha',
+            '',
+          ]}
+          filas={filas.length}
+          cargando={lista.isLoading}
+          vacio={{ titulo: filtro ? cfg.sinResultados : cfg.sinDatos, icono: FileTextIcon }}
+        >
+          {filas.map((p) => (
+            <TableRow key={`${p.tipo}-${p.id}`}>
+              <TableCell>{p.referencia}</TableCell>
+              <TableCell>{TIPO[p.tipo] ?? p.tipo}</TableCell>
+              <TableCell>{p.cliente}</TableCell>
+              <TableCell>
+                {flujo === 'GENERAL' ? `${p.tipoDocumento === 'RUC' ? 'Jurídica' : 'Natural'} · ${p.documento}` : p.documento}
+              </TableCell>
+              <TableCell>{soles(p.total)}</TableCell>
+              <TableCell>{new Date(p.fecha).toLocaleDateString('es-PE')}</TableCell>
+              <TableCell className="text-right">
+                <MenuAcciones
+                  etiqueta={`Acciones de ${p.referencia}`}
+                  acciones={[{ etiqueta: cfg.boton, icono: ReceiptIcon, deshabilitada: !!vista || previa.isPending, alSeleccionar: () => previa.mutate(p) }]}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
-    </>
+    </div>
   );
 }

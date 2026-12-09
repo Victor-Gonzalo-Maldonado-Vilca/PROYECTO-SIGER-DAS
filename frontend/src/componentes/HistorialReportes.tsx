@@ -1,8 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EyeIcon, FileDownIcon, FileTextIcon, PrinterIcon, Trash2Icon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
-import type { FilaReporte, ReporteCompleto } from '../tipos';
-import { ResumenReporte } from './ResumenReporte';
+import type { FilaReporte } from '../tipos';
+import type { AccionReporte } from './VistaReporte';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 
 // ILA-0061 y ILA-0063: SEL-31, TBL-39, LBL-36, BTN-71, INP-77 y MOD de eliminación.
 
@@ -10,66 +21,29 @@ const SIN_FILTRO = { q: '', desde: '', hasta: '' };
 
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
-function descargarPdf(nombre: string, base64: string) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = nombre;
-  enlace.click();
-  URL.revokeObjectURL(url);
-}
-
-export function HistorialReportes() {
+// Abrir un reporte (Ver, Imprimir, Exportar PDF) pasa a la vista interna que monta la pantalla.
+export function HistorialReportes({ alAbrir }: { alAbrir: (id: number, accion?: AccionReporte) => void }) {
   const consultas = useQueryClient();
   const [criterios, setCriterios] = useState(SIN_FILTRO);
   const [filtro, setFiltro] = useState(SIN_FILTRO);
-  const [seleccion, setSeleccion] = useState<number | null>(null);
   const [aEliminar, setAEliminar] = useState<FilaReporte | null>(null);
   const [motivo, setMotivo] = useState('');
-  const [exito, setExito] = useState<string | null>(null);
 
   const lista = useQuery({
     queryKey: ['reportes', 'lista', filtro],
     queryFn: async () => (await api.get<FilaReporte[]>('/reportes', { params: filtro })).data,
   });
-  const detalle = useQuery({
-    queryKey: ['reportes', 'detalle', seleccion],
-    queryFn: async () => (await api.get<ReporteCompleto>(`/reportes/${seleccion}`)).data,
-    enabled: seleccion !== null,
-  });
-  const imprimir = useMutation({
-    mutationFn: async (id: number) => (await api.post<{ mensaje: string }>(`/reportes/${id}/impresion`)).data,
-    onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-143
-      window.print();
-    },
-  });
-  const exportar = useMutation({
-    mutationFn: async (id: number) =>
-      (await api.post<{ mensaje: string; nombreArchivo: string; contenido: string }>(`/reportes/${id}/pdf`)).data,
-    onSuccess: (r) => {
-      descargarPdf(r.nombreArchivo, r.contenido);
-      setExito(r.mensaje); // MSG-143
-    },
-  });
   const eliminar = useMutation({
     mutationFn: async (id: number) =>
       (await api.delete<{ mensaje: string }>(`/reportes/${id}`, { data: { motivo } })).data,
-    onSuccess: (r, id) => {
-      setExito(r.mensaje); // MSG-147
+    onSuccess: (r) => {
+      toast.success(r.mensaje); // MSG-147
       setAEliminar(null);
-      if (seleccion === id) setSeleccion(null);
       return consultas.invalidateQueries({ queryKey: ['reportes', 'lista'] });
     },
   });
 
-  const limpiarAvisos = () => {
-    setExito(null);
-    imprimir.reset();
-    exportar.reset();
-    eliminar.reset();
-  };
+  const limpiarAvisos = () => eliminar.reset();
   const buscar = (e: FormEvent) => {
     e.preventDefault();
     limpiarAvisos();
@@ -77,182 +51,122 @@ export function HistorialReportes() {
     void consultas.invalidateQueries({ queryKey: ['reportes', 'lista'] });
   };
 
-  const errorPagina = lista.error ?? detalle.error ?? imprimir.error ?? exportar.error;
+  const errorPagina = lista.error;
   const reportes = lista.data ?? [];
-  const reporte = seleccion === null ? undefined : detalle.data;
 
   return (
-    <div className="tarjeta">
-      <h3>Historial de reportes</h3>
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorPagina && <p className="mensaje error">{leerErrorApi(errorPagina).mensaje}</p>}
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col gap-1">
+          <CardTitle>Historial de reportes</CardTitle>
+          <CardDescription>Reportes generados; consulte, exporte o elimine cada uno.</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {errorPagina && <Alerta tono="error">{leerErrorApi(errorPagina).mensaje}</Alerta>}
 
-      <form className="busqueda" onSubmit={buscar} noValidate>
-        <input
-          aria-label="Buscar por código o área"
-          placeholder="Código o área"
-          value={criterios.q}
-          onChange={(e) => setCriterios({ ...criterios, q: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Período desde"
-          value={criterios.desde}
-          onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })}
-        />
-        <input
-          type="date"
-          aria-label="Período hasta"
-          value={criterios.hasta}
-          onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
-        />
-        <button type="submit">Buscar</button>
-        <button
-          type="button"
-          className="secundario"
-          onClick={() => {
-            limpiarAvisos();
-            setCriterios(SIN_FILTRO);
-            setFiltro(SIN_FILTRO);
+        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
+          <Input
+            aria-label="Buscar por código o área"
+            placeholder="Código o área"
+            className="w-full sm:w-56"
+            value={criterios.q}
+            onChange={(e) => setCriterios({ ...criterios, q: e.target.value })}
+          />
+          <Input
+            type="date"
+            aria-label="Período desde"
+            className="w-auto"
+            value={criterios.desde}
+            onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })}
+          />
+          <Input
+            type="date"
+            aria-label="Período hasta"
+            className="w-auto"
+            value={criterios.hasta}
+            onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
+          />
+          <BotonBuscar />
+          <BotonLimpiarFiltros
+            onClick={() => {
+              limpiarAvisos();
+              setCriterios(SIN_FILTRO);
+              setFiltro(SIN_FILTRO);
+            }}
+          />
+        </form>
+
+        <TablaDatos
+          columnas={['Código', 'Período', 'Área', 'Generado', { contenido: 'Acciones', className: 'text-right' }]}
+          filas={reportes.length}
+          cargando={lista.isPending}
+          vacio={{
+            titulo: lista.isError ? 'No se pudo cargar el listado.' : 'No hay reportes.',
+            icono: FileTextIcon,
           }}
         >
-          Limpiar filtros
-        </button>
-      </form>
+          {reportes.map((r) => (
+            <TableRow key={r.id}>
+              <TableCell className="tabular-nums">{r.codigo}</TableCell>
+              <TableCell className="tabular-nums">
+                {dia(r.desde)} – {dia(r.hasta)}
+              </TableCell>
+              <TableCell>{r.area}</TableCell>
+              <TableCell className="tabular-nums">{new Date(r.fechaGeneracion).toLocaleString('es-PE')}</TableCell>
+              <TableCell>
+                <div className="flex justify-end">
+                  <MenuAcciones
+                    etiqueta={`Acciones de ${r.codigo}`}
+                    acciones={[
+                      {
+                        etiqueta: 'Ver',
+                        icono: EyeIcon,
+                        alSeleccionar: () => alAbrir(r.id),
+                      },
+                      { etiqueta: 'Imprimir', icono: PrinterIcon, alSeleccionar: () => alAbrir(r.id, 'imprimir') },
+                      { etiqueta: 'Exportar PDF', icono: FileDownIcon, alSeleccionar: () => alAbrir(r.id, 'exportar') },
+                      {
+                        etiqueta: 'Eliminar',
+                        icono: Trash2Icon,
+                        destructiva: true,
+                        alSeleccionar: () => {
+                          limpiarAvisos();
+                          setMotivo('');
+                          setAEliminar(r);
+                        },
+                      },
+                    ]}
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
 
-      <div className="tabla-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Período</th>
-              <th>Área</th>
-              <th>Generado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reportes.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="sutil">
-                  {lista.isPending ? 'Cargando…' : lista.isError ? 'No se pudo cargar el listado.' : 'No hay reportes.'}
-                </td>
-              </tr>
-            ) : (
-              reportes.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.codigo}</td>
-                  <td>
-                    {dia(r.desde)} – {dia(r.hasta)}
-                  </td>
-                  <td>{r.area}</td>
-                  <td>{new Date(r.fechaGeneracion).toLocaleString('es-PE')}</td>
-                  <td className="acciones-fila">
-                    <button
-                      className="secundario"
-                      onClick={() => {
-                        limpiarAvisos();
-                        setSeleccion(r.id);
-                      }}
-                    >
-                      Ver
-                    </button>
-                    <button
-                      className="secundario"
-                      onClick={() => {
-                        limpiarAvisos();
-                        setMotivo('');
-                        setAEliminar(r);
-                      }}
-                    >
-                      Eliminar
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {reporte && (
-        <>
-          <div className="documento-imprimible">
-            <h3>Reporte financiero {reporte.codigo}</h3>
-            <p>
-              Período {dia(reporte.desde)} – {dia(reporte.hasta)} · {reporte.area}
-            </p>
-            <ResumenReporte reporte={reporte} />
-          </div>
-          <div className="acciones no-imprimir">
-            <button
-              className="secundario"
-              onClick={() => {
-                limpiarAvisos();
-                setSeleccion(null);
-              }}
-            >
-              Cancelar
-            </button>
-            <button
-              disabled={exportar.isPending}
-              onClick={() => {
-                limpiarAvisos();
-                exportar.mutate(reporte.id);
-              }}
-            >
-              {exportar.isPending ? 'Generando…' : 'Exportar PDF'}
-            </button>
-            <button disabled={imprimir.isPending} onClick={() => imprimir.mutate(reporte.id)}>
-              {imprimir.isPending ? 'Preparando…' : 'Imprimir'}
-            </button>
-          </div>
-        </>
-      )}
+      </CardContent>
 
       {aEliminar && (
-        <div className="fondo-modal">
-          <form
-            className="modal"
-            role="dialog"
-            aria-label="Confirmar eliminación"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              eliminar.mutate(aEliminar.id);
-            }}
+        <DialogoConfirmacion
+          titulo={`Eliminar reporte ${aEliminar.codigo}`}
+          descripcion="¿Está seguro de que desea eliminar el reporte seleccionado?"
+          etiquetaConfirmar="Confirmar Eliminación"
+          procesando={eliminar.isPending}
+          alCerrar={() => {
+            limpiarAvisos();
+            setAEliminar(null);
+          }}
+          alConfirmar={() => eliminar.mutate(aEliminar.id)}
+        >
+          <Campo
+            id="motivo-eliminar-reporte"
+            etiqueta="Motivo de eliminación"
+            error={eliminar.error ? leerErrorApi(eliminar.error).mensaje : undefined}
           >
-            <h3>Eliminar reporte {aEliminar.codigo}</h3>
-            <p>¿Está seguro de que desea eliminar el reporte seleccionado?</p>
-            <label className={eliminar.error ? 'invalido' : ''}>
-              Motivo de eliminación
-              <input
-                maxLength={200}
-                value={motivo}
-                aria-invalid={Boolean(eliminar.error)}
-                onChange={(e) => setMotivo(e.target.value)}
-              />
-            </label>
-            {eliminar.error && <p className="mensaje error">{leerErrorApi(eliminar.error).mensaje}</p>}
-            <div className="acciones">
-              <button
-                type="button"
-                className="secundario"
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setAEliminar(null);
-                }}
-              >
-                Cancelar
-              </button>
-              <button type="submit" disabled={eliminar.isPending}>
-                {eliminar.isPending ? 'Eliminando…' : 'Confirmar Eliminación'}
-              </button>
-            </div>
-          </form>
-        </div>
+            <Input maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          </Campo>
+        </DialogoConfirmacion>
       )}
-    </div>
+    </Card>
   );
 }

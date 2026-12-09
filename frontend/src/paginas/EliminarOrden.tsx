@@ -1,5 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Trash2Icon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { Dialogo } from '@/componentes/Dialogo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { Button } from '@/componentes/ui/button';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 
 /**
  * INT-004 — Eliminación de órdenes de servicio (ILA-0004).
@@ -15,11 +24,12 @@ interface Confirmacion {
   motivos: Array<{ codigo: string; etiqueta: string }>;
 }
 
+const TITULO = 'Eliminar orden de servicio';
+
 export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; alCerrar: (mensaje?: string) => void }) {
   const [datos, setDatos] = useState<Confirmacion | null>(null);
   const [motivo, setMotivo] = useState('');
   const [observaciones, setObservaciones] = useState('');
-  const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<ErrorApi | null>(null);
   const [eliminando, setEliminando] = useState(false);
 
@@ -35,96 +45,70 @@ export default function EliminarOrden({ ordenId, alCerrar }: { ordenId: number; 
     };
   }, [ordenId]);
 
-  // Paso 5: BTN-04 muestra LBL-04; el motivo se valida al confirmar (MSG-32).
-  const pedirConfirmacion = (e: FormEvent) => {
-    e.preventDefault();
+  // Paso 5: el diálogo es la confirmación (LBL-04); el motivo se valida al confirmar (MSG-32).
+  const eliminar = async () => {
     setError(null);
     if (!motivo) {
       setError({ codigo: 'MSG-32', mensaje: 'Motivo de Eliminación no seleccionado', campo: 'motivo' });
       return;
     }
-    setConfirmando(true);
-  };
-
-  const eliminar = async () => {
     setEliminando(true);
-    setError(null);
     try {
       const r = await api.delete<{ mensaje: string; nroOrden: string }>(`/ordenes/${ordenId}`, { data: { motivo, observaciones } });
-      alCerrar(`${r.data.mensaje}: ${r.data.nroOrden}`); // LBL-01
+      const texto = `${r.data.mensaje}: ${r.data.nroOrden}`; // LBL-01
+      toast.success(texto);
+      alCerrar(texto); // el padre solo recarga el listado
     } catch (err) {
       setError(leerErrorApi(err));
-      setConfirmando(false);
     } finally {
       setEliminando(false);
     }
   };
 
-  return (
-    <form className="tarjeta" onSubmit={pedirConfirmacion} noValidate>
-      <div className="encabezado">
-        <h3>Eliminar orden de servicio</h3>
-      </div>
-
-      {!datos && (error ? <p className="mensaje error">{error.codigo && <strong>{error.codigo}: </strong>}{error.mensaje}</p> : <p className="sutil">Verificando la orden…</p>)}
-
-      {datos && (
-        <>
-          <p>
-            <strong>{datos.resumen}</strong> <span className="sutil">(LBL-03)</span>
-          </p>
-          <div className="rejilla">
-            <label className={error?.campo === 'motivo' ? 'invalido' : ''}>
-              Motivo de eliminación <span className="sutil">(SEL-03)</span>
-              <select value={motivo} disabled={confirmando} onChange={(e) => setMotivo(e.target.value)}>
-                <option value="">Seleccione…</option>
-                {datos.motivos.map((m) => (
-                  <option key={m.codigo} value={m.codigo}>
-                    {m.etiqueta}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label className="ancho">
-            Observaciones (opcional) <span className="sutil">(INP-08)</span>
-            <textarea rows={2} maxLength={300} value={observaciones} disabled={confirmando} onChange={(e) => setObservaciones(e.target.value)} />
-          </label>
-
-          {confirmando && (
-            <p className="mensaje error" role="alert">
-              <strong>LBL-04: </strong>
-              {datos.advertencia}
-            </p>
-          )}
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
-
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={() => alCerrar()} disabled={eliminando}>
-              Cancelar
-            </button>
-            {confirmando ? (
-              <button type="button" onClick={() => void eliminar()} disabled={eliminando}>
-                {eliminando ? 'Eliminando…' : 'Confirmar eliminación'}
-              </button>
-            ) : (
-              <button type="submit">Eliminar</button>
-            )}
-          </div>
-        </>
-      )}
-      {!datos && (
-        <div className="acciones">
-          <button type="button" className="secundario" onClick={() => alCerrar()}>
+  if (!datos) {
+    return (
+      <Dialogo
+        icono={Trash2Icon}
+        titulo={TITULO}
+        alCerrar={() => alCerrar()}
+        pie={
+          <Button variant="secondary" onClick={() => alCerrar()}>
             Volver
-          </button>
-        </div>
-      )}
-    </form>
+          </Button>
+        }
+      >
+        {error ? <Alerta tono="error">{error.mensaje}</Alerta> : <p className="text-sm text-muted-foreground">Verificando la orden…</p>}
+      </Dialogo>
+    );
+  }
+
+  const errorMotivo = error?.campo === 'motivo' ? error.mensaje : undefined;
+
+  return (
+    <DialogoConfirmacion
+      titulo={TITULO}
+      descripcion={datos.advertencia}
+      procesando={eliminando}
+      error={error && !errorMotivo ? error.mensaje : null}
+      alConfirmar={() => void eliminar()}
+      alCerrar={() => alCerrar()}
+    >
+      <p>
+        <strong>{datos.resumen}</strong>
+      </p>
+      <Campo id="eliminar-motivo" etiqueta="Motivo de eliminación" error={errorMotivo}>
+        <NativeSelect value={motivo} onChange={(e) => setMotivo(e.target.value)}>
+          <option value="">Seleccione…</option>
+          {datos.motivos.map((m) => (
+            <option key={m.codigo} value={m.codigo}>
+              {m.etiqueta}
+            </option>
+          ))}
+        </NativeSelect>
+      </Campo>
+      <Campo id="eliminar-observaciones" etiqueta="Observaciones (opcional)">
+        <Textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+      </Campo>
+    </DialogoConfirmacion>
   );
 }

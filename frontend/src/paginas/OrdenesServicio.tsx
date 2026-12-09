@@ -1,6 +1,22 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { EyeIcon, PackageIcon, PencilIcon, Trash2Icon, WrenchIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
-import EditarOrden from './EditarOrden';
+import { Alerta } from '@/componentes/Alerta';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { Buscador } from '@/componentes/Buscador';
+import { Campo } from '@/componentes/Campo';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { TableCell, TableRow } from '@/componentes/ui/table';
+import { Textarea } from '@/componentes/ui/textarea';
+import EditarOrden, { TONO_ORDEN } from './EditarOrden';
 import EliminarOrden from './EliminarOrden';
 import RepuestosOrden from './RepuestosOrden';
 
@@ -45,73 +61,33 @@ const ESTADO: Record<string, string> = {
   CANCELADO: 'Cancelado',
 };
 const SERVICIO: Record<string, string> = { MANTENIMIENTO: 'Mantenimiento', REPARACION: 'Reparación' };
+const CAMPOS = ['nombresCliente', 'telefono', 'documento', 'placa', 'color', 'modelo', 'tipoServicio', 'descripcion'];
+const textoError = (e: ErrorApi) => e.mensaje;
+const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
+const rejilla = 'grid gap-4 sm:grid-cols-2';
+
+type Panel = 'editar' | 'detalle' | 'repuestos' | 'eliminar';
 
 export default function OrdenesServicio() {
   const [abierto, setAbierto] = useState(false);
   const [cabecera, setCabecera] = useState<{ nroOrdenReferencial: string; fecha: string } | null>(null);
   const [form, setForm] = useState<Formulario>(VACIO);
   const [error, setError] = useState<ErrorApi | null>(null);
-  const [exito, setExito] = useState<{ mensaje: string; nroOrden: string; estado: string } | null>(null);
+  const [errorCarga, setErrorCarga] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [ordenes, setOrdenes] = useState<FilaOrden[]>([]);
   const [busqueda, setBusqueda] = useState('');
-  // CU-TAL-03: orden en edición (INT-003) y confirmación LBL-01 de la edición
-  const [editando, setEditando] = useState<number | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  // ILA-0005: orden cuyos repuestos se están imputando (INT-005)
-  const [repuestosDe, setRepuestosDe] = useState<number | null>(null);
-  // ILA-0002 BTN-05 (detalle de solo lectura) e ILA-0004 BTN-04 (eliminar)
-  const [detalleDe, setDetalleDe] = useState<number | null>(null);
-  const [eliminando, setEliminando] = useState<number | null>(null);
+  // Un solo diálogo de operación sobre una orden a la vez: editar (INT-003), detalle, repuestos (INT-005) o eliminar (INT-004)
+  const [panel, setPanel] = useState<{ tipo: Panel; id: number } | null>(null);
   const [buscado, setBuscado] = useState('');
-
-  const abrirPanel = (panel: 'editar' | 'detalle' | 'repuestos' | 'eliminar', id: number) => {
-    setAbierto(false);
-    setExito(null);
-    setAviso(null);
-    setEditando(panel === 'editar' ? id : null);
-    setDetalleDe(panel === 'detalle' ? id : null);
-    setRepuestosDe(panel === 'repuestos' ? id : null);
-    setEliminando(panel === 'eliminar' ? id : null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const editar = (id: number) => {
-    setAbierto(false);
-    setExito(null);
-    setAviso(null);
-    setRepuestosDe(null);
-    setEditando(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const verRepuestos = (id: number) => {
-    setAbierto(false);
-    setExito(null);
-    setAviso(null);
-    setEditando(null);
-    setRepuestosDe(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const cerrarEdicion = (mensaje?: string) => {
-    setEditando(null);
-    setRepuestosDe(null);
-    setDetalleDe(null);
-    setEliminando(null);
-    if (mensaje) {
-      setAviso(mensaje);
-      void cargar(busqueda.trim());
-    }
-  };
 
   const cargar = useCallback(async (q = '') => {
     try {
+      setErrorCarga(null);
       setOrdenes((await api.get<FilaOrden[]>('/ordenes', { params: q ? { q } : {} })).data);
       setBuscado(q);
     } catch (err) {
-      setError(leerErrorApi(err));
+      setErrorCarga(leerErrorApi(err));
     }
   }, []);
 
@@ -119,10 +95,15 @@ export default function OrdenesServicio() {
     void cargar();
   }, [cargar]);
 
+  // Con mensaje, el diálogo ya mostró el toast: aquí solo se recarga el listado.
+  const cerrarPanel = (mensaje?: string) => {
+    setPanel(null);
+    if (mensaje) void cargar(busqueda.trim());
+  };
+
   // BTN-06 Nuevo registro (paso 2: N.° ORD-AAAA-XXXX y fecha/hora)
   const nuevo = async () => {
     setError(null);
-    setExito(null);
     setForm(VACIO);
     try {
       setCabecera((await api.get('/ordenes/proximo-numero')).data);
@@ -140,13 +121,12 @@ export default function OrdenesServicio() {
   };
 
   // BTN-01 Guardar
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault();
+  const guardar = async () => {
     setError(null);
     setGuardando(true);
     try {
       const r = await api.post<{ mensaje: string; nroOrden: string; estado: string }>('/ordenes', form);
-      setExito(r.data); // LBL-01 + LBL-03
+      toast.success(`${r.data.mensaje}: ${r.data.nroOrden} · Estado: ${ESTADO[r.data.estado] ?? r.data.estado}`); // LBL-01 + LBL-03
       setForm(VACIO); // paso 9: limpia los campos
       setAbierto(false);
       await cargar(busqueda);
@@ -157,177 +137,124 @@ export default function OrdenesServicio() {
     }
   };
 
-  const campo = (nombre: keyof Formulario, etiqueta: string, codigo: string, props: Record<string, unknown> = {}) => (
-    <label className={error?.campo === nombre ? 'invalido' : ''}>
-      {etiqueta} <span className="sutil">({codigo})</span>
-      <input
-        value={form[nombre]}
-        onChange={(e) => setForm({ ...form, [nombre]: e.target.value })}
-        aria-invalid={error?.campo === nombre}
-        {...props}
-      />
-    </label>
+  const errorDe = (nombre: string) => (error?.campo === nombre ? textoError(error) : undefined);
+  const errorEnCampo = error?.campo !== undefined && CAMPOS.includes(error.campo);
+  const campo = (nombre: keyof Formulario, etiqueta: string, props: ComponentProps<'input'> = {}) => (
+    <Campo id={`orden-${nombre}`} etiqueta={etiqueta} error={errorDe(nombre)}>
+      <Input value={form[nombre]} onChange={(e) => setForm({ ...form, [nombre]: e.target.value })} {...props} />
+    </Campo>
   );
+  const cerrada = (o: FilaOrden) => o.estado === 'ENTREGADO' || o.estado === 'CANCELADO';
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Órdenes de servicio</h2>
-        {!abierto && editando === null && repuestosDe === null && detalleDe === null && eliminando === null && (
-          <button onClick={() => void nuevo()}>Nueva orden</button>
-        )}
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={WrenchIcon}
+        titulo="Órdenes de servicio"
+        acciones={<BotonNuevo entidad="orden" femenino onClick={() => void nuevo()} />}
+      />
 
-      {aviso && <p className="mensaje exito">{aviso}</p>}
-      {editando !== null && <EditarOrden key={editando} ordenId={editando} alCerrar={cerrarEdicion} />}
-      {detalleDe !== null && <EditarOrden key={`d${detalleDe}`} ordenId={detalleDe} soloLectura alCerrar={cerrarEdicion} />}
-      {eliminando !== null && <EliminarOrden key={`e${eliminando}`} ordenId={eliminando} alCerrar={cerrarEdicion} />}
-      {repuestosDe !== null && <RepuestosOrden key={repuestosDe} ordenId={repuestosDe} alCerrar={cerrarEdicion} />}
-
-      {exito && (
-        <p className="mensaje exito">
-          {exito.mensaje}: <strong>{exito.nroOrden}</strong> · Estado: {ESTADO[exito.estado] ?? exito.estado}
-        </p>
-      )}
+      {errorCarga && <Alerta tono="error">{errorCarga.mensaje}</Alerta>}
+      {panel?.tipo === 'editar' && <EditarOrden key={`m${panel.id}`} ordenId={panel.id} alCerrar={cerrarPanel} />}
+      {panel?.tipo === 'detalle' && <EditarOrden key={`d${panel.id}`} ordenId={panel.id} soloLectura alCerrar={cerrarPanel} />}
+      {panel?.tipo === 'eliminar' && <EliminarOrden key={`e${panel.id}`} ordenId={panel.id} alCerrar={cerrarPanel} />}
+      {panel?.tipo === 'repuestos' && <RepuestosOrden key={`r${panel.id}`} ordenId={panel.id} alCerrar={cerrarPanel} />}
 
       {abierto && (
-        <form className="tarjeta" onSubmit={guardar} noValidate>
-          <div className="encabezado">
-            <h3>Recepción de motocicleta</h3>
-            {cabecera && (
-              <span className="sutil">
-                N.° {cabecera.nroOrdenReferencial} (referencial) · {new Date(cabecera.fecha).toLocaleString('es-PE')}
-              </span>
-            )}
+        <DialogoFormulario
+          icono={WrenchIcon}
+          titulo="Recepción de motocicleta"
+          descripcion={
+            cabecera && `N.° ${cabecera.nroOrdenReferencial} (referencial) · ${new Date(cabecera.fecha).toLocaleString('es-PE')}`
+          }
+          ancho="amplio"
+          alCerrar={cancelar}
+          alEnviar={() => void guardar()}
+          enviando={guardando}
+          error={error && !errorEnCampo ? error.mensaje : null}
+        >
+          <h3 className={subtitulo}>Cliente</h3>
+          <div className={rejilla}>
+            {campo('nombresCliente', 'Nombres', { maxLength: 150 })}
+            {campo('telefono', 'Teléfono', { inputMode: 'tel', placeholder: '959123456' })}
+            {campo('documento', 'DNI / RUC (opcional)', { inputMode: 'numeric', maxLength: 11 })}
           </div>
 
-          <h4 className="subtitulo">Cliente</h4>
-          <div className="rejilla">
-            {campo('nombresCliente', 'Nombres', 'INP-01', { autoFocus: true, maxLength: 150 })}
-            {campo('telefono', 'Teléfono', 'INP-02', { inputMode: 'tel', placeholder: '959123456' })}
-            {campo('documento', 'DNI / RUC (opcional)', 'no figura en INT-001', { inputMode: 'numeric', maxLength: 11 })}
+          <h3 className={subtitulo}>Motocicleta</h3>
+          <div className={rejilla}>
+            {campo('placa', 'Placa', { placeholder: '1234-AB', className: 'uppercase' })}
+            {campo('color', 'Color (opcional)', { maxLength: 30 })}
+            {campo('modelo', 'Modelo (opcional)', { maxLength: 50 })}
           </div>
 
-          <h4 className="subtitulo">Motocicleta</h4>
-          <div className="rejilla">
-            {campo('placa', 'Placa', 'INP-03', { placeholder: '1234-AB', style: { textTransform: 'uppercase' } })}
-            {campo('color', 'Color (opcional)', 'INP-04', { maxLength: 30 })}
-            {campo('modelo', 'Modelo (opcional)', 'INP-05', { maxLength: 50 })}
-          </div>
-
-          <h4 className="subtitulo">Servicio</h4>
-          <div className="rejilla">
-            <label className={error?.campo === 'tipoServicio' ? 'invalido' : ''}>
-              Tipo de servicio <span className="sutil">(SEL-01)</span>
-              <select value={form.tipoServicio} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
-                <option value="">Seleccione…</option>
-                <option value="MANTENIMIENTO">Mantenimiento</option>
-                <option value="REPARACION">Reparación</option>
-              </select>
-            </label>
-          </div>
-          <label className={`ancho ${error?.campo === 'descripcion' ? 'invalido' : ''}`}>
-            Descripción de la falla o requerimiento <span className="sutil">(INP-06)</span>
-            <textarea
-              rows={3}
-              maxLength={500}
-              value={form.descripcion}
-              onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-            />
-          </label>
-
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
-          <div className="acciones">
-            <button type="button" className="secundario" onClick={cancelar} disabled={guardando}>
-              Cancelar
-            </button>
-            <button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
+          <h3 className={subtitulo}>Servicio</h3>
+          <Campo id="orden-tipoServicio" etiqueta="Tipo de servicio" error={errorDe('tipoServicio')}>
+            <NativeSelect value={form.tipoServicio} onChange={(e) => setForm({ ...form, tipoServicio: e.target.value })}>
+              <option value="">Seleccione…</option>
+              <option value="MANTENIMIENTO">Mantenimiento</option>
+              <option value="REPARACION">Reparación</option>
+            </NativeSelect>
+          </Campo>
+          <Campo id="orden-descripcion" etiqueta="Descripción de la falla o requerimiento" error={errorDe('descripcion')}>
+            <Textarea rows={3} maxLength={500} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} />
+          </Campo>
+        </DialogoFormulario>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Órdenes registradas</h3>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">Órdenes registradas</h2>
           <form
-            className="busqueda"
+            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               void cargar(busqueda.trim());
             }}
           >
-            <input placeholder="N.° de orden, placa o cliente" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-            <button type="submit" className="secundario">
-              Buscar
-            </button>
+            <Buscador etiqueta="Buscar órdenes" placeholder="N.° de orden, placa o cliente" valor={busqueda} alCambiar={setBusqueda} className="w-64" />
+            <BotonBuscar />
           </form>
         </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° orden</th>
-                <th>Recepción</th>
-                <th>Cliente</th>
-                <th>Teléfono</th>
-                <th>Placa</th>
-                <th>Servicio</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordenes.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="sutil">
-                    {buscado ? 'No se encontraron órdenes de servicio con el criterio ingresado.' : 'Aún no hay órdenes registradas.'}
-                  </td>
-                </tr>
-              ) : (
-                ordenes.map((o) => (
-                  <tr key={o.id}>
-                    <td>{o.nroOrden}</td>
-                    <td>{new Date(o.fechaRecepcion).toLocaleString('es-PE')}</td>
-                    <td>{o.cliente}</td>
-                    <td>{o.telefono ?? '—'}</td>
-                    <td>{o.placa ?? '—'}</td>
-                    <td>{SERVICIO[o.tipoServicio] ?? o.tipoServicio}</td>
-                    <td className="ajustar">{o.descripcion}</td>
-                    <td>
-                      <span className={`estado ${o.estado}`}>{ESTADO[o.estado] ?? o.estado}</span>
-                    </td>
-                    <td>
-                      {/* BTN-05 Ver detalle (ILA-0002) */}
-                      <button className="secundario" onClick={() => abrirPanel('detalle', o.id)}>
-                        Ver detalle
-                      </button>{' '}
-                      {/* BTN-03 Editar (las órdenes Entregado/Cancelado se abren en solo lectura) */}
-                      <button className="secundario" onClick={() => editar(o.id)}>
-                        {o.estado === 'ENTREGADO' || o.estado === 'CANCELADO' ? 'Ver' : 'Editar'}
-                      </button>{' '}
-                      {/* ILA-0005: INT-005 repuestos de la orden */}
-                      <button className="secundario" onClick={() => verRepuestos(o.id)}>
-                        Repuestos
-                      </button>{' '}
-                      {/* ILA-0004: BTN-04 Eliminar (el backend valida estado y movimientos) */}
-                      <button className="secundario" onClick={() => abrirPanel('eliminar', o.id)}>
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <TablaDatos
+          columnas={['N.° orden', 'Recepción', 'Cliente', 'Teléfono', 'Placa', 'Servicio', 'Descripción', 'Estado', '']}
+          filas={ordenes.length}
+          vacio={{
+            titulo: buscado ? 'No se encontraron órdenes de servicio con el criterio ingresado.' : 'Aún no hay órdenes registradas.',
+            icono: WrenchIcon,
+          }}
+        >
+          {ordenes.map((o) => (
+            <TableRow key={o.id}>
+              <TableCell>{o.nroOrden}</TableCell>
+              <TableCell>{new Date(o.fechaRecepcion).toLocaleString('es-PE')}</TableCell>
+              <TableCell>{o.cliente}</TableCell>
+              <TableCell>{o.telefono ?? '—'}</TableCell>
+              <TableCell>{o.placa ?? '—'}</TableCell>
+              <TableCell>{SERVICIO[o.tipoServicio] ?? o.tipoServicio}</TableCell>
+              <TableCell className="max-w-64 whitespace-normal">{o.descripcion}</TableCell>
+              <TableCell>
+                <EtiquetaEstado tono={TONO_ORDEN[o.estado] ?? 'gris'} punto>
+                  {ESTADO[o.estado] ?? o.estado}
+                </EtiquetaEstado>
+              </TableCell>
+              <TableCell className="text-right">
+                <MenuAcciones
+                  etiqueta={`Acciones de ${o.nroOrden}`}
+                  acciones={[
+                    // BTN-05 Ver detalle (ILA-0002)
+                    { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => setPanel({ tipo: 'detalle', id: o.id }) },
+                    // BTN-03 Editar (Entregado y Cancelado solo se consultan)
+                    { etiqueta: 'Editar', icono: PencilIcon, deshabilitada: cerrada(o), alSeleccionar: () => setPanel({ tipo: 'editar', id: o.id }) },
+                    // ILA-0005: INT-005 repuestos de la orden
+                    { etiqueta: 'Repuestos', icono: PackageIcon, alSeleccionar: () => setPanel({ tipo: 'repuestos', id: o.id }) },
+                    // ILA-0004: BTN-04 Eliminar (el backend valida estado y movimientos)
+                    { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => setPanel({ tipo: 'eliminar', id: o.id }) },
+                  ]}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
     </section>
   );

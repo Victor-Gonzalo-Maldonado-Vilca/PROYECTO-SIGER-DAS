@@ -1,41 +1,44 @@
-import { useState, type FormEvent } from 'react';
+import { TagsIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoDetalle } from '@/componentes/DialogoDetalle';
+import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Textarea } from '@/componentes/ui/textarea';
 import type { ErrorApi } from '../api/cliente';
 import type { TipoTransaccionNegocio } from '../tipos';
 
 export const nombreEstado = (estado: TipoTransaccionNegocio['estado']) => (estado === 'ACTIVO' ? 'Activo' : 'Inactivo');
 
-// SEL-11: mismas opciones que el dominio del backend.
+const EstadoTipo = ({ estado }: { estado: TipoTransaccionNegocio['estado'] }) => (
+  <EtiquetaEstado tono={estado === 'ACTIVO' ? 'verde' : 'gris'} punto>
+    {nombreEstado(estado)}
+  </EtiquetaEstado>
+);
+
+// Mismas opciones que el dominio del backend.
 const MOTIVOS = ['Registrado por error', 'Registro duplicado', 'Línea de negocio descontinuada', 'Otro'];
 
-function Ficha({ tipo }: { tipo: TipoTransaccionNegocio }) {
-  return (
-    <dl className="ficha">
-      <dt>Código</dt>
-      <dd>{tipo.codigo}</dd>
-      <dt>Nombre</dt>
-      <dd>{tipo.nombre}</dd>
-      <dt>Descripción</dt>
-      <dd>{tipo.descripcion ?? '—'}</dd>
-      <dt>Estado</dt>
-      <dd>{nombreEstado(tipo.estado)}</dd>
-      <dt>Fecha de creación</dt>
-      <dd>{new Date(tipo.fechaCreacion).toLocaleString('es-PE')}</dd>
-    </dl>
-  );
-}
+const campos = (tipo: TipoTransaccionNegocio) => [
+  { etiqueta: 'Código', valor: tipo.codigo },
+  { etiqueta: 'Nombre', valor: tipo.nombre },
+  { etiqueta: 'Descripción', valor: tipo.descripcion, completo: true },
+  { etiqueta: 'Fecha de creación', valor: new Date(tipo.fechaCreacion).toLocaleString('es-PE') },
+];
 
-// ILA-0009: MOD-01 (modal) de solo lectura.
+// Detalle de solo lectura del tipo de transacción.
 export function DetalleTipo({ tipo, cerrar }: { tipo: TipoTransaccionNegocio; cerrar: () => void }) {
   return (
-    <div className="fondo-modal" onClick={cerrar}>
-      <div className="modal" role="dialog" aria-label="Detalle del tipo de transacción" onClick={(e) => e.stopPropagation()}>
-        <h3>Detalle del tipo de transacción</h3>
-        <Ficha tipo={tipo} />
-        <div className="acciones">
-          <button onClick={cerrar}>Cerrar</button>
-        </div>
-      </div>
-    </div>
+    <DialogoDetalle
+      icono={TagsIcon}
+      titulo="Detalle del tipo de transacción"
+      subtitulo={tipo.nombre}
+      estado={<EstadoTipo estado={tipo.estado} />}
+      secciones={[{ campos: campos(tipo) }]}
+      alCerrar={cerrar}
+    />
   );
 }
 
@@ -47,50 +50,36 @@ interface Baja {
   confirmar: (datos: { motivo: string; observaciones: string }) => void;
 }
 
-// ILA-0011: LBL-08, MSG-42, SEL-11 e INP-29.
+// Confirmación de la baja: motivo obligatorio, observaciones opcionales y advertencia de irreversibilidad.
 export function EliminarTipo({ tipo, error, eliminando, cancelar, confirmar }: Baja) {
   const [motivo, setMotivo] = useState('');
   const [observaciones, setObservaciones] = useState('');
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    confirmar({ motivo, observaciones });
-  };
-
   return (
-    <div className="fondo-modal">
-      <form className="modal" role="dialog" aria-label="Eliminar tipo de transacción" onSubmit={enviar} noValidate>
-        <h3>Eliminar tipo de transacción</h3>
-        <Ficha tipo={tipo} />
-        <p>
-          Advertencia: la operación de eliminación es permanente e irreversible. El registro será dado de baja de forma
-          definitiva de db_siger.
-        </p>
-        <label className={error?.campo === 'motivo' ? 'invalido' : ''}>
-          Motivo de eliminación
-          <select value={motivo} onChange={(e) => setMotivo(e.target.value)} aria-invalid={error?.campo === 'motivo'}>
-            <option value="">Seleccione un motivo…</option>
-            {MOTIVOS.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-        </label>
-        <label className="ancho">
-          <span>
-            Observaciones <span className="sutil">(opcional)</span>
-          </span>
-          <textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
-        </label>
-        {error && <p className="mensaje error">{error.mensaje}</p>}
-        <div className="acciones">
-          <button type="button" className="secundario" disabled={eliminando} onClick={cancelar}>
-            Cancelar
-          </button>
-          <button type="submit" disabled={eliminando}>
-            {eliminando ? 'Eliminando…' : 'Confirmar Eliminación'}
-          </button>
-        </div>
-      </form>
-    </div>
+    <DialogoConfirmacion
+      titulo="Eliminar tipo de transacción"
+      descripcion={`Se dará de baja «${tipo.nombre}» (${tipo.codigo}).`}
+      etiquetaConfirmar="Confirmar Eliminación"
+      procesando={eliminando}
+      error={error && error.campo !== 'motivo' ? error.mensaje : null}
+      alConfirmar={() => confirmar({ motivo, observaciones })}
+      alCerrar={cancelar}
+    >
+      <Alerta tono="aviso">
+        Advertencia: la operación de eliminación es permanente e irreversible. El registro será dado de baja de forma
+        definitiva de db_siger.
+      </Alerta>
+      <Campo id="tipo-motivo" etiqueta="Motivo de eliminación" error={error?.campo === 'motivo' ? error.mensaje : undefined}>
+        <NativeSelect value={motivo} onChange={(e) => setMotivo(e.target.value)}>
+          <option value="">Seleccione un motivo…</option>
+          {MOTIVOS.map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </NativeSelect>
+      </Campo>
+      <Campo id="tipo-observaciones" etiqueta="Observaciones (opcional)">
+        <Textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
+      </Campo>
+    </DialogoConfirmacion>
   );
 }

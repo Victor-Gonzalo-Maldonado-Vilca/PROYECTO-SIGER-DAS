@@ -47,11 +47,13 @@ Trazabilidad: cada **educción (EDU)** es un requisito del cliente agrupado en u
 | MOD-09 Financiero y reportes | EDU-0014 | ILA-0058 | Desglose de ingresos de taller por mecánico y período semanal o mensual: servicios atendidos, monto y total del área (LBL-24, LBL-25), en la pantalla «Ingresos» | ✅ |
 | MOD-09 Financiero y reportes | EDU-0010 | ILA-0043 | Utilidad del período: ingresos menos gastos y sueldos pagados, con pérdida resaltada (MSG-113, MSG-120, MSG-121) | ✅ |
 | MOD-09 Financiero y reportes | EDU-0015 | ILA-0060 | Reporte financiero por período semanal o mensual y por área: ingresos, egresos y utilidad (TBL-37), comparativo de ingresos (GRF-01), guardado en una transacción con código REP-XXXX (MSG-140, MSG-141). Área opcional en el gasto; los sueldos pagados salen en la fila «Planilla»; rendimiento por mecánico (TBL-38) con todas las áreas o el taller. Script `064` | ✅ |
-| MOD-09 Financiero y reportes | EDU-0015 | ILA-0061, ILA-0062 | Historial de reportes por código, área o rango, vista del detalle, exportación a PDF e impresión del navegador con fecha registrada (MSG-142, MSG-143). Script `065` | ✅ |
+| MOD-09 Financiero y reportes | EDU-0015 | ILA-0061, ILA-0062 | Historial de reportes por código, área o rango, vista del detalle, exportación a PDF generado en el navegador con fecha registrada e impresión del navegador (MSG-142, MSG-143). Script `065` | ✅ |
 | MOD-09 Financiero y reportes | EDU-0015 | ILA-0063 | Eliminar un reporte con motivo, auditado en la misma transacción (MSG-146, MSG-147) | ✅ |
 | MOD-09 Financiero y reportes | EDU-0016 | ILA-0064 | Productos más vendidos (ventas de repuestos) por período semanal o mensual y categoría: código, nombre, categoría, cantidad, monto y barras del top (MSG-148, MSG-149) | ✅ |
 | MOD-09 Financiero y reportes | EDU-0016 | ILA-0065 | Modelos de motos con mayor salida por período y tipo de vehículo, con unidades, monto y barras (MSG-150, MSG-151); el tipo se elige al registrar la venta (script `066`) | ✅ |
 | MOD-08 Comprobantes de pago | EDU-0005 | ILA-0018 | Emitir boleta a persona natural: outbox, job de reintentos, conciliación y correlativo sin huecos (PRO-03 y PRO-04), con SUNAT simulada. Desde ILA-0007, la boleta de una orden ya no la pasa a Entregado: queda Finalizado hasta vincularla | ✅ |
+
+**Interfaz (rediseño v2, integrante 1).** Las 24 pantallas y el login usan React + Tailwind + shadcn/ui con los tokens de [DESIGN.md](../DESIGN.md), que reemplaza a `DESIGN_SYSTEM.md`; `estilos.css` se borró. Altas en modales con «+ Nuevo …», acciones de fila en el menú «⋯», detalles y confirmaciones en modales, reportes financieros en una vista A4 imprimible con gráficos (`recharts`) y menú lateral contraíble. Sin cambios en la lógica, la API, los permisos ni los textos `MSG-*`. Dependencias nuevas en las ADR 0006 a 0009 (Propuesta).
 
 > ⚠️ Pendientes de confirmar con el equipo:
 > - Si CU-TAL-03 pertenece a EDU-0001 o a EDU-0002 (ambas son de MOD-02).

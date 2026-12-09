@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style>
+    .fondo { fill: #37352F; } .trazo { stroke: #FFFFFF; } .punto { fill: #5AA5F0; }
+    @media (prefers-color-scheme: dark) { .fondo { fill: #F1F1EF; } .trazo { stroke: #191919; } .punto { fill: #1F74D0; } }
+  </style>
+  <rect class="fondo" width="32" height="32" rx="8"/>
+  <path class="trazo" d="M22.5 8.5H13.5a3.75 3.75 0 0 0 0 7.5h5a3.75 3.75 0 0 1 0 7.5h-4.5" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="punto" cx="9.25" cy="23.5" r="2.25"/>
+</svg>

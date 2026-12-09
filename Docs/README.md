@@ -11,4 +11,4 @@
 | Ver lo hecho por el Integrante 1 | [integrante-1.md](integrante-1.md) |
 | Ver lo pendiente que depende del Integrante 3 | [I1-pendiente-I3.md](I1-pendiente-I3.md) |
 | Ver el reparto y las ramas | [ACUERDOS.md](../ACUERDOS.md) |
-| Diseñar una pantalla | [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) |
+| Diseñar una pantalla | [DESIGN.md](../DESIGN.md) |

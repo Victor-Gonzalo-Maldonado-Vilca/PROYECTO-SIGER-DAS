@@ -1,9 +1,22 @@
 import { useMutation } from '@tanstack/react-query';
+import { ChartLineIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import ProductosMasVendidos from '../componentes/ProductosMasVendidos';
+import { GraficoRanking } from '../componentes/GraficoRanking';
 import type { ModelosVendidos } from '../tipos';
+import { Alerta } from '@/componentes/Alerta';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Spinner } from '@/componentes/ui/spinner';
+import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 // MOD-09 ILA-0065: SEL-35, INP-80, INP-81, BTN-81, BTN-82, TBL-43 y GRF-03.
 
@@ -18,7 +31,6 @@ export default function EstadisticasVentas() {
       (await api.get<ModelosVendidos>('/estadisticas/modelos-motos', { params: { desde, hasta, tipo: vehiculo } })).data,
   });
   const resultado = consultar.data;
-  const maximo = resultado?.modelos[0]?.unidades ?? 0;
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -26,110 +38,111 @@ export default function EstadisticasVentas() {
   };
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Estadísticas de ventas</h2>
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={ChartLineIcon}
+        titulo="Estadísticas de ventas"
+        descripcion="Rankings de las motos y los repuestos con mayor salida en el período."
+      />
 
-      <div className="tarjeta">
-        <h3>
-          Modelos con mayor salida <span className="sutil">ILA-0065</span>
-        </h3>
-        <p className="banner">
-          Ranking de motos vendidas en el período, de mayor a menor número de unidades. Elija el rango y el tipo de
-          vehículo.
-        </p>
-        <form className="busqueda" onSubmit={enviar} noValidate>
-          <select
-            aria-label="Tipo de período"
-            value={filtro.tipo}
-            onChange={(e) => {
-              const tipo = e.target.value as TipoPeriodo;
-              setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
-            }}
-          >
-            <option value="SEMANAL">Semanal</option>
-            <option value="MENSUAL">Mensual</option>
-          </select>
-          <input
-            type="date"
-            aria-label="Fecha de inicio"
-            value={filtro.desde}
-            onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
-          />
-          <input
-            type="date"
-            aria-label="Fecha de fin"
-            value={filtro.hasta}
-            onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
-          />
-          <select
-            aria-label="Tipo de vehículo"
-            value={filtro.vehiculo}
-            onChange={(e) => setFiltro({ ...filtro, vehiculo: e.target.value })}
-          >
-            <option value="TODOS">Todos</option>
-            <option value="MOTO">Motos</option>
-            <option value="MOTOCARGUERO">Motocargueros</option>
-          </select>
-          <button type="submit" disabled={consultar.isPending}>
-            {consultar.isPending ? 'Generando…' : 'Generar Estadística'}
-          </button>
-          <button
-            type="button"
-            className="secundario"
-            onClick={() => {
-              setFiltro(inicial());
-              consultar.reset();
-            }}
-          >
-            Limpiar Filtros
-          </button>
-        </form>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-1">
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              Modelos con mayor salida
+            </CardTitle>
+            <CardDescription>
+              Ranking de motos vendidas en el período, de mayor a menor número de unidades. Elija el rango y el tipo
+              de vehículo.
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form className="flex flex-wrap items-end gap-3" onSubmit={enviar} noValidate>
+            <NativeSelect
+              aria-label="Tipo de período"
+              className="w-auto"
+              value={filtro.tipo}
+              onChange={(e) => {
+                const tipo = e.target.value as TipoPeriodo;
+                setFiltro({ ...filtro, tipo, ...periodoActual(tipo) });
+              }}
+            >
+              <option value="SEMANAL">Semanal</option>
+              <option value="MENSUAL">Mensual</option>
+            </NativeSelect>
+            <Input
+              type="date"
+              aria-label="Fecha de inicio"
+              className="w-auto"
+              value={filtro.desde}
+              onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })}
+            />
+            <Input
+              type="date"
+              aria-label="Fecha de fin"
+              className="w-auto"
+              value={filtro.hasta}
+              onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })}
+            />
+            <NativeSelect
+              aria-label="Tipo de vehículo"
+              className="w-auto"
+              value={filtro.vehiculo}
+              onChange={(e) => setFiltro({ ...filtro, vehiculo: e.target.value })}
+            >
+              <option value="TODOS">Todos</option>
+              <option value="MOTO">Motos</option>
+              <option value="MOTOCARGUERO">Motocargueros</option>
+            </NativeSelect>
+            <Button type="submit" disabled={consultar.isPending}>
+              {consultar.isPending && <Spinner aria-hidden="true" role="presentation" />}
+              {consultar.isPending ? 'Generando…' : 'Generar Estadística'}
+            </Button>
+            <BotonLimpiarFiltros
+              onClick={() => {
+                setFiltro(inicial());
+                consultar.reset();
+              }}
+            />
+          </form>
 
-        {consultar.error && <p className="mensaje error">{leerErrorApi(consultar.error).mensaje}</p>}
-        {resultado?.mensaje && <p className="sutil">{resultado.mensaje}</p>}
+          {consultar.error && <Alerta tono="error">{leerErrorApi(consultar.error).mensaje}</Alerta>}
+          {resultado?.mensaje && <Alerta tono="neutro">{resultado.mensaje}</Alerta>}
 
-        {resultado && resultado.modelos.length > 0 && (
-          <>
-            <div className="tabla-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Puesto</th>
-                    <th>Marca y modelo</th>
-                    <th>Tipo de vehículo</th>
-                    <th>Unidades vendidas</th>
-                    <th>Monto total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resultado.modelos.map((m, i) => (
-                    <tr key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}>
-                      <td>{i + 1}</td>
-                      <td>
-                        {m.marca} {m.modelo}
-                      </td>
-                      <td>{ETIQUETA_VEHICULO[m.tipoVehiculo]}</td>
-                      <td>{m.unidades}</td>
-                      <td>S/ {m.monto.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <h3>Top de modelos por unidades</h3>
-            <div className="rejilla">
-              {resultado.modelos.slice(0, 5).map((m) => (
-                <label key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}>
-                  {m.marca} {m.modelo}: {m.unidades}
-                  <meter min={0} max={maximo} value={m.unidades} />
-                </label>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+          {resultado && resultado.modelos.length > 0 && (
+            <>
+              <TablaDatos
+                columnas={[
+                  'Puesto',
+                  'Marca y modelo',
+                  'Tipo de vehículo',
+                  { contenido: 'Unidades vendidas', className: 'text-right' },
+                  { contenido: 'Monto total', className: 'text-right' },
+                ]}
+                filas={resultado.modelos.length}
+              >
+                {resultado.modelos.map((m, i) => (
+                  <TableRow key={`${m.marca}-${m.modelo}-${m.tipoVehiculo}`}>
+                    <TableCell className="tabular-nums">{i + 1}</TableCell>
+                    <TableCell>
+                      {m.marca} {m.modelo}
+                    </TableCell>
+                    <TableCell>{ETIQUETA_VEHICULO[m.tipoVehiculo]}</TableCell>
+                    <TableCell className="text-right tabular-nums">{m.unidades}</TableCell>
+                    <TableCell className="text-right tabular-nums">{soles(m.monto)}</TableCell>
+                  </TableRow>
+                ))}
+              </TablaDatos>
+              <GraficoRanking
+                titulo="Top de modelos por unidades"
+                medida="Unidades"
+                datos={resultado.modelos.slice(0, 5).map((m) => ({ nombre: `${m.marca} ${m.modelo}`, valor: m.unidades }))}
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <ProductosMasVendidos />
     </section>

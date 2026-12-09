@@ -1,16 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PencilIcon, ReceiptTextIcon, Trash2Icon, TrendingDownIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
-import { CamposGasto, type FormularioGasto } from '../componentes/CamposGasto';
+import { CamposGasto, errorEnCampo, type FormularioGasto } from '../componentes/CamposGasto';
 import { UtilidadPeriodo } from '../componentes/UtilidadPeriodo';
+import { Alerta } from '@/componentes/Alerta';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { AreaNegocio, CategoriaGasto, Gasto } from '../tipos';
+import { soles } from '@/lib/formato';
 
 // MOD-09 Gastos operativos (ILA-0039 a ILA-0042): INT-039 a INT-042 en una pantalla.
 
 const VACIO: FormularioGasto = { concepto: '', monto: '', fecha: '', categoriaId: '', areaId: '' };
 const SIN_FILTRO = { categoriaId: '', desde: '', hasta: '' };
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
 interface Edicion {
@@ -23,7 +36,6 @@ export default function Gastos() {
   const consultas = useQueryClient();
   const [criterios, setCriterios] = useState(SIN_FILTRO);
   const [filtro, setFiltro] = useState(SIN_FILTRO);
-  const [exito, setExito] = useState<string | null>(null);
   const [registro, setRegistro] = useState<FormularioGasto | null>(null);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [aEliminar, setAEliminar] = useState<Gasto | null>(null);
@@ -45,7 +57,7 @@ export default function Gastos() {
   const registrar = useMutation({
     mutationFn: async (datos: FormularioGasto) => (await api.post<{ mensaje: string }>('/gastos', datos)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // LBL-01
+      toast.success(r.mensaje); // LBL-01
       setRegistro(null);
       return refrescar();
     },
@@ -54,7 +66,7 @@ export default function Gastos() {
     mutationFn: async ({ id, version, form }: Edicion) =>
       (await api.put<{ mensaje: string }>(`/gastos/${id}`, { ...form, version })).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-116
+      toast.success(r.mensaje); // MSG-116
       setEdicion(null);
       return refrescar();
     },
@@ -80,7 +92,7 @@ export default function Gastos() {
   });
   const eliminar = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/gastos/${id}`)).data,
-    onSuccess: (r) => setExito(r.mensaje), // MSG-119
+    onSuccess: (r) => toast.success(r.mensaje), // MSG-119
     onSettled: () => {
       setAEliminar(null);
       return refrescar();
@@ -88,7 +100,6 @@ export default function Gastos() {
   });
 
   const limpiarAvisos = () => {
-    setExito(null);
     registrar.reset();
     actualizar.reset();
     abrirEdicion.reset();
@@ -119,55 +130,24 @@ export default function Gastos() {
   const gastos = lista.data ?? [];
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Gastos operativos</h2>
-        {!registro && <button onClick={abrir(() => setRegistro(VACIO))}>Nuevo Gasto</button>}
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={TrendingDownIcon}
+        titulo="Gastos operativos"
+        descripcion="Registre, consulte y corrija los gastos del negocio, y calcule la utilidad del período."
+        acciones={
+          <BotonNuevo entidad="gasto" onClick={abrir(() => setRegistro(VACIO))} />
+        }
+      />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorPagina && <p className="mensaje error">{leerErrorApi(errorPagina).mensaje}</p>}
+      {errorPagina && <Alerta tono="error">{leerErrorApi(errorPagina).mensaje}</Alerta>}
 
-      {registro && (
-        <form
-          className="tarjeta"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            setExito(null);
-            registrar.mutate(registro);
-          }}
-        >
-          <h3>Registrar gasto</h3>
-          <CamposGasto
-            form={registro}
-            categorias={categorias.data ?? []}
-            areas={areas.data ?? []}
-            error={errorRegistro}
-            cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
-          />
-          {errorRegistro && <p className="mensaje error">{errorRegistro.mensaje}</p>}
-          <div className="acciones">
-            <button
-              type="button"
-              className="secundario"
-              disabled={registrar.isPending}
-              onClick={abrir(() => setRegistro(null))}
-            >
-              Cancelar
-            </button>
-            <button type="submit" disabled={registrar.isPending}>
-              {registrar.isPending ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="tarjeta">
-        <h3>Historial de gastos</h3>
-        <form className="busqueda" onSubmit={buscar} noValidate>
-          <select
+      <section className="flex flex-col gap-3" aria-label="Historial de gastos">
+        <h2 className="text-lg font-semibold">Historial de gastos</h2>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={buscar} noValidate>
+          <NativeSelect
             aria-label="Filtro por categoría"
+            className="w-full sm:w-56"
             value={criterios.categoriaId}
             onChange={(e) => setCriterios({ ...criterios, categoriaId: e.target.value })}
           >
@@ -177,134 +157,123 @@ export default function Gastos() {
                 {c.nombre}
               </option>
             ))}
-          </select>
-          <input
+          </NativeSelect>
+          <Input
             type="date"
             aria-label="Fecha inicial"
+            className="w-auto"
             value={criterios.desde}
             onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })}
           />
-          <input
+          <Input
             type="date"
             aria-label="Fecha final"
+            className="w-auto"
             value={criterios.hasta}
             onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })}
           />
-          <button type="submit">Buscar</button>
-          <button
-            type="button"
-            className="secundario"
+          <BotonBuscar />
+          <BotonLimpiarFiltros
             onClick={abrir(() => {
               setCriterios(SIN_FILTRO);
               setFiltro(SIN_FILTRO);
             })}
-          >
-            Limpiar filtros
-          </button>
+          />
         </form>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Concepto</th>
-                <th>Monto</th>
-                <th>Fecha</th>
-                <th>Categoría</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {gastos.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="sutil">
-                    {lista.isPending
-                      ? 'Cargando…'
-                      : lista.isError
-                        ? 'No se pudo cargar el listado.'
-                        : 'No se encontraron gastos registrados para los criterios seleccionados.'}
-                  </td>
-                </tr>
-              ) : (
-                gastos.map((g) => (
-                  <tr key={g.id}>
-                    <td>{g.concepto}</td>
-                    <td>{soles(g.monto)}</td>
-                    <td>{dia(g.fecha)}</td>
-                    <td>{g.categoria}</td>
-                    <td>
-                      <button className="secundario" onClick={abrir(() => abrirEdicion.mutate(g.id))}>
-                        Editar
-                      </button>
-                      <button className="secundario" onClick={abrir(() => setAEliminar(g))}>
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <TablaDatos
+          columnas={[
+            'Concepto',
+            { contenido: 'Monto', className: 'text-right' },
+            'Fecha',
+            'Categoría',
+            { contenido: 'Acciones', className: 'text-right' },
+          ]}
+          filas={gastos.length}
+          cargando={lista.isPending}
+          vacio={{
+            titulo: lista.isError
+              ? 'No se pudo cargar el listado.'
+              : 'No se encontraron gastos registrados para los criterios seleccionados.',
+            icono: ReceiptTextIcon,
+          }}
+        >
+          {gastos.map((g) => (
+            <TableRow key={g.id}>
+              <TableCell>{g.concepto}</TableCell>
+              <TableCell className="text-right tabular-nums">{soles(g.monto)}</TableCell>
+              <TableCell className="tabular-nums">{dia(g.fecha)}</TableCell>
+              <TableCell>{g.categoria}</TableCell>
+              <TableCell>
+                <div className="flex justify-end">
+                  <MenuAcciones
+                    etiqueta={`Acciones de ${g.concepto}`}
+                    acciones={[
+                      { etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: abrir(() => abrirEdicion.mutate(g.id)) },
+                      { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: abrir(() => setAEliminar(g)) },
+                    ]}
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
+      </section>
 
       <UtilidadPeriodo />
 
+      {registro && (
+        <DialogoFormulario
+          titulo="Registrar gasto"
+          icono={TrendingDownIcon}
+          ancho="amplio"
+          enviando={registrar.isPending}
+          error={errorRegistro && !errorEnCampo(errorRegistro) ? errorRegistro.mensaje : null}
+          alCerrar={abrir(() => setRegistro(null))}
+          alEnviar={() => registrar.mutate(registro)}
+        >
+          <CamposGasto
+            form={registro}
+            categorias={categorias.data ?? []}
+            areas={areas.data ?? []}
+            error={errorRegistro}
+            cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
+          />
+        </DialogoFormulario>
+      )}
+
       {edicion && (
-        <div className="fondo-modal">
-          <form
-            className="modal amplio"
-            role="dialog"
-            aria-label="Edición del gasto"
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              actualizar.mutate(edicion);
-            }}
-          >
-            <h3>Editar gasto</h3>
-            <CamposGasto
-              form={edicion.form}
-              categorias={categorias.data ?? []}
-              areas={areas.data ?? []}
-              error={errorEdicion}
-              cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
-            />
-            {errorEdicion && <p className="mensaje error">{errorEdicion.mensaje}</p>}
-            <div className="acciones">
-              <button
-                type="button"
-                className="secundario"
-                disabled={actualizar.isPending}
-                onClick={abrir(() => setEdicion(null))}
-              >
-                Cancelar
-              </button>
-              <button type="submit" disabled={actualizar.isPending}>
-                {actualizar.isPending ? 'Guardando…' : 'Guardar'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <DialogoFormulario
+          titulo="Editar gasto"
+          icono={PencilIcon}
+          ancho="amplio"
+          enviando={actualizar.isPending}
+          error={errorEdicion && !errorEnCampo(errorEdicion) ? errorEdicion.mensaje : null}
+          alCerrar={abrir(() => setEdicion(null))}
+          alEnviar={() => actualizar.mutate(edicion)}
+        >
+          <CamposGasto
+            form={edicion.form}
+            categorias={categorias.data ?? []}
+            areas={areas.data ?? []}
+            error={errorEdicion}
+            cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
+          />
+        </DialogoFormulario>
       )}
 
       {aEliminar && (
-        <div className="fondo-modal">
-          <div className="modal" role="dialog" aria-label="Confirmar eliminación">
-            <h3>Eliminar gasto</h3>
-            <p>
-              {aEliminar.concepto} — {soles(aEliminar.monto)} ({dia(aEliminar.fecha)})
-            </p>
-            <p>¿Está seguro de eliminar este gasto operativo? Esta acción no se puede deshacer.</p>
-            <div className="acciones">
-              <button className="secundario" disabled={eliminar.isPending} onClick={abrir(() => setAEliminar(null))}>
-                Cancelar
-              </button>
-              <button disabled={eliminar.isPending} onClick={() => eliminar.mutate(aEliminar.id)}>
-                {eliminar.isPending ? 'Eliminando…' : 'Confirmar Eliminación'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <DialogoConfirmacion
+          titulo="Eliminar gasto"
+          descripcion="¿Está seguro de eliminar este gasto operativo? Esta acción no se puede deshacer."
+          etiquetaConfirmar="Confirmar Eliminación"
+          procesando={eliminar.isPending}
+          alCerrar={abrir(() => setAEliminar(null))}
+          alConfirmar={() => eliminar.mutate(aEliminar.id)}
+        >
+          <p className="text-sm font-medium tabular-nums">
+            {aEliminar.concepto} — {soles(aEliminar.monto)} ({dia(aEliminar.fecha)})
+          </p>
+        </DialogoConfirmacion>
       )}
     </section>
   );

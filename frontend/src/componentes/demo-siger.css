@@ -1,0 +1,1265 @@
+/* Réplica animada de SIGER para el login; todo va bajo .demo-siger y los colores salen de los tokens. */
+.demo-siger {
+  --fg: var(--foreground);
+  --bg: var(--background);
+  --muted-fg: var(--muted-foreground);
+  --accent-2: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --ok: var(--tono-verde-texto);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --sh-sm: var(--sombra-sm);
+  --sh-lg: var(--sombra-lg);
+
+  position: relative;
+  background: var(--sidebar);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 40px 56px 48px;
+  overflow: hidden;
+  isolation: isolate;
+  font: 400 14px/20px var(--font-sans, 'Inter Variable', system-ui, sans-serif);
+  color: var(--foreground);
+}
+.demo-siger *,
+.demo-siger *::before,
+.demo-siger *::after {
+  min-width: 0;
+}
+.demo-siger [hidden] {
+  display: none !important;
+}
+.demo-siger svg.lucide {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.demo-siger::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(circle, var(--input) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 55%, black 30%, transparent 80%);
+  opacity: 0.6;
+}
+
+/* Pie de la demo: un paso a la vez, el texto sale hacia arriba y el siguiente entra desde abajo. */
+.demo-siger .cap {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  width: 100%;
+  max-width: 760px;
+}
+.demo-siger .cap-txt {
+  display: grid;
+  gap: 4px;
+  min-height: 60px;
+}
+.demo-siger .cap-txt h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.demo-siger .cap-txt p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--muted-fg);
+  text-wrap: balance;
+}
+.demo-siger .cap-txt h2,
+.demo-siger .cap-txt p {
+  transition:
+    opacity 300ms var(--ease),
+    transform 300ms var(--ease),
+    filter 300ms var(--ease);
+}
+.demo-siger .cap-txt p {
+  transition-delay: 100ms;
+}
+.demo-siger .cap-txt.out h2,
+.demo-siger .cap-txt.out p {
+  opacity: 0;
+  transform: translateY(-12px);
+  filter: blur(4px);
+  transition-duration: 150ms;
+  transition-delay: 0ms;
+}
+.demo-siger .cap-txt.pre h2,
+.demo-siger .cap-txt.pre p {
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(4px);
+  transition: none;
+}
+.demo-siger .dots {
+  display: flex;
+  gap: 6px;
+}
+.demo-siger .dot {
+  all: unset;
+  cursor: pointer;
+  height: 20px;
+  display: grid;
+  align-items: center;
+  border-radius: 4px;
+}
+.demo-siger .dot:focus-visible {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.demo-siger .dot b {
+  display: block;
+  width: 24px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--accent-2);
+  overflow: hidden;
+  transition:
+    width 300ms var(--ease),
+    background-color 150ms ease;
+}
+.demo-siger .dot:hover b {
+  background: var(--input);
+}
+.demo-siger .dot[aria-current] b {
+  width: 64px;
+}
+.demo-siger .dot b span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--fg);
+  border-radius: inherit;
+}
+.demo-siger .dot.done b span {
+  width: 100%;
+  background: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+
+/* Escenario: la app de 1440x900 se reduce para caber entera y centrada, sin ampliarse. */
+.demo-siger .stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 300px;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.demo-siger .stage:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ring);
+}
+.demo-siger .paused {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 88%, transparent);
+  color: var(--bg);
+  font-weight: 500;
+  box-shadow: var(--sh-lg);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.97);
+  transition:
+    opacity 150ms var(--ease),
+    transform 150ms var(--ease);
+}
+.demo-siger .paused svg.lucide {
+  fill: currentColor;
+  width: 14px;
+  height: 14px;
+}
+.demo-siger .stage.is-paused .paused {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+.demo-siger .mock {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: var(--sh-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 260ms ease;
+}
+.demo-siger .mock.fade {
+  opacity: 0;
+}
+.demo-siger .mock.instant,
+.demo-siger .mock.instant * {
+  transition: none !important;
+}
+
+/* La app por dentro, con los tamaños reales de DESIGN.md. */
+.demo-siger .chrome {
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar);
+  color: var(--muted-fg);
+}
+.demo-siger .chrome .url {
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  min-width: 320px;
+  justify-content: center;
+}
+.demo-siger .chrome .url svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+.demo-siger .chrome .url b {
+  color: var(--fg);
+  font-weight: 500;
+}
+.demo-siger .chrome .nav {
+  display: flex;
+  gap: 4px;
+}
+.demo-siger .spacer {
+  flex: 1;
+}
+
+.demo-siger .app {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 0;
+}
+.demo-siger .m-side {
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  overflow: hidden;
+  min-height: 0;
+}
+.demo-siger .m-ws {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  flex: none;
+  padding: 0 12px;
+  font-weight: 600;
+}
+.demo-siger .m-ws > span:nth-child(2) {
+  flex: 1;
+}
+.demo-siger .ic-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-content: center;
+  flex: none;
+  color: var(--muted-fg);
+  transition: background-color 120ms ease;
+}
+.demo-siger .ic-btn svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.demo-siger .m-find {
+  padding: 0 8px 8px;
+}
+.demo-siger .m-find .m-item {
+  color: var(--muted-fg);
+  font-weight: 400;
+}
+.demo-siger .m-nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 8px;
+  overflow: hidden;
+}
+.demo-siger .m-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--sidebar-foreground) 80%, transparent);
+  transition: background-color 120ms ease;
+}
+.demo-siger .m-item svg.lucide {
+  color: var(--muted-fg);
+}
+.demo-siger .m-item[aria-current] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+  font-weight: 500;
+}
+.demo-siger .m-item .kbd {
+  margin-left: auto;
+}
+.demo-siger .m-grp {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--muted-fg);
+  padding: 0 8px 2px;
+}
+.demo-siger .m-foot {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--sidebar-border);
+}
+.demo-siger .m-tema {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--muted-fg);
+}
+.demo-siger .m-tema span {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 24px;
+  border-radius: 4px;
+}
+/* La opción marcada sigue al tema real del login, como el selector de la app. */
+:root:not(.dark) .demo-siger .m-tema span.t-claro,
+:root.dark .demo-siger .m-tema span.t-oscuro {
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: var(--sh-sm);
+}
+.demo-siger .m-tema svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.demo-siger .m-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+}
+.demo-siger .m-user > div {
+  flex: 1;
+  font-weight: 500;
+}
+.demo-siger .m-user small {
+  display: block;
+  color: var(--muted-fg);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+.demo-siger .av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  font: 600 12px/16px var(--font-sans, 'Inter Variable', system-ui, sans-serif);
+  background: var(--muted);
+  color: var(--fg);
+  flex: none;
+}
+.demo-siger .m-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+.demo-siger .m-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-fg);
+  white-space: nowrap;
+  flex: none;
+}
+.demo-siger .m-bar > svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.demo-siger .m-bar [aria-current] {
+  color: var(--fg);
+}
+.demo-siger .m-page {
+  flex: 1;
+  padding: 24px 24px 16px;
+  overflow: hidden;
+}
+.demo-siger .view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  transition: opacity 180ms ease;
+}
+.demo-siger .view.off {
+  opacity: 0;
+}
+.demo-siger .m-ph {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.demo-siger .m-ph .ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--muted);
+  display: grid;
+  place-content: center;
+  flex: none;
+}
+.demo-siger .m-ph .ic svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+.demo-siger .m-ph h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.demo-siger .m-ph p {
+  margin: 4px 0 0;
+  color: var(--muted-fg);
+}
+.demo-siger .m-ph .acts {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.demo-siger .mb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    transform 160ms var(--ease);
+}
+.demo-siger .mb svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.demo-siger .mb.sec {
+  background: var(--card);
+  border-color: var(--input);
+  box-shadow: var(--sh-sm);
+}
+.demo-siger .mb.pri {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.demo-siger .mb.pressed,
+.demo-siger .ic-btn.pressed {
+  transform: scale(0.97);
+}
+.demo-siger .esq {
+  display: grid;
+}
+.demo-siger .esq > div {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.demo-siger .esq i {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--muted);
+}
+.demo-siger .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: 500 12px/16px var(--font-sans, 'Inter Variable', system-ui, sans-serif);
+  white-space: nowrap;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.demo-siger .tag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+.demo-siger .t-yellow {
+  background: var(--tono-amarillo);
+  color: var(--tono-amarillo-texto);
+}
+.demo-siger .t-green {
+  background: var(--tono-verde);
+  color: var(--tono-verde-texto);
+}
+.demo-siger .t-red {
+  background: var(--tono-rojo);
+  color: var(--tono-rojo-texto);
+}
+.demo-siger .t-blue {
+  background: var(--tono-azul);
+  color: var(--tono-azul-texto);
+}
+.demo-siger .t-gray {
+  background: var(--tono-gris);
+  color: var(--tono-gris-texto);
+}
+.demo-siger .tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: -4px;
+  border-bottom: 1px solid var(--border);
+}
+.demo-siger .tab {
+  color: var(--muted-fg);
+  font-weight: 500;
+  height: 36px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+}
+.demo-siger .tab.on {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+}
+.demo-siger .tab.hover {
+  color: var(--fg);
+}
+.demo-siger .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: -4px;
+}
+.demo-siger .panel h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.demo-siger .tb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-siger .tb.end {
+  align-items: flex-end;
+}
+.demo-siger .fld {
+  display: grid;
+  gap: 6px;
+}
+.demo-siger .fld > span:first-child {
+  font-size: 14px;
+  font-weight: 500;
+}
+.demo-siger .fake-in,
+.demo-siger .fake-sel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  color: var(--muted-fg);
+  background: transparent;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.demo-siger .fake-in {
+  width: 320px;
+}
+.demo-siger .fake-sel {
+  width: 224px;
+  color: var(--fg);
+}
+.demo-siger .tb.end .fake-sel {
+  width: 192px;
+}
+.demo-siger .fake-in.focus {
+  border-color: var(--link);
+  box-shadow: 0 0 0 3px var(--ring);
+  color: var(--fg);
+}
+.demo-siger .fake-in.focus .caret {
+  display: inline-block;
+}
+.demo-siger .fake-in .caret {
+  display: none;
+  width: 1.5px;
+  height: 18px;
+  background: var(--fg);
+  margin-left: 1px;
+  animation: demo-blink 1s steps(1) infinite;
+}
+.demo-siger .card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.demo-siger .card h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.demo-siger .mt {
+  width: 100%;
+  border-collapse: collapse;
+}
+.demo-siger .mt th {
+  height: 36px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted-fg);
+  font-size: 12px;
+  line-height: 16px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.demo-siger .mt td {
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.demo-siger .mt tr.a td {
+  height: 40px;
+}
+.demo-siger .mt .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.demo-siger .mt td.name span {
+  display: block;
+  font-weight: 500;
+  line-height: 20px;
+}
+.demo-siger .mt td.name small {
+  display: block;
+  color: var(--muted-fg);
+  font-size: 12px;
+  line-height: 16px;
+}
+.demo-siger .mt .act-h {
+  width: 48px;
+}
+.demo-siger .mt td.act {
+  position: relative;
+  padding: 0 12px;
+}
+.demo-siger .mt td.act .ic-btn {
+  margin-left: auto;
+}
+.demo-siger .r {
+  transition:
+    opacity 240ms var(--ease),
+    transform 240ms var(--ease),
+    background-color 120ms ease;
+  transition-delay: var(--d, 0ms);
+}
+.demo-siger .mock.loading .r {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.demo-siger .r.hover {
+  background: var(--accent);
+  transition-delay: 0ms;
+}
+.demo-siger .r:nth-child(1) {
+  --d: 0ms;
+}
+.demo-siger .r:nth-child(2) {
+  --d: 30ms;
+}
+.demo-siger .r:nth-child(3) {
+  --d: 60ms;
+}
+.demo-siger .r:nth-child(4) {
+  --d: 80ms;
+}
+.demo-siger .r:nth-child(5) {
+  --d: 100ms;
+}
+.demo-siger .r:nth-child(6) {
+  --d: 120ms;
+}
+.demo-siger .r:nth-child(7) {
+  --d: 140ms;
+}
+.demo-siger .r:nth-child(8) {
+  --d: 160ms;
+}
+.demo-siger .r:nth-child(9) {
+  --d: 170ms;
+}
+.demo-siger .r:nth-child(10) {
+  --d: 180ms;
+}
+.demo-siger .ic-btn.open {
+  background: var(--accent);
+}
+.demo-siger .v {
+  display: inline-block;
+}
+.demo-siger .bump {
+  animation: demo-bump 600ms var(--ease);
+}
+@keyframes demo-bump {
+  30% {
+    color: var(--ok);
+    transform: scale(1.15);
+  }
+}
+
+/* Menú "⋯" de la fila: se abre bajo el botón, alineado a la derecha, como DropdownMenuContent. */
+.demo-siger .menu {
+  position: absolute;
+  right: 12px;
+  top: 100%;
+  margin-top: -6px;
+  z-index: 6;
+  min-width: 176px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--sh-lg);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out,
+    visibility 0s 150ms;
+}
+.demo-siger .menu.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+.demo-siger .mi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+.demo-siger .mi svg.lucide {
+  color: var(--muted-fg);
+}
+.demo-siger .mi.hl {
+  background: var(--accent);
+}
+
+/* Capa de modales: cubre la ventana entera, igual que el overlay de Dialog. */
+.demo-siger .over {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  bottom: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 8;
+}
+.demo-siger .scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, black 40%, transparent);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.demo-siger .scrim.on {
+  opacity: 1;
+  transition-duration: 200ms;
+}
+.demo-siger .dlg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 672px;
+  margin-left: -336px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--sh-lg);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) scale(0.97);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out,
+    visibility 0s 150ms;
+}
+.demo-siger .dlg.ext {
+  width: 896px;
+  margin-left: -448px;
+}
+.demo-siger .dlg.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%);
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms var(--ease);
+}
+.demo-siger .dlg-h {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 48px 16px 24px;
+}
+.demo-siger .dlg-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--muted);
+  display: grid;
+  place-content: center;
+  flex: none;
+}
+.demo-siger .dlg-ic svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.demo-siger .dlg-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-siger .dlg-t strong {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.demo-siger .dlg-h p {
+  margin: 4px 0 0;
+  color: var(--muted-fg);
+}
+.demo-siger .dlg-b {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 24px 24px;
+}
+.demo-siger .dlg-b dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+.demo-siger .dlg-b dt {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-fg);
+}
+.demo-siger .dlg-b dd {
+  margin: 2px 0 0;
+}
+.demo-siger .dlg-f {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+}
+.demo-siger .grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.demo-siger .grid2 .fake-sel,
+.demo-siger .grid2 .fake-in {
+  width: auto;
+}
+.demo-siger .grid2 .fake-sel {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.demo-siger .sw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.demo-siger .sw i {
+  display: block;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--input);
+  position: relative;
+}
+.demo-siger .sw i::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+}
+.demo-siger .mspin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: demo-spin 0.6s linear infinite;
+}
+@keyframes demo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Paleta Ctrl K: mismo ancho, fondo y filas que PaletaComandos. */
+.demo-siger .m-cmdk {
+  position: absolute;
+  left: 50%;
+  top: 104px;
+  width: 576px;
+  margin-left: -288px;
+  background: var(--popover);
+  border-radius: 8px;
+  box-shadow: var(--sh-lg);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+}
+.demo-siger .m-cmdk.on {
+  opacity: 1;
+  visibility: visible;
+}
+.demo-siger .m-cmdk .in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.demo-siger .m-cmdk .in svg.lucide {
+  color: var(--muted-fg);
+}
+.demo-siger .m-cmdk .caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 18px;
+  background: var(--fg);
+  margin-left: 1px;
+  animation: demo-blink 1s steps(1) infinite;
+}
+@keyframes demo-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.demo-siger .m-cmdk .ph {
+  color: var(--muted-fg);
+}
+.demo-siger .m-cmdk .lst {
+  max-height: 320px;
+  padding: 4px;
+  overflow: hidden;
+}
+.demo-siger .m-cmdk [data-g] {
+  padding: 4px;
+}
+.demo-siger .m-cmdk .m-grp {
+  padding: 6px 8px;
+}
+.demo-siger .m-cmdk .m-item {
+  height: 36px;
+  gap: 10px;
+  color: var(--popover-foreground);
+}
+.demo-siger .m-cmdk .m-item[aria-selected='true'] {
+  background: var(--accent);
+}
+.demo-siger .kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-fg);
+  font: 500 12px/16px var(--font-sans, 'Inter Variable', system-ui, sans-serif);
+  box-shadow: 0 1px 0 var(--border);
+}
+.demo-siger .kbd.hit {
+  background: var(--accent);
+  color: var(--fg);
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.demo-siger .keyhint {
+  position: absolute;
+  left: 50%;
+  top: 200px;
+  transform: translate(-50%, 6px);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--sh-lg);
+  color: var(--muted-fg);
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    transform 200ms var(--ease);
+}
+.demo-siger .keyhint.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.demo-siger .keyhint .kbd {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  font-size: 14px;
+  justify-content: center;
+  transition:
+    transform 100ms ease,
+    background-color 100ms ease;
+}
+
+/* Aviso al estilo de Sonner: abajo a la derecha, entra desde abajo. */
+.demo-siger .m-toast {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 356px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: 8px;
+  box-shadow: var(--sh-md, var(--sh-lg));
+  padding: 16px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 300ms ease,
+    transform 300ms var(--ease);
+}
+.demo-siger .m-toast.on {
+  opacity: 1;
+  transform: none;
+}
+.demo-siger .m-toast svg.lucide {
+  color: var(--ok);
+  margin-top: 2px;
+}
+.demo-siger .cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  pointer-events: none;
+  transform: translate(900px, 420px);
+  transition:
+    transform 820ms var(--ease-io),
+    opacity 200ms ease;
+}
+.demo-siger .cursor svg {
+  display: block;
+  transition: transform 120ms ease-out;
+  transform-origin: 4px 3px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+.demo-siger .cursor.down svg {
+  transform: scale(0.86);
+}
+.demo-siger .cursor .ripple {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ring);
+  opacity: 0;
+  transform: scale(0.4);
+}
+.demo-siger .cursor.down .ripple {
+  animation: demo-ripple 500ms var(--ease);
+}
+@keyframes demo-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.demo-siger .cursor .note {
+  position: absolute;
+  left: 22px;
+  top: 20px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 500 12px/16px var(--font-sans, 'Inter Variable', system-ui, sans-serif);
+  opacity: 0;
+  transform: translateY(4px) scale(0.97);
+  transform-origin: 0 0;
+  transition:
+    opacity 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.demo-siger .cursor.izq .note {
+  left: auto;
+  right: 22px;
+}
+.demo-siger .cursor .note.on {
+  opacity: 1;
+  transform: none;
+}
+.demo-siger .cursor.hide {
+  opacity: 0;
+}
+
+/* Apilado bajo 960px: el escenario toma la proporción de la app. */
+@media (max-width: 959px) {
+  .demo-siger {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 48px 32px;
+  }
+  .demo-siger .stage {
+    flex: none;
+    aspect-ratio: 1440 / 900;
+    min-height: 0;
+  }
+}
+/* Bajo 640px solo queda el formulario. */
+@media (max-width: 639px) {
+  .demo-siger {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-siger *,
+  .demo-siger *::before,
+  .demo-siger *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 100ms !important;
+    transition-property: opacity !important;
+  }
+  .demo-siger .m-cmdk .caret {
+    animation: none;
+  }
+}
+
+/* Fila de alertas que señala el cursor en el capítulo 2. */
+.demo-siger .mt tr.a.hover td {
+  background: var(--accent);
+}
+/* Enter en la paleta: la opción marcada se oscurece un instante. */
+.demo-siger .m-cmdk .m-item.pressed {
+  background: var(--border);
+}
+/* El campo separa sus hijos 8px; el cursor de texto va pegado a lo escrito, como en un input real. */
+.demo-siger [data-id='typed'] + .caret,
+.demo-siger [data-id='typedQ'] + .caret {
+  margin-left: -7px;
+}

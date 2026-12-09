@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
+import { toast } from 'sonner';
+import { Alerta } from '@/componentes/Alerta';
+import { Campo } from '@/componentes/Campo';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Spinner } from '@/componentes/ui/spinner';
 import type { Producto, ResultadoVentaRepuesto } from '../tipos';
+import { PlusIcon, XIcon } from 'lucide-react';
+import { soles } from '@/lib/formato';
 
 // MOD-03 venta de repuestos (D4 de Docs/integrante-3.md): soporte sin ILA propia.
 
@@ -30,7 +40,8 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
             .map((l) => ({ productoId: Number(l.productoId), cantidad: Number(l.cantidad) })),
         })
       ).data,
-    onSuccess: async () => {
+    onSuccess: async (r) => {
+      toast.success(r.mensaje);
       setClienteId('');
       setLineas([LINEA_VACIA]);
       await Promise.all([cache.invalidateQueries({ queryKey: ['inventario'] }), alVender()]);
@@ -51,81 +62,90 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
     vender.mutate();
   };
 
-  if (cargando) return <p className="sutil">Cargando…</p>;
+  if (cargando)
+    return (
+      <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Spinner /> Cargando…
+      </p>
+    );
 
   return (
-    <form className="tarjeta" onSubmit={enviar} noValidate>
-      <h3>Venta de repuestos</h3>
-      {vender.data && <p className="mensaje exito">{vender.data.mensaje}</p>}
-      {vender.data?.notificaciones.map((n) => (
-        <p key={n.mensaje} className="mensaje alerta">
-          {n.mensaje}
-        </p>
-      ))}
-      {detalleError && <p className="mensaje error">{detalleError.mensaje}</p>}
-      {clientes.data?.length === 0 && <p className="sutil">No hay clientes activos registrados.</p>}
-      {productos.data?.length === 0 && <p className="sutil">No hay repuestos registrados.</p>}
+    <Card>
+      <CardHeader>
+        <CardTitle>Venta de repuestos</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form className="flex flex-col gap-4" onSubmit={enviar} noValidate>
+          {vender.data?.notificaciones.map((n) => (
+            <Alerta key={n.mensaje} tono="aviso">
+              {n.mensaje}
+            </Alerta>
+          ))}
+          {detalleError && <Alerta tono="error">{detalleError.mensaje}</Alerta>}
+          {clientes.data?.length === 0 && <p className="text-sm text-muted-foreground">No hay clientes activos registrados.</p>}
+          {productos.data?.length === 0 && <p className="text-sm text-muted-foreground">No hay repuestos registrados.</p>}
 
-      <div className="rejilla">
-        <label className={detalleError?.campo === 'clienteId' ? 'invalido' : ''}>
-          Cliente
-          <select
-            value={clienteId}
-            aria-invalid={detalleError?.campo === 'clienteId'}
-            onChange={(e) => setClienteId(e.target.value)}
-          >
-            <option value="">Seleccione…</option>
-            {clientes.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Campo id="venta-cliente" etiqueta="Cliente">
+              <NativeSelect
+                value={clienteId}
+                aria-invalid={detalleError?.campo === 'clienteId'}
+                onChange={(e) => setClienteId(e.target.value)}
+              >
+                <option value="">Seleccione…</option>
+                {clientes.data?.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+          </div>
 
-      {lineas.map((linea, i) => (
-        <div className="rejilla" key={i}>
-          <label className={detalleError?.campo === 'items' ? 'invalido' : ''}>
-            Repuesto {i + 1}
-            <select
-              value={linea.productoId}
-              aria-invalid={detalleError?.campo === 'items'}
-              onChange={(e) => cambiar(i, { productoId: e.target.value })}
-            >
-              <option value="">Seleccione…</option>
-              {productos.data?.map((p) => (
-                <option
-                  key={p.id}
-                  value={p.id}
-                  disabled={!(p.precioVenta > 0) || lineas.some((l, j) => j !== i && l.productoId === String(p.id))}
+          {lineas.map((linea, i) => (
+            <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]" key={i}>
+              <Campo id={`venta-repuesto-${i}`} etiqueta={`Repuesto ${i + 1}`}>
+                <NativeSelect
+                  value={linea.productoId}
+                  aria-invalid={detalleError?.campo === 'items'}
+                  onChange={(e) => cambiar(i, { productoId: e.target.value })}
                 >
-                  {p.codigo} · {p.nombre} · S/ {p.precioVenta.toFixed(2)} · stock {p.stockActual}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Cantidad {i + 1}
-            <input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
-          </label>
-          {lineas.length > 1 && (
-            <button type="button" className="secundario enlinea" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
-              Quitar
-            </button>
-          )}
-        </div>
-      ))}
+                  <option value="">Seleccione…</option>
+                  {productos.data?.map((p) => (
+                    <option
+                      key={p.id}
+                      value={p.id}
+                      disabled={!(p.precioVenta > 0) || lineas.some((l, j) => j !== i && l.productoId === String(p.id))}
+                    >
+                      {p.codigo} · {p.nombre} · {soles(p.precioVenta)} · stock {p.stockActual}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Campo>
+              <Campo id={`venta-cantidad-${i}`} etiqueta={`Cantidad ${i + 1}`}>
+                <Input type="number" min={1} value={linea.cantidad} onChange={(e) => cambiar(i, { cantidad: e.target.value })} />
+              </Campo>
+              {lineas.length > 1 && (
+                <Button type="button" variant="secondary" onClick={() => setLineas(lineas.filter((_, j) => j !== i))}>
+                  <XIcon data-icon="inline-start" />
+                  Quitar
+                </Button>
+              )}
+            </div>
+          ))}
 
-      <p className="subtitulo">Total: S/ {total.toFixed(2)}</p>
-      <div className="acciones">
-        <button type="button" className="secundario" onClick={() => setLineas([...lineas, LINEA_VACIA])}>
-          Agregar repuesto
-        </button>
-        <button type="submit" disabled={vender.isPending}>
-          {vender.isPending ? 'Guardando…' : 'Registrar venta'}
-        </button>
-      </div>
-    </form>
+          <p className="text-base font-semibold tabular-nums">Total: {soles(total)}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setLineas([...lineas, LINEA_VACIA])}>
+              <PlusIcon data-icon="inline-start" />
+              Agregar repuesto
+            </Button>
+            <Button type="submit" disabled={vender.isPending}>
+              {vender.isPending ? 'Guardando…' : 'Registrar venta'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

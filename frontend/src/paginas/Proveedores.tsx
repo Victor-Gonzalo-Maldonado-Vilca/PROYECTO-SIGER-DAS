@@ -3,6 +3,17 @@ import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
 import { CamposProveedor, type FormularioProveedor } from '../componentes/CamposProveedor';
 import { ConfirmarEliminacion, DetalleProveedor } from '../componentes/ModalesProveedor';
+import { EyeIcon, PencilIcon, Trash2Icon, TruckIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import { Alerta } from '@/componentes/Alerta';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar, BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
+import { Input } from '@/componentes/ui/input';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { Proveedor, Rubro } from '../tipos';
 
 /**
@@ -36,11 +47,13 @@ const aFormulario = (p: Proveedor): FormularioProveedor => ({
 
 const obtener = async (id: number) => (await api.get<Proveedor>(`/proveedores/${id}`)).data;
 
+// Campos de CamposProveedor: su error ya se muestra junto al campo y no se repite en el aviso.
+const CAMPOS_PROVEEDOR: readonly string[] = ['nombre', 'ruc', 'direccion', 'rubroId', 'contacto', 'telefono', 'correo', 'precioCosto', 'precioVenta'];
+
 export default function Proveedores() {
   const consultas = useQueryClient();
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('');
-  const [exito, setExito] = useState<string | null>(null);
   const [registro, setRegistro] = useState<FormularioProveedor | null>(null);
   const [edicion, setEdicion] = useState<{ id: number; version: number; form: FormularioProveedor } | null>(null);
   const [detalle, setDetalle] = useState<Proveedor | null>(null);
@@ -60,7 +73,7 @@ export default function Proveedores() {
   const registrar = useMutation({
     mutationFn: async (datos: FormularioProveedor) => (await api.post<{ mensaje: string }>('/proveedores', datos)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-77
+      toast.success(r.mensaje);
       setRegistro(null);
       return refrescar();
     },
@@ -70,7 +83,7 @@ export default function Proveedores() {
     mutationFn: async ({ id, version, form }: NonNullable<typeof edicion>) =>
       (await api.put<{ mensaje: string }>(`/proveedores/${id}`, { ...form, version })).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-82
+      toast.success(r.mensaje);
       setEdicion(null);
       return refrescar();
     },
@@ -91,14 +104,13 @@ export default function Proveedores() {
   const eliminar = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ mensaje: string }>(`/proveedores/${id}`)).data,
     onSuccess: (r) => {
-      setExito(r.mensaje); // MSG-84
+      toast.success(r.mensaje);
       setAEliminar(null);
       return refrescar();
     },
   });
 
   const limpiarAvisos = () => {
-    setExito(null);
     registrar.reset();
     actualizar.reset();
     verDetalle.reset();
@@ -120,197 +132,148 @@ export default function Proveedores() {
   const errorEdicion = actualizar.error ? leerErrorApi(actualizar.error) : null;
   const proveedores = lista.data ?? [];
 
-  const guardarRegistro = (e: FormEvent) => {
-    e.preventDefault();
-    setExito(null);
-    if (registro) registrar.mutate(registro);
-  };
-
-  const guardarEdicion = (e: FormEvent) => {
-    e.preventDefault();
-    if (edicion) actualizar.mutate(edicion);
-  };
-
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Proveedores</h2>
-        {!registro && (
-          <button
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={TruckIcon}
+        titulo="Proveedores"
+        acciones={
+          <BotonNuevo
+            entidad="proveedor"
             onClick={() => {
               limpiarAvisos();
               setRegistro(VACIO);
             }}
-          >
-            Nuevo Proveedor
-          </button>
-        )}
+          />
+        }
+      />
+
+      {errorLectura && <Alerta tono="error">{leerErrorApi(errorLectura).mensaje}</Alerta>}
+
+      <div className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">Listado de proveedores</h2>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={buscar}>
+          <Input
+            type="search"
+            className="w-full sm:max-w-64"
+            aria-label="Búsqueda por nombre o RUC"
+            placeholder="Nombre o RUC"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+          <BotonBuscar />
+          <BotonLimpiarFiltros
+            onClick={() => {
+              limpiarAvisos();
+              setBusqueda('');
+              setFiltro('');
+            }}
+          />
+        </form>
+        <TablaDatos
+          columnas={['Código', 'Nombre', 'RUC', 'Rubro', 'Contacto', { contenido: <span className="sr-only">Acciones</span>, className: 'w-12' }]}
+          filas={proveedores.length}
+          cargando={lista.isPending}
+          vacio={{
+            titulo: lista.isError
+              ? 'No se pudo cargar el listado.'
+              : filtro
+                ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
+                : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.',
+            icono: TruckIcon,
+          }}
+        >
+          {proveedores.map((p) => (
+            <TableRow key={p.id}>
+              <TableCell>{p.codigo}</TableCell>
+              <TableCell className="font-medium">{p.nombre}</TableCell>
+              <TableCell className="tabular-nums">{p.ruc}</TableCell>
+              <TableCell>{p.rubro}</TableCell>
+              <TableCell>{p.contacto}</TableCell>
+              <TableCell>
+                <div className="flex justify-end">
+                  <MenuAcciones
+                    etiqueta={`Acciones de ${p.nombre}`}
+                    acciones={[
+                      {
+                        etiqueta: 'Ver detalle',
+                        icono: EyeIcon,
+                        alSeleccionar: () => {
+                          limpiarAvisos();
+                          verDetalle.mutate(p.id);
+                        },
+                      },
+                      {
+                        etiqueta: 'Editar',
+                        icono: PencilIcon,
+                        alSeleccionar: () => {
+                          limpiarAvisos();
+                          abrirEdicion.mutate(p.id);
+                        },
+                      },
+                      {
+                        etiqueta: 'Eliminar',
+                        icono: Trash2Icon,
+                        destructiva: true,
+                        alSeleccionar: () => {
+                          limpiarAvisos();
+                          verificar.mutate(p.id);
+                        },
+                      },
+                    ]}
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{leerErrorApi(errorLectura).mensaje}</p>}
+      {detalle && <DetalleProveedor proveedor={detalle} cerrar={() => setDetalle(null)} />}
 
       {registro && (
-        <form className="tarjeta" onSubmit={guardarRegistro} noValidate>
-          <h3>Registrar proveedor</h3>
+        <DialogoFormulario
+          titulo="Registrar proveedor"
+          icono={TruckIcon}
+          ancho="amplio"
+          enviando={registrar.isPending}
+          error={errorRegistro && !CAMPOS_PROVEEDOR.includes(errorRegistro.campo ?? '') ? errorRegistro.mensaje : null}
+          alEnviar={() => registrar.mutate(registro)}
+          alCerrar={() => {
+            limpiarAvisos();
+            setRegistro(null);
+          }}
+        >
           <CamposProveedor
             form={registro}
             rubros={rubros.data ?? []}
             error={errorRegistro}
             cambiar={(campo, valor) => setRegistro({ ...registro, [campo]: valor })}
           />
-          {errorRegistro && <p className="mensaje error">{errorRegistro.mensaje}</p>}
-          <div className="acciones">
-            <button
-              type="button"
-              className="secundario"
-              disabled={registrar.isPending}
-              onClick={() => {
-                limpiarAvisos();
-                setRegistro(null);
-              }}
-            >
-              Cancelar
-            </button>
-            <button type="submit" disabled={registrar.isPending}>
-              {registrar.isPending ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
+        </DialogoFormulario>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>Listado de proveedores</h3>
-          <form className="busqueda" onSubmit={buscar}>
-            <input
-              aria-label="Búsqueda por nombre o RUC"
-              placeholder="Nombre o RUC"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-            <button type="submit">Buscar</button>
-            <button
-              type="button"
-              className="secundario"
-              onClick={() => {
-                limpiarAvisos();
-                setBusqueda('');
-                setFiltro('');
-              }}
-            >
-              Limpiar Filtro
-            </button>
-          </form>
-        </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Nombre</th>
-                <th>RUC</th>
-                <th>Rubro</th>
-                <th>Contacto</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {proveedores.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="sutil">
-                    {lista.isPending
-                      ? 'Cargando…'
-                      : lista.isError
-                        ? 'No se pudo cargar el listado.'
-                        : filtro
-                          ? 'No se encontraron proveedores que coincidan con el criterio de búsqueda ingresado. Verifique el dato e intente nuevamente.'
-                          : 'No se encontraron proveedores registrados en el sistema. Puede iniciar el registro de un nuevo proveedor.'}
-                  </td>
-                </tr>
-              ) : (
-                proveedores.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.codigo}</td>
-                    <td>{p.nombre}</td>
-                    <td>{p.ruc}</td>
-                    <td>{p.rubro}</td>
-                    <td>{p.contacto}</td>
-                    <td>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          verDetalle.mutate(p.id);
-                        }}
-                      >
-                        Ver Detalle
-                      </button>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          abrirEdicion.mutate(p.id);
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        className="secundario"
-                        onClick={() => {
-                          limpiarAvisos();
-                          verificar.mutate(p.id);
-                        }}
-                      >
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {detalle && <DetalleProveedor proveedor={detalle} cerrar={() => setDetalle(null)} />}
-
       {edicion && (
-        <div className="fondo-modal">
-          <form
-            className="modal amplio"
-            role="dialog"
-            aria-label="Edición del proveedor"
-            onSubmit={guardarEdicion}
-            noValidate
-          >
-            <h3>Editar proveedor</h3>
-            <CamposProveedor
-              edicion
-              form={edicion.form}
-              rubros={rubros.data ?? []}
-              error={errorEdicion}
-              cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
-            />
-            {errorEdicion && <p className="mensaje error">{errorEdicion.mensaje}</p>}
-            <div className="acciones">
-              <button
-                type="button"
-                className="secundario"
-                disabled={actualizar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  setEdicion(null);
-                }}
-              >
-                Cancelar
-              </button>
-              <button type="submit" disabled={actualizar.isPending}>
-                {actualizar.isPending ? 'Guardando…' : 'Guardar'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <DialogoFormulario
+          titulo="Editar proveedor"
+          icono={PencilIcon}
+          ancho="amplio"
+          enviando={actualizar.isPending}
+          error={errorEdicion && !CAMPOS_PROVEEDOR.includes(errorEdicion.campo ?? '') ? errorEdicion.mensaje : null}
+          alEnviar={() => actualizar.mutate(edicion)}
+          alCerrar={() => {
+            limpiarAvisos();
+            setEdicion(null);
+          }}
+        >
+          <CamposProveedor
+            edicion
+            form={edicion.form}
+            rubros={rubros.data ?? []}
+            error={errorEdicion}
+            cambiar={(campo, valor) => setEdicion({ ...edicion, form: { ...edicion.form, [campo]: valor } })}
+          />
+        </DialogoFormulario>
       )}
 
       {aEliminar && (

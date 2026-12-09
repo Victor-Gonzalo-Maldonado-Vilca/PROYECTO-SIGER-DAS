@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { FileTextIcon, SendIcon, Trash2Icon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { BotonBuscar } from '@/componentes/BotonesFiltro';
+import { Input } from '@/componentes/ui/input';
+import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { ResultadoEmision } from './PanelEmision';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-022 Envío directo a SUNAT (TBL-23, BTN-33, BTN-34) e INT-021 Eliminación de comprobante
@@ -36,19 +46,18 @@ interface DatosEliminacion {
   cliente: string;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const NOMBRE_TIPO = { BOLETA: 'Boleta', FACTURA: 'Factura' } as const;
 
 const TEXTOS = {
   envio: {
     titulo: 'Comprobantes listos para emisión',
-    sinDatos: 'MSG-71: No existen comprobantes listos para envío a la plataforma de la SUNAT.',
-    sinResultados: 'MSG-72: No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen comprobantes listos para envío a la plataforma de la SUNAT.',
+    sinResultados: 'No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
   },
   eliminar: {
     titulo: 'Comprobantes pendientes o en borrador',
-    sinDatos: 'MSG-67: No existen comprobantes en estado Pendiente o Borrador disponibles para eliminación.',
-    sinResultados: 'MSG-68: No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
+    sinDatos: 'No existen comprobantes en estado Pendiente o Borrador disponibles para eliminación.',
+    sinResultados: 'No se encontraron comprobantes que coincidan con el criterio de búsqueda ingresado.',
   },
 } as const;
 
@@ -64,7 +73,8 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const [filtro, setFiltro] = useState('');
   const [vistaEnvio, setVistaEnvio] = useState<VistaEnvio | null>(null);
   const [aEliminar, setAEliminar] = useState<DatosEliminacion | null>(null);
-  const [aviso, setAviso] = useState<{ ok: boolean; codigo?: string; mensaje: string } | null>(null);
+  // Solo se guarda el envío rechazado: los éxitos se avisan con un toast.
+  const [rechazo, setRechazo] = useState<string | null>(null);
 
   const lista = useQuery({
     queryKey: ['comprobantes', 'sin-numerar', modo, filtro],
@@ -77,7 +87,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const prepararEnvio = useMutation({
     mutationFn: async (id: number) => (await api.get<VistaEnvio>(`/comprobantes/${id}/vista-envio`)).data,
     onSuccess: (v) => {
-      setAviso(null);
+      setRechazo(null);
       setVistaEnvio(v);
     },
   });
@@ -85,7 +95,8 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const enviar = useMutation({
     mutationFn: async (id: number) => (await api.post<ResultadoEmision>(`/comprobantes/${id}/enviar`)).data,
     onSuccess: async (r) => {
-      setAviso({ ok: r.emitido, codigo: r.codigo, mensaje: r.mensaje });
+      if (r.emitido) toast.success(r.mensaje);
+      else setRechazo(r.mensaje);
       setVistaEnvio(null);
       alEmitir(r);
       await refrescar();
@@ -95,7 +106,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const prepararEliminacion = useMutation({
     mutationFn: async (id: number) => (await api.get<DatosEliminacion>(`/comprobantes/${id}/eliminacion`)).data,
     onSuccess: (d) => {
-      setAviso(null);
+      setRechazo(null);
       setAEliminar(d);
     },
   });
@@ -103,11 +114,11 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const eliminar = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ codigo: string; mensaje: string }>(`/comprobantes/${id}`)).data,
     onSuccess: async (r) => {
-      setAviso({ ok: true, codigo: r.codigo, mensaje: r.mensaje });
+      toast.success(r.mensaje);
       setAEliminar(null);
       await refrescar();
     },
-    // MSG-69 se muestra dentro del modal y la lista se actualiza.
+    // El error se muestra dentro del diálogo y la lista se actualiza.
     onError: () => void refrescar(),
   });
 
@@ -117,139 +128,112 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   };
 
   const filas = lista.data ?? [];
-  const falla = lista.error ?? prepararEnvio.error ?? enviar.error ?? prepararEliminacion.error;
+  const falla = lista.error ?? prepararEnvio.error ?? prepararEliminacion.error;
   const error = falla ? leerErrorApi(falla) : null;
+  const errorEnvio = enviar.error ? leerErrorApi(enviar.error).mensaje : null;
+  const errorEliminacion = eliminar.error ? leerErrorApi(eliminar.error).mensaje : null;
   const ocupado = prepararEnvio.isPending || prepararEliminacion.isPending;
 
   return (
-    <>
-      {aviso && (
-        <p className={`mensaje ${aviso.ok ? 'exito' : 'error'}`}>
-          {aviso.codigo && <strong>{aviso.codigo}: </strong>}
-          {aviso.mensaje}
-        </p>
-      )}
-      {error && (
-        <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
-          {error.mensaje}
-        </p>
-      )}
+    <div className="flex flex-col gap-4">
+      {rechazo && <Alerta tono="error">{rechazo}</Alerta>}
+      {error && <Alerta tono="error">{error.mensaje}</Alerta>}
 
       {vistaEnvio && (
-        <div className="tarjeta vista-previa">
-          <h3>Confirmar envío a SUNAT</h3>
-          <p>
-            <strong>Tipo:</strong> {NOMBRE_TIPO[vistaEnvio.tipo]} · <strong>N.° interno:</strong> {vistaEnvio.numeroCompleto}
-          </p>
-          <p>
-            <strong>Cliente:</strong> {vistaEnvio.cliente.nombre} — {vistaEnvio.cliente.tipoDocumento} {vistaEnvio.cliente.numeroDocumento}
-          </p>
-          <p>
-            <strong>Monto total:</strong> {soles(vistaEnvio.total)}
-            {vistaEnvio.tipo === 'FACTURA' && <span className="sutil"> (IGV {soles(vistaEnvio.igv)} incluido)</span>}
-          </p>
-          <div className="acciones">
-            <button className="secundario" onClick={() => setVistaEnvio(null)} disabled={enviar.isPending}>
-              Cancelar
-            </button>
-            <button onClick={() => enviar.mutate(vistaEnvio.id)} disabled={enviar.isPending}>
-              {enviar.isPending ? 'Enviando a SUNAT…' : 'Confirmar envío a SUNAT'}
-            </button>
+        <DialogoConfirmacion
+          titulo="Confirmar envío a SUNAT"
+          icono={SendIcon}
+          destructiva={false}
+          etiquetaConfirmar="Confirmar envío a SUNAT"
+          etiquetaProcesando="Enviando a SUNAT…"
+          procesando={enviar.isPending}
+          error={errorEnvio}
+          alConfirmar={() => enviar.mutate(vistaEnvio.id)}
+          alCerrar={() => {
+            enviar.reset();
+            setVistaEnvio(null);
+          }}
+        >
+          <div className="flex flex-col gap-3 text-sm">
+            <p>
+              <strong>Tipo:</strong> {NOMBRE_TIPO[vistaEnvio.tipo]} · <strong>N.° interno:</strong> {vistaEnvio.numeroCompleto}
+            </p>
+            <p>
+              <strong>Cliente:</strong> {vistaEnvio.cliente.nombre} — {vistaEnvio.cliente.tipoDocumento} {vistaEnvio.cliente.numeroDocumento}
+            </p>
+            <p>
+              <strong>Monto total:</strong> {soles(vistaEnvio.total)}
+              {vistaEnvio.tipo === 'FACTURA' && <span className="text-muted-foreground"> (IGV {soles(vistaEnvio.igv)} incluido)</span>}
+            </p>
           </div>
-        </div>
+        </DialogoConfirmacion>
       )}
 
-      <div className="tarjeta">
-        <div className="encabezado">
-          <h3>{textos.titulo}</h3>
-          <form onSubmit={buscar} className="busqueda">
-            <input
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">{textos.titulo}</h2>
+          <form onSubmit={buscar} className="flex flex-wrap gap-2">
+            <Input
               aria-label="Búsqueda"
+              className="w-72 max-w-full"
               placeholder="N.° de comprobante o cliente"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
             />
-            <button type="submit" className="secundario">
-              Buscar
-            </button>
+            <BotonBuscar />
           </form>
         </div>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° comprobante</th>
-                <th>Tipo</th>
-                <th>Transacción</th>
-                <th>Cliente</th>
-                <th>Monto total</th>
-                <th>{modo === 'envio' ? 'Fecha de generación' : 'Fecha de creación'}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.isLoading ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    Cargando…
-                  </td>
-                </tr>
-              ) : filas.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="sutil">
-                    {filtro ? textos.sinResultados : textos.sinDatos}
-                  </td>
-                </tr>
-              ) : (
-                filas.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.numeroInterno}</td>
-                    <td>{NOMBRE_TIPO[c.tipo]}</td>
-                    <td>{c.referenciaTransaccion}</td>
-                    <td>{c.cliente}</td>
-                    <td>{soles(c.total)}</td>
-                    <td>{new Date(c.fecha).toLocaleDateString('es-PE')}</td>
-                    <td>
-                      {modo === 'envio' ? (
-                        <button className="secundario" disabled={ocupado || !!vistaEnvio} onClick={() => prepararEnvio.mutate(c.id)}>
-                          Enviar a SUNAT
-                        </button>
-                      ) : (
-                        <button className="secundario" disabled={ocupado} onClick={() => prepararEliminacion.mutate(c.id)}>
-                          Eliminar
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <TablaDatos
+          columnas={[
+            'N.° comprobante',
+            'Tipo',
+            'Transacción',
+            'Cliente',
+            'Monto total',
+            modo === 'envio' ? 'Fecha de generación' : 'Fecha de creación',
+            '',
+          ]}
+          filas={filas.length}
+          cargando={lista.isLoading}
+          vacio={{ titulo: filtro ? textos.sinResultados : textos.sinDatos, icono: FileTextIcon }}
+        >
+          {filas.map((c) => (
+            <TableRow key={c.id}>
+              <TableCell>{c.numeroInterno}</TableCell>
+              <TableCell>{NOMBRE_TIPO[c.tipo]}</TableCell>
+              <TableCell>{c.referenciaTransaccion}</TableCell>
+              <TableCell>{c.cliente}</TableCell>
+              <TableCell>{soles(c.total)}</TableCell>
+              <TableCell>{new Date(c.fecha).toLocaleDateString('es-PE')}</TableCell>
+              <TableCell className="text-right">
+                <MenuAcciones
+                  etiqueta={`Acciones de ${c.numeroInterno}`}
+                  acciones={
+                    modo === 'envio'
+                      ? [{ etiqueta: 'Enviar a SUNAT', icono: SendIcon, deshabilitada: ocupado || !!vistaEnvio, alSeleccionar: () => prepararEnvio.mutate(c.id) }]
+                      : [{ etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, deshabilitada: ocupado, alSeleccionar: () => prepararEliminacion.mutate(c.id) }]
+                  }
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
 
       {aEliminar && (
-        <div className="fondo-modal">
-          <div className="modal" role="dialog" aria-label="Confirmación de eliminación">
-            <h3>Eliminar comprobante</h3>
-            <p>
-              {NOMBRE_TIPO[aEliminar.tipo as 'BOLETA' | 'FACTURA']} {aEliminar.numeroInterno} · {aEliminar.cliente}
-            </p>
-            {eliminar.error && <p className="mensaje error">{leerErrorApi(eliminar.error).mensaje}</p>}
-            <div className="acciones">
-              <button className="secundario" disabled={eliminar.isPending} onClick={() => setAEliminar(null)}>
-                {eliminar.error ? 'Cerrar' : 'Cancelar'}
-              </button>
-              {!eliminar.error && (
-                <button disabled={eliminar.isPending} onClick={() => eliminar.mutate(aEliminar.id)}>
-                  {eliminar.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <DialogoConfirmacion
+          titulo="Eliminar comprobante"
+          descripcion={`${NOMBRE_TIPO[aEliminar.tipo as 'BOLETA' | 'FACTURA']} ${aEliminar.numeroInterno} · ${aEliminar.cliente}`}
+          etiquetaConfirmar="Confirmar eliminación"
+          procesando={eliminar.isPending}
+          error={errorEliminacion}
+          alConfirmar={() => eliminar.mutate(aEliminar.id)}
+          alCerrar={() => {
+            eliminar.reset();
+            setAEliminar(null);
+          }}
+        />
       )}
-    </>
+    </div>
   );
 }

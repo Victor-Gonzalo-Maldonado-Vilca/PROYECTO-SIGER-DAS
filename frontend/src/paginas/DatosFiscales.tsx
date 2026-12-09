@@ -1,6 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { LandmarkIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { Campo } from '@/componentes/Campo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
+import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { Spinner } from '@/componentes/ui/spinner';
 
 /**
  * INT-071 a INT-074 — Datos fiscales y representación legal (EDU-0018, solo Gerente).
@@ -48,8 +60,9 @@ export default function DatosFiscales() {
   const consultas = useQueryClient();
   const [form, setForm] = useState<Formulario>(VACIO);
   const [editando, setEditando] = useState(false);
+  // Sin datos vigentes el registro se abre solo (MSG-02); Cancelar lo descarta hasta pulsar «Nuevo».
+  const [registroDescartado, setRegistroDescartado] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
-  const [exito, setExito] = useState<string | null>(null);
 
   const consulta = useQuery({
     queryKey: ['datos-fiscales'],
@@ -58,9 +71,10 @@ export default function DatosFiscales() {
   const datos = consulta.data?.datos ?? null;
 
   const terminar = (mensaje: string) => {
-    setExito(mensaje); // LBL-01
+    toast.success(mensaje);
     setEditando(false);
     setConfirmando(false);
+    setRegistroDescartado(false);
     setForm(VACIO);
     return consultas.invalidateQueries({ queryKey: ['datos-fiscales'] });
   };
@@ -88,153 +102,140 @@ export default function DatosFiscales() {
   const errorLectura: ErrorApi | null = consulta.error ? leerErrorApi(consulta.error) : null;
 
   const limpiarAvisos = () => {
-    setExito(null);
     registrar.reset();
     actualizar.reset();
     eliminar.reset();
   };
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
+  const campo = (clave: keyof Formulario, etiqueta: string, atributos?: { inputMode?: 'numeric'; maxLength: number }) => (
+    <Campo id={`fiscal-${clave}`} etiqueta={etiqueta}>
+      <Input
+        {...atributos}
+        value={form[clave]}
+        onChange={(e) => setForm({ ...form, [clave]: e.target.value })}
+        aria-invalid={errorForm?.campo === clave || undefined}
+      />
+    </Campo>
+  );
+
+  const formularioAbierto = editando || (!consulta.isLoading && !datos && !errorLectura && !registroDescartado);
+
+  const cerrarFormulario = () => {
     limpiarAvisos();
-    if (editando) actualizar.mutate();
-    else registrar.mutate();
+    setEditando(false);
+    setRegistroDescartado(true);
+    setForm(VACIO);
   };
 
-  const cambiar = (campo: keyof Formulario) => ({
-    value: form[campo],
-    onChange: (e: { target: { value: string } }) => setForm({ ...form, [campo]: e.target.value }),
-    'aria-invalid': errorForm?.campo === campo,
-  });
-
-  const mostrarFormulario = editando || (!consulta.isLoading && !datos && !errorLectura);
+  const ficha: Array<[string, string]> = datos
+    ? [
+        ['Razón social', datos.razonSocial],
+        ['RUC', datos.ruc],
+        ['Dirección fiscal', datos.direccionFiscal],
+        ['Representante', datos.representante.nombres],
+        ['DNI', datos.representante.dni],
+        ['Cargo', datos.representante.cargo],
+      ]
+    : [];
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Datos fiscales</h2>
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={LandmarkIcon}
+        titulo="Datos fiscales"
+        acciones={
+          !datos &&
+          !consulta.isLoading && (
+            <BotonNuevo
+              entidad="registro fiscal"
+              onClick={() => {
+                limpiarAvisos();
+                setRegistroDescartado(false);
+              }}
+            />
+          )
+        }
+      />
 
-      {exito && <p className="mensaje exito">{exito}</p>}
-      {errorLectura && <p className="mensaje error">{errorLectura.mensaje}</p>}
-      {consulta.isLoading && <p className="sutil">Cargando…</p>}
-      {/* MSG-02: sin datos se pasa al registro inicial */}
-      {!datos && consulta.data?.mensaje && !editando && <p className="mensaje">{consulta.data.mensaje}</p>}
+      {errorLectura && <Alerta tono="error">{errorLectura.mensaje}</Alerta>}
+      {consulta.isLoading && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner /> Cargando…
+        </p>
+      )}
+      {!datos && consulta.data?.mensaje && !editando && <Alerta tono="info">{consulta.data.mensaje}</Alerta>}
 
-      {mostrarFormulario && (
-        <form className="tarjeta" onSubmit={enviar} noValidate>
-          <h3>{editando ? 'Editar datos fiscales' : 'Registrar datos fiscales'}</h3>
-          <div className="rejilla">
-            <label>
-              Razón social
-              <input maxLength={150} {...cambiar('razonSocial')} />
-            </label>
-            <label>
-              RUC
-              <input inputMode="numeric" maxLength={11} {...cambiar('ruc')} />
-            </label>
-            <label>
-              Dirección fiscal
-              <input maxLength={200} {...cambiar('direccionFiscal')} />
-            </label>
-            <label>
-              Nombres y apellidos del representante
-              <input maxLength={150} {...cambiar('nombres')} />
-            </label>
-            <label>
-              DNI del representante
-              <input inputMode="numeric" maxLength={8} {...cambiar('dni')} />
-            </label>
-            <label>
-              Cargo
-              <input maxLength={80} {...cambiar('cargo')} />
-            </label>
+      {formularioAbierto && (
+        <DialogoFormulario
+          titulo={editando ? 'Editar datos fiscales' : 'Registrar datos fiscales'}
+          icono={LandmarkIcon}
+          ancho="amplio"
+          enviando={guardando}
+          error={errorForm?.mensaje}
+          alCerrar={cerrarFormulario}
+          alEnviar={() => {
+            limpiarAvisos();
+            if (editando) actualizar.mutate();
+            else registrar.mutate();
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            {campo('razonSocial', 'Razón social', { maxLength: 150 })}
+            {campo('ruc', 'RUC', { inputMode: 'numeric', maxLength: 11 })}
+            {campo('direccionFiscal', 'Dirección fiscal', { maxLength: 200 })}
+            {campo('nombres', 'Nombres y apellidos del representante', { maxLength: 150 })}
+            {campo('dni', 'DNI del representante', { inputMode: 'numeric', maxLength: 8 })}
+            {campo('cargo', 'Cargo', { maxLength: 80 })}
           </div>
-          {errorForm && <p className="mensaje error">{errorForm.mensaje}</p>}
-          <div className="acciones">
-            {editando && (
-              <button
-                type="button"
-                className="secundario"
-                disabled={guardando}
-                onClick={() => {
-                  limpiarAvisos();
-                  setEditando(false);
-                  setForm(VACIO);
-                }}
-              >
-                Cancelar
-              </button>
-            )}
-            <button type="submit" disabled={guardando}>
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
+        </DialogoFormulario>
       )}
 
-      {datos && !editando && (
-        <div className="tarjeta">
-          <div className="encabezado">
-            <h3>Empresa y representante legal</h3>
-            <div className="acciones">
-              <button
-                className="secundario"
-                onClick={() => {
-                  limpiarAvisos();
-                  setForm(aFormulario(datos));
-                  setEditando(true);
-                }}
-              >
-                Editar
-              </button>
-              <button className="secundario" onClick={() => setConfirmando(true)}>
-                Eliminar
-              </button>
-            </div>
-          </div>
-          <dl className="ficha">
-            <dt>Razón social</dt>
-            <dd>{datos.razonSocial}</dd>
-            <dt>RUC</dt>
-            <dd>{datos.ruc}</dd>
-            <dt>Dirección fiscal</dt>
-            <dd>{datos.direccionFiscal}</dd>
-            <dt>Representante</dt>
-            <dd>{datos.representante.nombres}</dd>
-            <dt>DNI</dt>
-            <dd>{datos.representante.dni}</dd>
-            <dt>Cargo</dt>
-            <dd>{datos.representante.cargo}</dd>
-          </dl>
-        </div>
+      {datos && (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>Empresa y representante legal</CardTitle>
+            <MenuAcciones
+              etiqueta="Acciones de datos fiscales"
+              acciones={[
+                {
+                  etiqueta: 'Editar',
+                  icono: PencilIcon,
+                  alSeleccionar: () => {
+                    limpiarAvisos();
+                    setForm(aFormulario(datos));
+                    setEditando(true);
+                  },
+                },
+                { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => setConfirmando(true) },
+              ]}
+            />
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_1fr]">
+              {ficha.map(([etiqueta, valor]) => (
+                <div key={etiqueta} className="contents">
+                  <dt className="font-medium text-muted-foreground">{etiqueta}</dt>
+                  <dd className="break-words">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
       )}
 
       {confirmando && (
-        <div className="fondo-modal">
-          <div className="modal" role="dialog" aria-label="Confirmación de eliminación">
-            <h3>Eliminar datos fiscales</h3>
-            <p>
-              Se dará de baja la empresa y su representante. Mientras no haya datos fiscales vigentes no se podrán
-              emitir comprobantes. ¿Desea continuar?
-            </p>
-            {eliminar.error && <p className="mensaje error">{leerErrorApi(eliminar.error).mensaje}</p>}
-            <div className="acciones">
-              <button className="secundario" disabled={eliminar.isPending} onClick={() => setConfirmando(false)}>
-                Cancelar
-              </button>
-              <button
-                disabled={eliminar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  eliminar.mutate();
-                }}
-              >
-                {eliminar.isPending ? 'Eliminando…' : 'Aceptar'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <DialogoConfirmacion
+          titulo="Eliminar datos fiscales"
+          descripcion="Se dará de baja la empresa y su representante. Mientras no haya datos fiscales vigentes no se podrán emitir comprobantes. ¿Desea continuar?"
+          etiquetaConfirmar="Aceptar"
+          procesando={eliminar.isPending}
+          error={eliminar.error ? leerErrorApi(eliminar.error).mensaje : null}
+          alConfirmar={() => {
+            limpiarAvisos();
+            eliminar.mutate();
+          }}
+          alCerrar={() => setConfirmando(false)}
+        />
       )}
     </section>
   );
