@@ -1249,3 +1249,17 @@
     animation: none;
   }
 }
+
+/* Fila de alertas que señala el cursor en el capítulo 2. */
+.demo-siger .mt tr.a.hover td {
+  background: var(--accent);
+}
+/* Enter en la paleta: la opción marcada se oscurece un instante. */
+.demo-siger .m-cmdk .m-item.pressed {
+  background: var(--border);
+}
+/* El campo separa sus hijos 8px; el cursor de texto va pegado a lo escrito, como en un input real. */
+.demo-siger [data-id='typed'] + .caret,
+.demo-siger [data-id='typedQ'] + .caret {
+  margin-left: -7px;
+}

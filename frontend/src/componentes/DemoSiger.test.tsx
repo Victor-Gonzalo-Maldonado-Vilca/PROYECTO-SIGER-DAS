@@ -31,6 +31,25 @@ describe('DemoSiger', () => {
     expect(escenario.classList.contains('is-paused')).toBe(false);
   });
 
+  it('recorre los capítulos sin colgarse: del 1 pasa al 2 y del 2 al 3', async () => {
+    vi.useFakeTimers();
+    // jsdom no mide; con tamaño el escenario se considera visible y la demo corre.
+    const ancho = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+    const alto = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(760);
+    window.dispatchEvent(new Event('resize'));
+    render(<DemoSiger />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4500);
+    });
+    expect(screen.getByText('Sabe qué reponer antes de que falte')).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8500);
+    });
+    expect(screen.getByText('Cada movimiento, con nombre y fecha')).toBeTruthy();
+    ancho.mockRestore();
+    alto.mockRestore();
+  });
+
   it('con movimiento reducido arranca en pausa en el capítulo del kardex', async () => {
     vi.useFakeTimers();
     window.matchMedia = ((consulta: string) => ({ matches: true, media: consulta, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;

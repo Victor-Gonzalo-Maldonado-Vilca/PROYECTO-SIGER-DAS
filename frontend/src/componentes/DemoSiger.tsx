@@ -151,7 +151,7 @@ const KARDEX = [
 
 const PASOS = [
   { t: 'Encuentra cualquier cosa en segundos', d: 'Pulsa Ctrl K, escribe y llega a cualquier pantalla sin tocar el menú.', ms: 3800 },
-  { t: 'Sabe qué reponer antes de que falte', d: 'El semáforo marca lo crítico y lo preventivo, y las alertas lo reúnen en una pestaña.', ms: 3800 },
+  { t: 'Sabe qué reponer antes de que falte', d: 'El semáforo marca lo crítico y lo preventivo, y las alertas lo reúnen en una pestaña.', ms: 7600 },
   { t: 'Cada movimiento, con nombre y fecha', d: 'El kardex muestra quién movió el stock, cuándo y por qué.', ms: 5200 },
   { t: 'El stock al día, sin hojas de cálculo', d: 'Registras una entrada y el stock y el semáforo se actualizan al instante.', ms: 8600 },
 ] as const;
@@ -413,9 +413,11 @@ function DemoSigerBase() {
               qa('[data-id="cmdk"] [data-g]').forEach((g) => (g.hidden = !g.querySelector('[data-k]:not([hidden])')));
             }
             await w(450);
-            q('kEnter').classList.add('hit');
+            // Enter sobre la opción marcada: se ve como un clic breve en la fila de la paleta.
+            const elegida = qa('[data-id="cmdk"] [aria-selected="true"]')[0];
+            elegida?.classList.add('pressed');
             await w(140);
-            q('kEnter').classList.remove('hit');
+            elegida?.classList.remove('pressed');
             q('cmdk').classList.remove('on');
             q('scrim').classList.remove('on');
             q('vOtra').classList.add('off');
@@ -446,6 +448,22 @@ function DemoSigerBase() {
             decir('');
             q('tabAl').classList.remove('hover');
             verPestana('alertas');
+            await w(500);
+            // El cursor recorre un ejemplo de cada color del semáforo, con la regla del dominio (calcularSemaforo).
+            for (const [nivel, nota] of [
+              ['ROJO', 'Rojo: en el mínimo o por debajo'],
+              ['AMBAR', 'Ámbar: cerca del mínimo, conviene reponer'],
+              ['VERDE', 'Verde: stock suficiente'],
+            ] as const) {
+              const etiqueta = q(`al-${nivel}`);
+              const filaAlerta = etiqueta.closest('tr');
+              moverA(etiqueta, 0, 2);
+              filaAlerta?.classList.add('hover');
+              decir(nota);
+              await w(1500);
+              filaAlerta?.classList.remove('hover');
+            }
+            decir('');
           }
           if (paso === 2) {
             await w(LAND);
@@ -848,7 +866,10 @@ function DemoSigerBase() {
                               <td className="num">{f[4]}</td>
                               <td className="num">{f[5]}</td>
                               <td>
-                                <span className={`tag ${SEMAFORO[f[8]][0]}`}>
+                                <span
+                                  className={`tag ${SEMAFORO[f[8]][0]}`}
+                                  data-id={ALERTAS.findIndex((x) => x[8] === f[8]) === ALERTAS.indexOf(f) ? `al-${f[8]}` : undefined}
+                                >
                                   <i />
                                   {NIVEL_ALERTA[f[8]]}
                                 </span>
