@@ -1,0 +1,39 @@
+# Blueprint de Render para el backend de SIGER (ver Docs/despliegue.md).
+# Los secretos usan sync: false: Render los pide en el panel y nunca se guardan en el repositorio.
+services:
+  - type: web
+    name: siger-backend
+    runtime: node
+    plan: free
+    # Misma región de AWS que el proyecto de Neon (us-east-1) para bajar la latencia con la base.
+    region: virginia
+    rootDir: backend
+    # Corepack usa el pnpm que exige devEngines (npx no pasa ese control); --prod=false instala TypeScript aunque NODE_ENV sea production.
+    buildCommand: COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@11.1.1 install --frozen-lockfile --prod=false && corepack pnpm@11.1.1 build
+    startCommand: node dist/main.js
+    healthCheckPath: /api/salud
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: "true"
+      # 30 min: el job de reintentos SUNAT no debe despertar a Neon cada 15 s y gastar las horas de cómputo gratis.
+      - key: JOB_INTERVALO_MS
+        value: "1800000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
