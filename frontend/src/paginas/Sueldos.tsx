@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { PlusIcon, WalletIcon } from 'lucide-react';
+import { PencilIcon, PlusIcon, Trash2Icon, WalletIcon } from 'lucide-react';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
@@ -296,9 +296,9 @@ function SueldosBase() {
                   etiqueta={`Acciones de ${s.empleado}`}
                   acciones={[
                     // BTN-03
-                    { etiqueta: 'Editar', alSeleccionar: () => editar(s) },
+                    { etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: () => editar(s) },
                     // BTN-04
-                    { etiqueta: 'Eliminar', destructiva: true, alSeleccionar: () => pedirBaja(s) },
+                    { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => pedirBaja(s) },
                   ]}
                 />
               </TableCell>

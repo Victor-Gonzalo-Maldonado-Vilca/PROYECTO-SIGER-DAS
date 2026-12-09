@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PackageIcon } from 'lucide-react';
+import { PackageIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/componentes/ui/button';
@@ -130,8 +130,8 @@ describe('MenuAcciones', () => {
       <MenuAcciones
         etiqueta="Acciones de Bujía NGK"
         acciones={[
-          { etiqueta: 'Editar', alSeleccionar: editar },
-          { etiqueta: 'Eliminar', alSeleccionar: eliminar, destructiva: true },
+          { etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: editar },
+          { etiqueta: 'Eliminar', icono: Trash2Icon, alSeleccionar: eliminar, destructiva: true },
         ]}
       />,
     );

@@ -13,7 +13,8 @@ import {
 export interface Accion {
   etiqueta: string;
   alSeleccionar: () => void;
-  icono?: LucideIcon;
+  // Obligatorio (S16): toda opción del menú "⋯" lleva su ícono.
+  icono: LucideIcon;
   destructiva?: boolean;
   deshabilitada?: boolean;
 }
@@ -38,7 +39,7 @@ export function MenuAcciones({ etiqueta, acciones }: MenuAccionesProps) {
         disabled={accion.deshabilitada}
         onSelect={accion.alSeleccionar}
       >
-        {Icono && <Icono aria-hidden="true" />}
+        <Icono aria-hidden="true" />
         {accion.etiqueta}
       </DropdownMenuItem>
     );

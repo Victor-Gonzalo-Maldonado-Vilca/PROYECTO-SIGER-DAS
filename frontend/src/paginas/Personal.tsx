@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { IdCardIcon, PlusIcon } from 'lucide-react';
+import { EyeIcon, IdCardIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { Buscador } from '@/componentes/Buscador';
@@ -270,9 +270,10 @@ export default function Personal() {
                 <MenuAcciones
                   etiqueta={`Acciones de ${e.nombreCompleto}`}
                   acciones={[
-                    { etiqueta: 'Ver detalle', alSeleccionar: () => setDetalleId(e.id) },
+                    { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => setDetalleId(e.id) },
                     {
                       etiqueta: 'Editar',
+                      icono: PencilIcon,
                       alSeleccionar: () => {
                         setExito(null);
                         setErrorBaja(null);
@@ -281,6 +282,7 @@ export default function Personal() {
                     },
                     {
                       etiqueta: 'Eliminar',
+                      icono: Trash2Icon,
                       destructiva: true,
                       alSeleccionar: () => {
                         setExito(null);

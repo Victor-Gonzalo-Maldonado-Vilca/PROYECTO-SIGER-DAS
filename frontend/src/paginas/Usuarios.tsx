@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api, leerErrorApi } from '../api/cliente';
-import { PlusIcon, UserCogIcon } from 'lucide-react';
+import { EyeIcon, PlusIcon, UserCogIcon, UserXIcon } from 'lucide-react';
 import type { Usuario } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
 import { Buscador } from '@/componentes/Buscador';
@@ -383,9 +383,9 @@ export default function Usuarios({ usuario }: { usuario?: Usuario }) {
                 <MenuAcciones
                   etiqueta={`Acciones de ${c.nombreCompleto}`}
                   acciones={[
-                    { etiqueta: 'Ver detalle', alSeleccionar: () => verDetalle(c) },
+                    { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => verDetalle(c) },
                     // BTN-91
-                    { etiqueta: 'Desactivar', destructiva: true, alSeleccionar: () => pedirDesactivacion(c) },
+                    { etiqueta: 'Desactivar', icono: UserXIcon, destructiva: true, alSeleccionar: () => pedirDesactivacion(c) },
                   ]}
                 />
               </TableCell>

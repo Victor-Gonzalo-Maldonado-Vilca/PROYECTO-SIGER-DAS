@@ -146,8 +146,8 @@ Ninguna pantalla define estilos propios: compone estos componentes con los token
 | Nivel | Componentes | Ubicación |
 |---|---|---|
 | Átomos | Button, Input, Textarea, Select, Checkbox, Switch, Label, Badge, Avatar, Separator, Skeleton, Tooltip, Kbd | `frontend/src/componentes/ui/` (shadcn) |
-| Moléculas | Campo (etiqueta + control + ayuda + error), Buscador, EtiquetaEstado, MenuAcciones, ChipFiltro, EstadoVacio | `frontend/src/componentes/` |
-| Organismos | Sidebar, Breadcrumb, EncabezadoPagina, TablaDatos (orden, filtros, paginación, selección), PanelLateral (Sheet), Dialogo, PaletaComandos, SelectorTema, Pestanas, Alerta, Toaster | `frontend/src/componentes/` |
+| Moléculas | Campo (etiqueta + control + ayuda + error), Buscador, EtiquetaEstado, MenuAcciones, ChipFiltro, EstadoVacio, BotonNuevo | `frontend/src/componentes/` |
+| Organismos | Sidebar, Breadcrumb, EncabezadoPagina, TablaDatos (orden, filtros, paginación, selección), Dialogo, DialogoDetalle, DialogoFormulario, DialogoConfirmacion, PaletaComandos, SelectorTema, Pestanas, Alerta, Toaster | `frontend/src/componentes/` |
 | Plantilla | PlantillaPantalla: breadcrumb + encabezado + barra de herramientas + contenido | `frontend/src/componentes/` |
 
 ### Estados obligatorios
@@ -184,8 +184,14 @@ Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con 
 - **Breadcrumb** arriba a la izquierda y acciones de página arriba a la derecha.
 - **Encabezado:** ícono Lucide de 20px en recuadro `--muted` de 40px con radio 10px, título `text-2xl`, descripción `text-sm` en `--muted-foreground`, acción primaria a la derecha.
 - **Ctrl+K:** paleta de comandos (`cmdk`) para saltar a cualquier pantalla y a acciones frecuentes.
-- **Formularios:** en un modal solo si el registro es corto; si no, en un panel lateral o página propia.
-- **Toasts:** abajo a la derecha, 4s, con acción de deshacer cuando aplique.
+- **Alta:** un único `BotonNuevo` ("+ Nuevo cliente", "+ Nueva proforma") en las acciones del encabezado; siempre abre un modal, nunca un formulario en línea.
+- **Acciones de fila:** todas en `MenuAcciones` ("⋯"), cada una con su ícono: Ver `EyeIcon`, Editar `PencilIcon`, Eliminar `Trash2Icon` (destructiva, al final y separada).
+- **Modales para todo:** sin paneles laterales. `Dialogo` tiene encabezado (ícono opcional en recuadro `--muted` de 36px, título, estado y descripción) y pie fijos con borde superior y fondo `--muted` al 40%; solo el cuerpo se desplaza.
+  - `DialogoDetalle`: solo lectura; secciones con título en versalitas y `dl` en dos columnas; un valor vacío se muestra como "—".
+  - `DialogoFormulario`: alta y edición; cuerpo y pie son un solo `form` (Enter envía), el foco va al primer campo, Cancelar y Guardar se bloquean mientras se guarda y el error general aparece al final del cuerpo.
+  - `DialogoConfirmacion`: `alertdialog` con el foco en Cancelar; botón destructivo por defecto.
+- **Éxito:** toast de Sonner (`toast.success`) abajo a la derecha, 4s; los errores siguen en línea con `Alerta`.
+- **Sin códigos del catálogo:** ningún texto visible muestra `MSG-`, `CHK-`, `INP-`, `SEL-`, `TBL-`, `LBL-`, `ILA-` ni el `codigo` de un error; el texto del mensaje se copia literal.
 
 ### Estados del dominio y tonos
 
@@ -207,6 +213,6 @@ Monograma "S" geométrico de trazo redondeado que sugiere una ruta, dentro de un
 
 1. Antes de tocar UI, carga las skills `shadcn`, `impeccable`, `better-ui` y `emil-design-eng` (ver `AGENTS.md`).
 2. Colores solo por token; ningún hexadecimal en un componente.
-3. Textos `MSG-*` copiados literalmente del requisito.
+3. Textos `MSG-*` copiados literalmente del requisito, sin mostrar el código.
 4. Revisa en 375, 768 y 1280px, en claro y oscuro, antes de entregar.
 5. Ocultar un botón no es seguridad: el backend valida el permiso.

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { PlusIcon, ShieldCheckIcon } from 'lucide-react';
+import { EyeIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
 import { Buscador } from '@/componentes/Buscador';
@@ -310,10 +310,11 @@ export default function Perfiles() {
                   etiqueta={`Acciones de ${p.nombre}`}
                   acciones={[
                     // BTN-47
-                    { etiqueta: 'Ver detalle', alSeleccionar: () => setDetalle(p) },
+                    { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => setDetalle(p) },
                     // BTN-48
                     {
                       etiqueta: 'Editar',
+                      icono: PencilIcon,
                       alSeleccionar: () => {
                         setExito(null);
                         setErrorBaja(null);
@@ -321,7 +322,7 @@ export default function Perfiles() {
                       },
                     },
                     // BTN-49
-                    { etiqueta: 'Eliminar', destructiva: true, deshabilitada: verificacion.isPending, alSeleccionar: () => pedirEliminacion(p) },
+                    { etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, deshabilitada: verificacion.isPending, alSeleccionar: () => pedirEliminacion(p) },
                   ]}
                 />
               </TableCell>
