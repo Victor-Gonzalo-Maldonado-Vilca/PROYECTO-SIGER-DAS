@@ -16,6 +16,7 @@ import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision
 import { PanelSinNumerar } from '../componentes/PanelSinNumerar';
 import { DocumentoComprobante, nombreComprobante, type DocumentoComprobanteDatos } from '../componentes/DocumentoComprobante';
 import type { Usuario } from '../tipos';
+import { soles } from '@/lib/formato';
 
 /**
  * MOD-08 Gestión de Comprobantes de Pago (EDU-0005): una pestaña por pantalla.
@@ -48,7 +49,6 @@ interface FilaComprobante {
 
 type Documento = DocumentoComprobanteDatos;
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const ENVIO: Record<string, string> = {
   PENDIENTE: 'Pendiente',
   EN_PROCESO: 'En proceso',

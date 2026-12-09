@@ -10,6 +10,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import type { IngresoMecanico, Mecanico } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 import { TablaMecanicos } from './TablaMecanicos';
+import { soles } from '@/lib/formato';
 
 interface Desglose {
   mecanicos: IngresoMecanico[];
@@ -97,7 +98,7 @@ export function DesgloseMecanicos() {
         {resultado && (
           <>
             <TablaMecanicos filas={resultado.mecanicos} />
-            <p className="text-sm font-semibold tabular-nums">Total del Área de Servicio: S/ {resultado.total.toFixed(2)}</p>
+            <p className="text-sm font-semibold tabular-nums">Total del Área de Servicio: {soles(resultado.total)}</p>
           </>
         )}
       </CardContent>

@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card'
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Spinner } from '@/componentes/ui/spinner';
 import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-007 — Vincular repuestos y servicios con el comprobante de pago
@@ -54,7 +55,6 @@ interface Detalle {
   comprobante: Comprobante | null;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const TIPO: Record<string, string> = { BOLETA: 'Boleta de venta electrónica', FACTURA: 'Factura electrónica' };
 
 // Tono por estado de la orden de servicio (DESIGN.md §8); Por entregar y Entregado no figuran allí.

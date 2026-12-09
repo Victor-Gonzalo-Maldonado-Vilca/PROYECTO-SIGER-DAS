@@ -7,6 +7,7 @@ import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
 import { Spinner } from '@/componentes/ui/spinner';
+import { soles } from '@/lib/formato';
 
 // ILA-0043: SEL-14, BTN-08, LBL-29, LBL-30 y LBL-31.
 
@@ -65,18 +66,18 @@ export function UtilidadPeriodo() {
           <>
             <Alerta tono="exito">{r.mensaje}</Alerta>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Cifra etiqueta="Total de ingresos">S/ {r.ingresos.toFixed(2)}</Cifra>
+              <Cifra etiqueta="Total de ingresos">{soles(r.ingresos)}</Cifra>
               <Cifra
                 etiqueta="Total de gastos"
-                detalle={`(operativos S/ ${r.gastosOperativos.toFixed(2)} + sueldos S/ ${r.sueldos.toFixed(2)})`}
+                detalle={`(operativos ${soles(r.gastosOperativos)} + sueldos ${soles(r.sueldos)})`}
               >
-                S/ {r.gastos.toFixed(2)}
+                {soles(r.gastos)}
               </Cifra>
               <Cifra etiqueta="Utilidad del período">
                 {r.utilidad < 0 ? (
-                  <EtiquetaEstado tono="rojo">Pérdida: S/ {r.utilidad.toFixed(2)}</EtiquetaEstado>
+                  <EtiquetaEstado tono="rojo">Pérdida: {soles(r.utilidad)}</EtiquetaEstado>
                 ) : (
-                  <strong className="font-semibold">S/ {r.utilidad.toFixed(2)}</strong>
+                  <strong className="font-semibold">{soles(r.utilidad)}</strong>
                 )}
               </Cifra>
             </dl>

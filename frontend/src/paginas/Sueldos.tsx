@@ -16,6 +16,7 @@ import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
+import { soles } from '@/lib/formato';
 
 // Gestión de Sueldos (EDU-0011, solo el Gerente): sueldos base INT-044 (ILA-0044) con edición MOD-20 (ILA-0046) y eliminación MOD-21 (ILA-0047), pagos INT-048 (ILA-0048) e historial INT-045 (ILA-0045).
 
@@ -37,7 +38,6 @@ interface OpcionEmpleado {
 
 const VACIO = { empleadoId: '', monto: '', fechaVigencia: '' };
 
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // AAAA-MM-DD -> DD/MM/AAAA sin pasar por Date (evita el desfase de zona horaria).
 const fecha = (iso: string) => iso.split('-').reverse().join('/');
 

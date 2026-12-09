@@ -18,6 +18,7 @@ import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { AreaNegocio, Ingreso, Mecanico } from '../tipos';
+import { soles } from '@/lib/formato';
 
 // MOD-09 Ingresos (ILA-0056, ILA-0057, ILA-0059): INT-056, INT-057 e INT-059 en una pantalla.
 
@@ -136,7 +137,7 @@ export default function Ingresos() {
               <TableCell>{i.codigo}</TableCell>
               <TableCell className="tabular-nums">{dia(i.fecha)}</TableCell>
               <TableCell>{i.area}</TableCell>
-              <TableCell className="text-right tabular-nums">S/ {i.monto.toFixed(2)}</TableCell>
+              <TableCell className="text-right tabular-nums">{soles(i.monto)}</TableCell>
               <TableCell>{i.concepto}</TableCell>
               <TableCell>
                 <div className="flex justify-end">
@@ -237,7 +238,7 @@ export default function Ingresos() {
           }}
         >
           <p className="text-sm">
-            {aEliminar.codigo} — {aEliminar.concepto} (S/ {aEliminar.monto.toFixed(2)})
+            {aEliminar.codigo} — {aEliminar.concepto} ({soles(aEliminar.monto)})
           </p>
           <Campo id="ingreso-motivo" etiqueta="Motivo de Eliminación" error={errorEliminar?.campo === 'motivo' ? errorEliminar.mensaje : undefined}>
             <Input maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />

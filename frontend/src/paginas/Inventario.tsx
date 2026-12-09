@@ -31,6 +31,7 @@ import type {
   TipoCategoria,
   Usuario,
 } from "../tipos";
+import { soles } from '@/lib/formato';
 
 /**
  * MOD-03 Inventario y Repuestos.
@@ -450,7 +451,7 @@ export default function Inventario({ usuario }: { usuario?: Usuario }) {
                   <strong>{p.stockActual}</strong>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{p.stockMinimo ?? "—"}</TableCell>
-                <TableCell className="text-right tabular-nums">S/ {p.precioVenta.toFixed(2)}</TableCell>
+                <TableCell className="text-right tabular-nums">{soles(p.precioVenta)}</TableCell>
                 <TableCell>
                   <EtiquetaEstado tono={TONO_SEMAFORO[p.semaforo]} punto>
                     {SEMAFORO[p.semaforo]}

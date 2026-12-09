@@ -4,7 +4,6 @@ import { api, leerErrorApi } from '../api/cliente';
 import type { CategoriaEstadistica, ProductosVendidos } from '../tipos';
 import { periodoActual, type TipoPeriodo } from './periodo';
 import { GraficoRanking } from './GraficoRanking';
-import { soles } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { BotonLimpiarFiltros } from '@/componentes/BotonesFiltro';
@@ -14,6 +13,7 @@ import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Spinner } from '@/componentes/ui/spinner';
 import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 // MOD-09 ILA-0064: SEL-33, SEL-34, INP-78, INP-79, BTN-79, BTN-80, TBL-42 y GRF-02.
 

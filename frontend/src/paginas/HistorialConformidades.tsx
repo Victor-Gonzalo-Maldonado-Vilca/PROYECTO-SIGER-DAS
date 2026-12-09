@@ -17,6 +17,7 @@ import { Input } from '@/componentes/ui/input';
 import { Textarea } from '@/componentes/ui/textarea';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import { ClipboardCheckIcon, EyeIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-076 / INT-077 / INT-078 — Historial, edición y eliminación de conformidades (ILA-0076 a ILA-0078).
@@ -53,7 +54,6 @@ interface Filtro {
 type Modo = 'ver' | 'editar' | 'eliminar';
 
 const VACIO: Filtro = { q: '', desde: '', hasta: '' };
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const textoError = (e: ErrorApi) => e.mensaje;
 // Solo el listado y las órdenes aptas se refrescan; el detalle abierto se descarta al cerrar.
 const refrescable = (q: { queryKey: readonly unknown[] }) => q.queryKey[1] === 'registradas' || q.queryKey[1] === 'ordenes-aptas';

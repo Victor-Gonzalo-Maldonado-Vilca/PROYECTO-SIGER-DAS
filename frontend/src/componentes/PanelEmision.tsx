@@ -10,6 +10,7 @@ import { TablaDatos } from '@/componentes/TablaDatos';
 import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-018 (boleta), INT-019 (factura) e INT-020 (comprobante según personería).
@@ -80,7 +81,6 @@ const CONFIG: Record<
   },
 };
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const TIPO: Record<string, string> = { VENTA_MOTO: 'Venta de moto', ORDEN_SERVICIO: 'Orden de servicio', VENTA_REPUESTO: 'Venta de repuestos' };
 
 interface Props {

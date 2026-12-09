@@ -1,5 +1,6 @@
 import { IconoSiger } from '@/componentes/IconoSiger';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 // BTN-22: representación impresa del comprobante en hoja clara, igual en pantalla y en papel (S20).
 
@@ -18,8 +19,6 @@ export interface DocumentoComprobanteDatos {
   descripcionRespuesta: string | null;
 }
 
-const formato = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const soles = (n: number) => `S/ ${formato.format(n)}`;
 
 export const nombreComprobante = (tipo: DocumentoComprobanteDatos['tipo']) =>
   tipo === 'FACTURA' ? 'Factura electrónica' : 'Boleta de venta electrónica';

@@ -4,11 +4,10 @@ import { TablaMecanicos } from './TablaMecanicos';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/componentes/ui/chart';
 import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 // ILA-0060: TBL-37, GRF-01 y TBL-38.
 
-const formato = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const soles = (n: number) => `S/ ${formato.format(n)}`;
 
 // Series en orden fijo (DESIGN.md §2, Gráficos): ingresos en la serie 1 y egresos en la 2.
 const SERIES = {

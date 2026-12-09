@@ -11,6 +11,7 @@ import { TableCell, TableRow } from '@/componentes/ui/table';
 import { api, leerErrorApi } from '../api/cliente';
 import type { AreaNegocio, TotalesIngresos as Totales } from '../tipos';
 import { periodoActual } from './periodo';
+import { soles } from '@/lib/formato';
 
 // ILA-0059: SEL-22, INP-65, INP-66, SEL-23, TBL-29 y LBL-23.
 
@@ -96,11 +97,11 @@ export function TotalesIngresos({ areas }: { areas: AreaNegocio[] }) {
               {resultado.areas.map((a) => (
                 <TableRow key={a.areaId}>
                   <TableCell>{a.area}</TableCell>
-                  <TableCell className="text-right tabular-nums">S/ {a.total.toFixed(2)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{soles(a.total)}</TableCell>
                 </TableRow>
               ))}
             </TablaDatos>
-            <p className="text-sm font-semibold tabular-nums">Total general de ingresos: S/ {resultado.total.toFixed(2)}</p>
+            <p className="text-sm font-semibold tabular-nums">Total general de ingresos: {soles(resultado.total)}</p>
           </>
         )}
       </CardContent>

@@ -11,6 +11,7 @@ import { NativeSelect } from '@/componentes/ui/native-select';
 import { Spinner } from '@/componentes/ui/spinner';
 import type { Producto, ResultadoVentaRepuesto } from '../tipos';
 import { PlusIcon, XIcon } from 'lucide-react';
+import { soles } from '@/lib/formato';
 
 // MOD-03 venta de repuestos (D4 de Docs/integrante-3.md): soporte sin ILA propia.
 
@@ -116,7 +117,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
                       value={p.id}
                       disabled={!(p.precioVenta > 0) || lineas.some((l, j) => j !== i && l.productoId === String(p.id))}
                     >
-                      {p.codigo} · {p.nombre} · S/ {p.precioVenta.toFixed(2)} · stock {p.stockActual}
+                      {p.codigo} · {p.nombre} · {soles(p.precioVenta)} · stock {p.stockActual}
                     </option>
                   ))}
                 </NativeSelect>
@@ -133,7 +134,7 @@ export default function VentaRepuestos({ alVender }: { alVender: () => Promise<v
             </div>
           ))}
 
-          <p className="text-base font-semibold tabular-nums">Total: S/ {total.toFixed(2)}</p>
+          <p className="text-base font-semibold tabular-nums">Total: {soles(total)}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setLineas([...lineas, LINEA_VACIA])}>
               <PlusIcon data-icon="inline-start" />

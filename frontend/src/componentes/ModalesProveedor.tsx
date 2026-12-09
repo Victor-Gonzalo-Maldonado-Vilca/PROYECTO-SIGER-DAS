@@ -2,8 +2,9 @@ import { TruckIcon } from 'lucide-react';
 import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
 import { DialogoDetalle } from '@/componentes/DialogoDetalle';
 import type { Proveedor } from '../tipos';
+import { soles } from '@/lib/formato';
 
-const soles = (n: number | null) => (n === null ? null : `S/ ${n.toFixed(2)}`);
+const solesOpcional = (n: number | null) => (n === null ? null : soles(n));
 
 // Detalle de solo lectura del proveedor.
 export function DetalleProveedor({ proveedor, cerrar }: { proveedor: Proveedor; cerrar: () => void }) {
@@ -35,8 +36,8 @@ export function DetalleProveedor({ proveedor, cerrar }: { proveedor: Proveedor; 
         {
           titulo: 'Precios',
           campos: [
-            { etiqueta: 'Precio de Costo', valor: soles(proveedor.precioCosto) },
-            { etiqueta: 'Precio de Venta', valor: soles(proveedor.precioVenta) },
+            { etiqueta: 'Precio de Costo', valor: solesOpcional(proveedor.precioCosto) },
+            { etiqueta: 'Precio de Venta', valor: solesOpcional(proveedor.precioVenta) },
           ],
         },
       ]}

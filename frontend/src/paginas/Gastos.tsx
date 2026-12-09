@@ -17,13 +17,13 @@ import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { AreaNegocio, CategoriaGasto, Gasto } from '../tipos';
+import { soles } from '@/lib/formato';
 
 // MOD-09 Gastos operativos (ILA-0039 a ILA-0042): INT-039 a INT-042 en una pantalla.
 
 const VACIO: FormularioGasto = { concepto: '', monto: '', fecha: '', categoriaId: '', areaId: '' };
 const SIN_FILTRO = { categoriaId: '', desde: '', hasta: '' };
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
 interface Edicion {

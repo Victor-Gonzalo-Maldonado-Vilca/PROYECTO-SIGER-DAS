@@ -14,6 +14,7 @@ import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-075 — Registro de Conformidad de Servicio (ILA-0075, EDU-0019).
@@ -37,7 +38,6 @@ interface Resumen {
   precioTotal: number;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const ESTADO: Record<string, string> = { EN_PROCESO: 'En proceso', POR_ENTREGAR: 'Por entregar' };
 
 export default function Conformidades() {

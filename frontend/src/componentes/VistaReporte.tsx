@@ -4,13 +4,14 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import type { ReporteCompleto } from '../tipos';
-import { ResumenReporte, soles } from './ResumenReporte';
+import { ResumenReporte } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
 import { IconoSiger } from '@/componentes/IconoSiger';
 import { Button } from '@/componentes/ui/button';
 import { Skeleton } from '@/componentes/ui/skeleton';
 import { Spinner } from '@/componentes/ui/spinner';
 import { cn } from '@/lib/utils';
+import { soles } from '@/lib/formato';
 
 // ILA-0061 y ILA-0062: vista interna del reporte; Imprimir y Exportar PDF usan la impresión del navegador (S19, L28).
 

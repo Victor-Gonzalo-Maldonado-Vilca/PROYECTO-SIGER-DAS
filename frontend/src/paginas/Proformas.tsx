@@ -20,6 +20,7 @@ import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { cn } from '@/lib/utils';
+import { soles } from '@/lib/formato';
 
 /**
  * MOD-04 Gestión de Proformas (EDU-0021).
@@ -98,7 +99,6 @@ interface FilaTBL13 {
   costo: string;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const numero = (v: string) => {
   const n = Number(v.replace(',', '.'));
   return Number.isFinite(n) ? n : 0;

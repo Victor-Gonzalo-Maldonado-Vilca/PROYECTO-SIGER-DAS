@@ -14,6 +14,7 @@ import { NativeSelect } from '@/componentes/ui/native-select';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import { cn } from '@/lib/utils';
 import { ESTADO_ORDEN, TONO_ORDEN } from './EditarOrden';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-005 — Imputar repuestos a la orden (ILA-0005, EDU-0002, CU-TAL-05 + CU-TAL-09)
@@ -66,7 +67,6 @@ interface FilaGrilla {
   cantidad: string;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const subtitulo = 'text-xs font-medium tracking-wide text-muted-foreground uppercase';
 const textoError = (e: ErrorApi) => e.mensaje;
 const enteroPositivo = (v: string) => /^\d+$/.test(v.trim()) && Number(v) > 0;

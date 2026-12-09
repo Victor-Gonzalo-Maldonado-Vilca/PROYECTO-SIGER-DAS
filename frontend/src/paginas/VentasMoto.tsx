@@ -21,6 +21,7 @@ import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-012 — Gestión de Venta de Motos (EDU-0004).
@@ -50,7 +51,6 @@ interface ListadoVentas {
   mensaje: { codigo: string; texto: string } | null;
 }
 
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   const [mostrarFormulario, setMostrarFormulario] = useState(false);

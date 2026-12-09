@@ -18,6 +18,7 @@ import { Input } from '@/componentes/ui/input';
 import { NativeSelect } from '@/componentes/ui/native-select';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { TableCell, TableRow } from '@/componentes/ui/table';
+import { soles } from '@/lib/formato';
 
 /**
  * MOD-05 Clientes (EDU-0020).
@@ -31,7 +32,6 @@ const VACIO = { tipoDocumento: 'DNI', numeroDocumento: '', nombre: '', telefono:
 type Formulario = typeof VACIO;
 
 const ETIQUETA_ESTADO: Record<EstadoCliente, string> = { ACTIVO: 'Activo', INACTIVO: 'Inactivo' };
-const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-PE');
 const legible = (s: string) => s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, ' ');
 

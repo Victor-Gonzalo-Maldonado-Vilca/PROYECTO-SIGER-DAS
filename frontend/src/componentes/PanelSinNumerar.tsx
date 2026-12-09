@@ -11,6 +11,7 @@ import { BotonBuscar } from '@/componentes/BotonesFiltro';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { ResultadoEmision } from './PanelEmision';
+import { soles } from '@/lib/formato';
 
 /**
  * INT-022 Envío directo a SUNAT (TBL-23, BTN-33, BTN-34) e INT-021 Eliminación de comprobante
@@ -45,7 +46,6 @@ interface DatosEliminacion {
   cliente: string;
 }
 
-const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const NOMBRE_TIPO = { BOLETA: 'Boleta', FACTURA: 'Factura' } as const;
 
 const TEXTOS = {
