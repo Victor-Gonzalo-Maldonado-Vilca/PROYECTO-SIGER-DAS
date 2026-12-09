@@ -114,7 +114,7 @@ describe('VentasMoto: migración al sistema de diseño v2', () => {
     const dialogo = await screen.findByRole('dialog');
     await usuarioEv.type(within(dialogo).getByLabelText('DNI, RUC o nombres del cliente'), 'Ana');
     await usuarioEv.click(within(dialogo).getByRole('button', { name: 'Buscar' }));
-    await usuarioEv.click(await within(dialogo).findByRole('checkbox', { name: 'Ana Pérez' }));
+    await usuarioEv.click(await within(dialogo).findByRole('radio', { name: 'Ana Pérez' }));
     await usuarioEv.click(within(dialogo).getByRole('button', { name: 'Confirmar asociación' }));
     expect(put).toHaveBeenCalledOnce();
     expect(toast.success).toHaveBeenCalledWith('Cliente asociado: VM-0007 → Ana Pérez.');

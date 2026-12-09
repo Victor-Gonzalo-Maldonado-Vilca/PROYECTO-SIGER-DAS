@@ -131,7 +131,7 @@ Espaciado en múltiplos de 4px: `4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 4
 |---|---|---|
 | `--shadow-sm` | `0 1px 2px rgba(15,15,15,0.06)` | Botón secundario, tarjeta en reposo |
 | `--shadow-md` | `0 4px 12px rgba(15,15,15,0.08), 0 0 0 1px rgba(15,15,15,0.04)` | Popover, menú, Ctrl+K |
-| `--shadow-lg` | `0 12px 32px rgba(15,15,15,0.12), 0 0 0 1px rgba(15,15,15,0.05)` | Modal, panel lateral |
+| `--shadow-lg` | `0 12px 32px rgba(15,15,15,0.12), 0 0 0 1px rgba(15,15,15,0.05)` | Modal, menú móvil |
 
 En oscuro las sombras usan `rgba(0,0,0,0.4-0.6)` y el borde de 1px pasa a `rgba(255,255,255,0.06)`.
 
@@ -146,7 +146,7 @@ En oscuro las sombras usan `rgba(0,0,0,0.4-0.6)` y el borde de 1px pasa a `rgba(
 | Hover y press de botón | 120ms | `ease-out` |
 | Popover, menú, tooltip | 150ms | `cubic-bezier(0.23, 1, 0.32, 1)`, fade + scale desde 0.97 con origen en el disparador |
 | Modal y Ctrl+K | 200ms | igual; salida en 150ms |
-| Panel lateral | 240ms | igual, desplazamiento desde el borde |
+| Menú móvil (hoja) | 240ms | igual, desplazamiento desde el borde |
 | Skeleton | 1.4s en bucle | brillo lineal |
 
 Press: `scale(0.98)`. Sin animaciones al cargar la página ni en acciones de teclado repetidas. Con `prefers-reduced-motion: reduce`, todo pasa a un fade de 100ms o a corte directo.
@@ -157,8 +157,8 @@ Ninguna pantalla define estilos propios: compone estos componentes con los token
 
 | Nivel | Componentes | Ubicación |
 |---|---|---|
-| Átomos | Button, Input, Textarea, Select, Checkbox, Switch, Label, Badge, Avatar, Separator, Skeleton, Tooltip, Kbd | `frontend/src/componentes/ui/` (shadcn) |
-| Moléculas | Campo (etiqueta + control + ayuda + error), Buscador, EtiquetaEstado, MenuAcciones, ChipFiltro, EstadoVacio, BotonNuevo | `frontend/src/componentes/` |
+| Átomos | Button, Input, Textarea, NativeSelect, Checkbox, RadioGroup, Switch, Label, Badge, Avatar, Separator, Skeleton, Tooltip, Kbd | `frontend/src/componentes/ui/` (shadcn) |
+| Moléculas | Campo (etiqueta + control + ayuda + error), Buscador, EtiquetaEstado, MenuAcciones, EstadoVacio, BotonNuevo | `frontend/src/componentes/` |
 | Organismos | Sidebar, Breadcrumb, EncabezadoPagina, TablaDatos (orden, filtros, paginación, selección), Dialogo, DialogoDetalle, DialogoFormulario, DialogoConfirmacion, PaletaComandos, SelectorTema, Pestanas, Alerta, Toaster | `frontend/src/componentes/` |
 | Plantilla | PlantillaPantalla: breadcrumb + encabezado + barra de herramientas + contenido | `frontend/src/componentes/` |
 

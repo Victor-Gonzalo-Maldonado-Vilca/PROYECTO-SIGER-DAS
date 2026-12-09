@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Button } from './button';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from './select';
 import { Spinner } from './spinner';
 import { Switch } from './switch';
 
@@ -45,30 +44,6 @@ describe('Button', () => {
     const enlace = screen.getByRole('link', { name: 'Ver inventario' });
     expect(enlace.getAttribute('type')).toBeNull();
     expect(enlace.className).toContain('text-link');
-  });
-});
-
-describe('Select', () => {
-  it('abre y elige una opción', async () => {
-    const usuario = userEvent.setup();
-    const alCambiar = vi.fn();
-    render(
-      <Select onValueChange={alCambiar}>
-        <SelectTrigger aria-label="Destino">
-          <SelectValue placeholder="Elige un destino" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem value="mecanico">Mecánico</SelectItem>
-            <SelectItem value="cliente">Cliente</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>,
-    );
-    await usuario.click(screen.getByRole('combobox', { name: 'Destino' }));
-    await usuario.click(await screen.findByRole('option', { name: 'Cliente' }));
-    expect(alCambiar).toHaveBeenCalledWith('cliente');
-    expect(screen.getByRole('combobox', { name: 'Destino' }).textContent).toContain('Cliente');
   });
 });
 

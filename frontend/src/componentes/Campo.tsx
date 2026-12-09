@@ -9,7 +9,7 @@ interface CampoProps {
   error?: string;
   requerido?: boolean;
   className?: string;
-  // Un solo control (Input, Textarea, SelectTrigger…): recibe id, aria-invalid y aria-describedby.
+  // Un solo control (Input, Textarea, NativeSelect…): recibe id, aria-invalid y aria-describedby.
   children: React.ReactElement<Record<string, unknown>>;
 }
 

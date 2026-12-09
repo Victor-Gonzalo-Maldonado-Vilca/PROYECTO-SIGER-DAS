@@ -9,9 +9,11 @@ const DialogClose = DialogPrimitive.Close;
 const DialogPortal = DialogPrimitive.Portal;
 
 // Velo con fade; el modal entra en 200ms y sale en 150ms (DESIGN.md §6).
-function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
-  return (
+// forwardRef: Radix (Portal/Slot) pasa un ref al overlay y React 18 no lo admite en funciones simples.
+const DialogOverlay = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Overlay>, React.ComponentProps<typeof DialogPrimitive.Overlay>>(
+  ({ className, ...props }, ref) => (
     <DialogPrimitive.Overlay
+      ref={ref}
       data-slot="dialog-overlay"
       className={cn(
         'fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150',
@@ -19,8 +21,9 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
       )}
       {...props}
     />
-  );
-}
+  ),
+);
+DialogOverlay.displayName = 'DialogOverlay';
 
 function DialogContent({
   className,

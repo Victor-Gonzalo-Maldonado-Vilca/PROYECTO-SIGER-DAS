@@ -8,7 +8,6 @@ import { Dialogo } from '@/componentes/Dialogo';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import type { PantallaNav } from '@/componentes/navegacion';
 import { PaletaComandos } from '@/componentes/PaletaComandos';
-import { PanelLateral } from '@/componentes/PanelLateral';
 import { SelectorTema } from '@/componentes/SelectorTema';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { TableCell, TableRow } from '@/componentes/ui/table';
@@ -118,18 +117,13 @@ describe('TablaDatos', () => {
   });
 });
 
-describe('Dialogo y PanelLateral', () => {
+describe('Dialogo', () => {
   it('Dialogo muestra título y avisa al cerrar con Escape', async () => {
     const alCerrar = vi.fn();
     render(<Dialogo titulo="Nueva categoría" alCerrar={alCerrar}>contenido</Dialogo>);
     expect(screen.getByRole('dialog', { name: 'Nueva categoría' })).toBeTruthy();
     await userEvent.keyboard('{Escape}');
     expect(alCerrar).toHaveBeenCalled();
-  });
-
-  it('PanelLateral muestra título y contenido', () => {
-    render(<PanelLateral titulo="Kardex" alCerrar={() => {}}>movimientos</PanelLateral>);
-    expect(screen.getByRole('dialog', { name: 'Kardex' }).textContent).toContain('movimientos');
   });
 });
 

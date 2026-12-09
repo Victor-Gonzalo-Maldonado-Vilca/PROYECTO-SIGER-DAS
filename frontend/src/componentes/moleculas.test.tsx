@@ -7,7 +7,6 @@ import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Buscador } from './Buscador';
 import { Campo } from './Campo';
-import { ChipFiltro } from './ChipFiltro';
 import { EstadoVacio } from './EstadoVacio';
 import { EtiquetaEstado } from './EtiquetaEstado';
 import { MenuAcciones } from './MenuAcciones';
@@ -139,33 +138,5 @@ describe('MenuAcciones', () => {
     await usuario.click(await screen.findByRole('menuitem', { name: 'Eliminar' }));
     expect(eliminar).toHaveBeenCalledOnce();
     expect(editar).not.toHaveBeenCalled();
-  });
-});
-
-describe('ChipFiltro', () => {
-  const OPCIONES = [
-    { valor: 'optimo', etiqueta: 'Óptimo', conteo: 12 },
-    { valor: 'critico', etiqueta: 'Crítico', conteo: 3 },
-    { valor: 'preventivo', etiqueta: 'Preventivo', conteo: 5 },
-  ];
-
-  function Controlado() {
-    const [seleccion, setSeleccion] = useState<string[]>([]);
-    return <ChipFiltro etiqueta="Semáforo" opciones={OPCIONES} seleccion={seleccion} alCambiar={setSeleccion} />;
-  }
-
-  it('resume la selección en el chip y permite limpiarla', async () => {
-    const usuario = userEvent.setup();
-    render(<Controlado />);
-    await usuario.click(screen.getByRole('button', { name: 'Semáforo' }));
-    await usuario.click(await screen.findByRole('checkbox', { name: /Crítico/ }));
-    expect(screen.getByRole('button', { name: 'Semáforo: Crítico' })).toBeTruthy();
-
-    await usuario.click(screen.getByRole('checkbox', { name: /Óptimo/ }));
-    expect(screen.getByRole('button', { name: 'Semáforo: 2 elegidos' })).toBeTruthy();
-    expect(screen.getByText('12')).toBeTruthy();
-
-    await usuario.click(screen.getByRole('button', { name: 'Limpiar filtro' }));
-    expect(screen.getByRole('button', { name: 'Semáforo' })).toBeTruthy();
   });
 });

@@ -7,7 +7,7 @@ const Sheet = SheetPrimitive.Root;
 const SheetTrigger = SheetPrimitive.Trigger;
 const SheetClose = SheetPrimitive.Close;
 
-// Panel lateral: entra desde su borde en 240ms con la curva de salida (DESIGN.md §6).
+// Hoja del menú móvil: entra desde su borde en 240ms con la curva de salida (DESIGN.md §6).
 function SheetContent({
   className,
   children,

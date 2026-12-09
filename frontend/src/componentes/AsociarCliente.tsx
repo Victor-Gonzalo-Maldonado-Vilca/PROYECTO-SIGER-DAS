@@ -6,7 +6,7 @@ import { Campo } from '@/componentes/Campo';
 import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Checkbox } from '@/componentes/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/componentes/ui/radio-group';
 import { Input } from '@/componentes/ui/input';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import { cn } from '@/lib/utils';
@@ -107,6 +107,12 @@ export function AsociarCliente({
       </div>
 
       {resultados && (
+        <RadioGroup
+          aria-label="Clientes encontrados"
+          className="block"
+          value={elegido ? String(elegido.id) : ''}
+          onValueChange={(v) => setElegido(resultados.find((c) => String(c.id) === v) ?? null)}
+        >
         <TablaDatos
           columnas={['', 'Documento', 'Nombre / razón social', 'Teléfono', '']}
           filas={resultados.length}
@@ -123,13 +129,7 @@ export function AsociarCliente({
               onClick={() => !noFiscal(c) && setElegido(c)}
             >
               <TableCell>
-                <Checkbox
-                  checked={elegido?.id === c.id}
-                  disabled={noFiscal(c)}
-                  onCheckedChange={(v) => setElegido(v === true ? c : null)}
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label={c.nombre}
-                />
+                <RadioGroupItem value={String(c.id)} disabled={noFiscal(c)} onClick={(e) => e.stopPropagation()} aria-label={c.nombre} />
               </TableCell>
               <TableCell>{c.tipoDocumento ? `${c.tipoDocumento} ${c.numeroDocumento}` : '—'}</TableCell>
               <TableCell>{c.nombre}</TableCell>
@@ -140,6 +140,7 @@ export function AsociarCliente({
             </TableRow>
           ))}
         </TablaDatos>
+        </RadioGroup>
       )}
     </DialogoFormulario>
   );
