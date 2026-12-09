@@ -9,7 +9,7 @@ Reportes financieros y estadísticas de ventas muestran cifras por período que 
 
 ## Decisión
 
-Usar el componente Chart de shadcn/ui (`componentes/ui/chart.tsx`, escrito a mano) sobre la dependencia `recharts` 3.x. Los colores salen de los tokens `--chart-1` a `--chart-5` de `DESIGN.md`, en orden fijo y validados para daltonismo. Cada gráfico se acompaña de su tabla de datos. La exportación a PDF es la impresión del navegador sobre la misma vista; no se agregan `jspdf` ni `html2canvas`.
+Usar el componente Chart de shadcn/ui (`componentes/ui/chart.tsx`, escrito a mano) sobre la dependencia `recharts` 3.x. Los colores salen de los tokens `--chart-1` a `--chart-5` de `DESIGN.md`, en orden fijo y validados para daltonismo. Cada gráfico se acompaña de su tabla de datos. La exportación a PDF la define [0010](0010-pdf-de-reportes-en-el-navegador.md).
 
 ## Consecuencias
 

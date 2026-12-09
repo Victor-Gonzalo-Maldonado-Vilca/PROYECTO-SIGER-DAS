@@ -13,6 +13,7 @@ Un ADR registra una decisión que costaría cambiar: qué se decidió, por qué 
 | [0007](0007-tailwind-y-shadcn.md) | Tailwind CSS y shadcn/ui como base de componentes | Propuesta |
 | [0008](0008-paleta-de-comandos.md) | Paleta de comandos Ctrl+K | Propuesta |
 | [0009](0009-graficos-con-recharts.md) | Gráficos con shadcn/ui Chart y recharts | Propuesta |
+| [0010](0010-pdf-de-reportes-en-el-navegador.md) | PDF de reportes generado en el navegador | Propuesta |
 
 ## Agregar un ADR
 
