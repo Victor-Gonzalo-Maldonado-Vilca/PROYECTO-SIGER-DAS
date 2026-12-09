@@ -42,7 +42,7 @@ describe('DialogoDetalle', () => {
         icono={PackageIcon}
         titulo="Bujía NGK"
         subtitulo="Repuesto"
-        estado={<span>Óptimo</span>}
+        estado={<span>Verde</span>}
         secciones={[
           {
             titulo: 'Stock',
@@ -57,7 +57,7 @@ describe('DialogoDetalle', () => {
     );
     const dialogo = screen.getByRole('dialog', { name: 'Bujía NGK' });
     expect(dialogo.textContent).toContain('Repuesto');
-    expect(dialogo.textContent).toContain('Óptimo');
+    expect(dialogo.textContent).toContain('Verde');
     expect(screen.getByRole('heading', { name: 'Stock' })).toBeTruthy();
     const terminos = [...dialogo.querySelectorAll('dt')].map((dt) => dt.textContent);
     const valores = [...dialogo.querySelectorAll('dd')].map((dd) => dd.textContent);

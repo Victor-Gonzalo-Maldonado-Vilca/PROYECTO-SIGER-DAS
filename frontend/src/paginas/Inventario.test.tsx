@@ -96,6 +96,13 @@ describe('Inventario: acciones de fila, diálogos y toasts', () => {
     await usuario.click(screen.getByRole('button', { name: `Acciones de ${nombre}` }));
   };
 
+  it('el semáforo de la tabla usa los nombres del requisito (LBL-33): Verde, no Óptimo', async () => {
+    montar('GERENTE');
+    await screen.findByText('Bujía NGK');
+    expect(screen.getByText('Verde')).toBeTruthy();
+    expect(screen.queryByText('Óptimo')).toBeNull();
+  });
+
   it('el menú de la fila ofrece Ver kardex, Registrar entrada y Registrar salida', async () => {
     const usuario = userEvent.setup();
     montar('GERENTE');

@@ -209,7 +209,7 @@ Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con 
 
 | Dominio | Estado → tono |
 |---|---|
-| Semáforo de stock | Óptimo → verde · Preventivo → amarillo · Crítico → rojo · Sin configurar → gris |
+| Semáforo de stock | Verde → verde · Ámbar → amarillo · Rojo → rojo · Sin configurar → gris (nombres del requisito LBL-33) |
 | Alerta de stock | Activa → rojo · Resuelta automáticamente → verde · Desactivada manualmente → gris |
 | Movimiento de kardex | Entrada → verde · Salida → azul |
 | Orden de servicio | Registrada → gris · En proceso → azul · Terminada → verde · Anulada → rojo |

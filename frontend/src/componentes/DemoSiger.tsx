@@ -113,13 +113,11 @@ const PALETA: readonly (readonly [string, readonly (readonly [string, LucideIcon
 type Nivel = 'ROJO' | 'AMBAR' | 'VERDE' | 'SIN_CONFIGURAR';
 // Mismos textos y tonos que SEMAFORO y TONO_SEMAFORO de Inventario.tsx.
 const SEMAFORO: Record<Nivel, readonly [string, string]> = {
-  ROJO: ['t-red', 'Crítico'],
-  AMBAR: ['t-yellow', 'Preventivo'],
-  VERDE: ['t-green', 'Óptimo'],
+  ROJO: ['t-red', 'Rojo'],
+  AMBAR: ['t-yellow', 'Ámbar'],
+  VERDE: ['t-green', 'Verde'],
   SIN_CONFIGURAR: ['t-gray', 'Sin configurar'],
 };
-// En la pestaña de alertas el panel real llama a los niveles por su color.
-const NIVEL_ALERTA: Record<Nivel, string> = { ROJO: 'Rojo', AMBAR: 'Ámbar', VERDE: 'Verde', SIN_CONFIGURAR: 'Sin configurar' };
 
 // [código, producto, tipo, categoría, stock, mínimo, precio, código de barras, semáforo]
 type Fila = readonly [string, string, string, string, number, number | null, number, string | null, Nivel];
@@ -151,7 +149,7 @@ const KARDEX = [
 
 const PASOS = [
   { t: 'Encuentra cualquier cosa en segundos', d: 'Pulsa Ctrl K, escribe y llega a cualquier pantalla sin tocar el menú.', ms: 3800 },
-  { t: 'Sabe qué reponer antes de que falte', d: 'El semáforo marca lo crítico y lo preventivo, y las alertas lo reúnen en una pestaña.', ms: 7600 },
+  { t: 'Sabe qué reponer antes de que falte', d: 'El semáforo marca en rojo y ámbar lo que hay que reponer, y las alertas lo reúnen en una pestaña.', ms: 7600 },
   { t: 'Cada movimiento, con nombre y fecha', d: 'El kardex muestra quién movió el stock, cuándo y por qué.', ms: 5200 },
   { t: 'El stock al día, sin hojas de cálculo', d: 'Registras una entrada y el stock y el semáforo se actualizan al instante.', ms: 8600 },
 ] as const;
@@ -871,7 +869,7 @@ function DemoSigerBase() {
                                   data-id={ALERTAS.findIndex((x) => x[8] === f[8]) === ALERTAS.indexOf(f) ? `al-${f[8]}` : undefined}
                                 >
                                   <i />
-                                  {NIVEL_ALERTA[f[8]]}
+                                  {SEMAFORO[f[8]][1]}
                                 </span>
                               </td>
                               <td className="act">
@@ -938,7 +936,7 @@ function DemoSigerBase() {
                     <strong>Kardex de Pastillas de freno delanteras</strong>
                     <span className="tag t-red">
                       <i />
-                      Stock 4 · Crítico
+                      Stock 4 · Rojo
                     </span>
                   </div>
                   <p>Entradas y salidas del producto, con el saldo después de cada movimiento.</p>

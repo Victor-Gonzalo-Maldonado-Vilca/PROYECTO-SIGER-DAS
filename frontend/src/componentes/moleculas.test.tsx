@@ -102,8 +102,8 @@ describe('Buscador', () => {
 
 describe('EtiquetaEstado', () => {
   it('pinta el tono pedido con su texto', () => {
-    render(<EtiquetaEstado tono="verde">Óptimo</EtiquetaEstado>);
-    const etiqueta = screen.getByText('Óptimo');
+    render(<EtiquetaEstado tono="verde">Verde</EtiquetaEstado>);
+    const etiqueta = screen.getByText('Verde');
     expect(etiqueta.className).toContain('bg-tono-verde');
     expect(etiqueta.className).toContain('text-tono-verde-texto');
   });

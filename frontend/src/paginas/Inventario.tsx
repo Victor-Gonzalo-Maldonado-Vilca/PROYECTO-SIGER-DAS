@@ -46,10 +46,11 @@ const TIPOS: Record<TipoCategoria, string> = {
   ACCESORIOS: "Accesorios",
   SERVICIOS_TALLER: "Servicios de taller",
 };
+// Nombres del requisito (LBL-33), iguales a los de la pestaña de alertas.
 const SEMAFORO: Record<NivelSemaforo, string> = {
-  VERDE: "Óptimo",
-  AMBAR: "Preventivo",
-  ROJO: "Crítico",
+  VERDE: "Verde",
+  AMBAR: "Ámbar",
+  ROJO: "Rojo",
   SIN_CONFIGURAR: "Sin configurar",
 };
 // Tonos de DESIGN.md §8: semáforo de stock.
