@@ -192,7 +192,7 @@ Todo control interactivo define: reposo, hover, foco visible (anillo de 3px con 
 └───────────────┴────────────────────────────────────────────────┘
 ```
 
-- **Sidebar** colapsable (Ctrl+\\): logo y espacio arriba, búsqueda que abre Ctrl+K, favoritos, grupos por área (Ventas, Taller, Inventario, Finanzas, Personal y seguridad) y usuario con su rol abajo. En menos de 768px se vuelve una hoja deslizable.
+- **Sidebar** colapsable (Ctrl+\\): logo y espacio arriba, búsqueda que abre Ctrl+K, favoritos, grupos por área (Ventas, Taller, Inventario, Finanzas, Personal y seguridad) y usuario con su rol abajo. Plegado queda una columna de 56px con el logo, los íconos de cada pantalla separados por grupo, la actual marcada y su nombre en un tooltip a la derecha. En menos de 768px se vuelve una hoja deslizable.
 - **Breadcrumb** arriba a la izquierda y acciones de página arriba a la derecha.
 - **Encabezado:** ícono Lucide de 20px en recuadro `--muted` de 40px con radio 10px, título `text-2xl`, descripción `text-sm` en `--muted-foreground`, acción primaria a la derecha.
 - **Ctrl+K:** paleta de comandos (`cmdk`) para saltar a cualquier pantalla y a acciones frecuentes.

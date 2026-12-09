@@ -11,7 +11,6 @@ import {
   Link2Icon,
   MenuIcon,
   PackageIcon,
-  PanelLeftOpenIcon,
   ReceiptIcon,
   SearchIcon,
   ShieldCheckIcon,
@@ -37,6 +36,7 @@ import { Toaster } from './componentes/ui/sonner';
 import { Spinner } from './componentes/ui/spinner';
 import { TooltipProvider } from './componentes/ui/tooltip';
 import { useSesion } from './estado/sesion';
+import { cn } from './lib/utils';
 import Clientes from './paginas/Clientes';
 import Comprobantes from './paginas/Comprobantes';
 import Conformidades from './paginas/Conformidades';
@@ -186,8 +186,9 @@ export default function App() {
     window.dispatchEvent(new Event(EVENTO_ABRIR_PALETA));
   };
 
-  const barra = (alColapsar?: () => void) => (
+  const barra = (alColapsar?: () => void, compacto?: boolean) => (
     <BarraLateral
+      compacto={compacto}
       pantallas={permitidas}
       actual={actual?.clave}
       alNavegar={navegar}
@@ -201,9 +202,10 @@ export default function App() {
   return (
     <TooltipProvider>
       <div className="flex min-h-dvh bg-background">
-        {!colapsado && (
-          <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 border-r border-sidebar-border md:block">{barra(alternarSidebar)}</aside>
-        )}
+        {/* Plegada queda una columna de íconos (S25); Ctrl+\ alterna. */}
+        <aside className={cn('sticky top-0 hidden h-dvh shrink-0 border-r border-sidebar-border md:block', colapsado ? 'w-14' : 'w-[248px]')}>
+          {barra(alternarSidebar, colapsado)}
+        </aside>
 
         <Sheet open={menuMovil} onOpenChange={setMenuMovil}>
           <SheetContent side="left" mostrarCerrar={false} className="w-[280px] p-0 md:hidden">
@@ -218,11 +220,6 @@ export default function App() {
             <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Abrir menú" onClick={() => setMenuMovil(true)}>
               <MenuIcon />
             </Button>
-            {colapsado && (
-              <Button variant="ghost" size="icon-sm" className="hidden md:inline-flex" aria-label="Mostrar menú (Ctrl+\)" title="Mostrar menú (Ctrl+\)" onClick={alternarSidebar}>
-                <PanelLeftOpenIcon />
-              </Button>
-            )}
             {actual && (
               <Breadcrumb className="min-w-0 flex-1">
                 <BreadcrumbList>

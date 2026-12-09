@@ -1,4 +1,4 @@
-import { LogOutIcon, PanelLeftCloseIcon, SearchIcon, StarIcon } from 'lucide-react';
+import { LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon, StarIcon, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { IconoSiger } from '@/componentes/IconoSiger';
 import { GRUPOS, type PantallaNav } from '@/componentes/navegacion';
@@ -6,6 +6,7 @@ import { SelectorTema } from '@/componentes/SelectorTema';
 import { Avatar, AvatarFallback } from '@/componentes/ui/avatar';
 import { Button } from '@/componentes/ui/button';
 import { Kbd } from '@/componentes/ui/kbd';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/componentes/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export const CLAVE_FAVORITOS = 'siger-favoritos';
@@ -38,11 +39,18 @@ interface BarraLateralProps {
   usuario: { nombreCompleto: string; rol: string };
   alSalir: () => void;
   alColapsar?: () => void;
+  // Plegada: una columna de íconos con la pantalla actual marcada (S25).
+  compacto?: boolean;
   className?: string;
 }
 
 // Sidebar estilo Notion (DESIGN.md §8): logo, búsqueda que abre Ctrl+K, favoritos, grupos por área y usuario abajo.
-export function BarraLateral({ pantallas, actual, alNavegar, alBuscar, usuario, alSalir, alColapsar, className }: BarraLateralProps) {
+export function BarraLateral({ pantallas, actual, alNavegar, alBuscar, usuario, alSalir, alColapsar, compacto, className }: BarraLateralProps) {
+  if (compacto) return <BarraCompacta {...{ pantallas, actual, alNavegar, alBuscar, usuario, alSalir, alColapsar, className }} />;
+  return <BarraCompleta {...{ pantallas, actual, alNavegar, alBuscar, usuario, alSalir, alColapsar, className }} />;
+}
+
+function BarraCompleta({ pantallas, actual, alNavegar, alBuscar, usuario, alSalir, alColapsar, className }: BarraLateralProps) {
   const [favoritos, setFavoritos] = useState<string[]>(leerFavoritos);
 
   const alternarFavorito = (clave: string) => {
@@ -156,5 +164,75 @@ export function BarraLateral({ pantallas, actual, alNavegar, alBuscar, usuario, 
         </div>
       </div>
     </nav>
+  );
+}
+
+// Botón de ícono de la columna plegada; el nombre va en aria-label y en el tooltip de la derecha.
+function BotonRiel({ icono: Icono, etiqueta, activo, alPulsar }: { icono: LucideIcon; etiqueta: string; activo?: boolean; alPulsar: () => void }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={etiqueta}
+          aria-current={activo ? 'page' : undefined}
+          onClick={alPulsar}
+          className={cn(
+            'flex size-9 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors duration-[120ms] outline-none hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring',
+            activo && 'bg-sidebar-accent text-sidebar-foreground',
+          )}
+        >
+          <Icono aria-hidden="true" className="size-4" strokeWidth={activo ? 2 : 1.75} />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right">{etiqueta}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function BarraCompacta({ pantallas, actual, alNavegar, alBuscar, usuario, alSalir, alColapsar, className }: BarraLateralProps) {
+  const grupos = GRUPOS.map((grupo) => pantallas.filter((p) => p.grupo === grupo)).filter((g) => g.length > 0);
+  return (
+    <TooltipProvider>
+      <nav aria-label="Menú principal" className={cn('flex h-full flex-col items-center bg-sidebar text-sidebar-foreground', className)}>
+        <div className="flex h-12 shrink-0 items-center">
+          <IconoSiger className="size-6" />
+        </div>
+        <div className="flex flex-col items-center gap-px pb-2">
+          {alColapsar && <BotonRiel icono={PanelLeftOpenIcon} etiqueta="Mostrar menú (Ctrl+\)" alPulsar={alColapsar} />}
+          <BotonRiel icono={SearchIcon} etiqueta="Buscar" alPulsar={alBuscar} />
+        </div>
+        <div className="flex w-full flex-1 flex-col items-center overflow-y-auto overscroll-contain py-2 [scrollbar-width:none]">
+          {grupos.map((delGrupo, i) => (
+            <ul key={delGrupo[0].grupo} aria-label={delGrupo[0].grupo} className={cn('flex flex-col items-center gap-px', i > 0 && 'mt-2 border-t border-sidebar-border pt-2')}>
+              {delGrupo.map((p) => (
+                <li key={p.clave}>
+                  <BotonRiel icono={p.icono} etiqueta={p.titulo} activo={p.clave === actual} alPulsar={() => alNavegar(p.clave)} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+        <div className="flex shrink-0 flex-col items-center gap-2 border-t border-sidebar-border py-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                tabIndex={0}
+                aria-label={`${usuario.nombreCompleto}, ${NOMBRE_ROL[usuario.rol] ?? usuario.rol}`}
+                className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring"
+              >
+                <Avatar className="size-7">
+                  <AvatarFallback className="text-xs">{iniciales(usuario.nombreCompleto)}</AvatarFallback>
+                </Avatar>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {usuario.nombreCompleto} · {NOMBRE_ROL[usuario.rol] ?? usuario.rol}
+            </TooltipContent>
+          </Tooltip>
+          <BotonRiel icono={LogOutIcon} etiqueta="Cerrar sesión" alPulsar={alSalir} />
+        </div>
+      </nav>
+    </TooltipProvider>
   );
 }

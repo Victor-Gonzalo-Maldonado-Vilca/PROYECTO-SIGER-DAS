@@ -60,6 +60,34 @@ describe('BarraLateral', () => {
     expect(screen.getByText('Favoritos')).toBeTruthy();
     expect(JSON.parse(localStorage.getItem('siger-favoritos') ?? '[]')).toEqual(['ordenes']);
   });
+
+  it('plegada queda en una columna de íconos con la pantalla actual marcada', async () => {
+    const alNavegar = vi.fn();
+    const alColapsar = vi.fn();
+    const alBuscar = vi.fn();
+    render(
+      <BarraLateral
+        compacto
+        pantallas={pantallas}
+        actual="inventario"
+        alNavegar={alNavegar}
+        alBuscar={alBuscar}
+        usuario={{ nombreCompleto: 'Ana Pérez', rol: 'GERENTE' }}
+        alSalir={() => {}}
+        alColapsar={alColapsar}
+      />,
+    );
+    expect(screen.queryByText('Taller')).toBeNull();
+    expect(screen.queryByRole('button', { name: /favoritos/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Inventario' }).getAttribute('aria-current')).toBe('page');
+    await userEvent.click(screen.getByRole('button', { name: 'Órdenes de servicio' }));
+    expect(alNavegar).toHaveBeenCalledWith('ordenes');
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(alBuscar).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menú (Ctrl+\\)' }));
+    expect(alColapsar).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+  });
 });
 
 describe('PaletaComandos', () => {
