@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PrinterIcon, ReceiptIcon, RefreshCwIcon } from 'lucide-react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
+import { Alerta } from '@/componentes/Alerta';
+import { Dialogo } from '@/componentes/Dialogo';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { Button } from '@/componentes/ui/button';
+import { Label } from '@/componentes/ui/label';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 import { PanelEmision, type ResultadoEmision } from '../componentes/PanelEmision';
 import { PanelSinNumerar } from '../componentes/PanelSinNumerar';
 import type { Usuario } from '../tipos';
@@ -57,6 +68,14 @@ const ENVIO: Record<string, string> = {
   POR_CONCILIAR: 'Por conciliar',
   REVISION_REQUERIDA: 'Revisión requerida',
 };
+// Borrador gris, listo y generado esperan envío (amarillo), emitido verde y rechazado rojo (DESIGN.md §8).
+const TONO_COMPROBANTE: Record<FilaComprobante['estado'], Tono> = {
+  BORRADOR: 'gris',
+  LISTO: 'amarillo',
+  GENERADO: 'amarillo',
+  EMITIDO: 'verde',
+  RECHAZADO: 'rojo',
+};
 const REINTENTABLE = ['PENDIENTE', 'POR_CONCILIAR'];
 
 export default function Comprobantes({ usuario }: { usuario: Usuario }) {
@@ -110,34 +129,41 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
   };
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Comprobantes de pago</h2>
-        {modoSunat && (
-          <label className="sunat-dev">
-            SUNAT simulada (desarrollo)
-            <select value={modoSunat.modo} onChange={(e) => void cambiarModoSunat(e.target.value)}>
-              {modoSunat.modos.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina
+        icono={ReceiptIcon}
+        titulo="Comprobantes de pago"
+        acciones={
+          modoSunat && (
+            <div className="flex items-center gap-2">
+              <Label htmlFor="sunat-simulada" className="whitespace-nowrap">
+                SUNAT simulada (desarrollo)
+              </Label>
+              <NativeSelect id="sunat-simulada" className="w-44" value={modoSunat.modo} onChange={(e) => void cambiarModoSunat(e.target.value)}>
+                {modoSunat.modos.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </NativeSelect>
+            </div>
+          )
+        }
+      />
 
-      <div className="pestanas-internas">
-        {PESTANAS.map((p) => (
-          <button key={p.clave} className={pestana === p.clave ? '' : 'secundario'} onClick={() => setPestana(p.clave)}>
-            {p.titulo}
-          </button>
-        ))}
-      </div>
+      <Tabs value={pestana} onValueChange={(v) => setPestana(v as Pestana)}>
+        <TabsList>
+          {PESTANAS.map((p) => (
+            <TabsTrigger key={p.clave} value={p.clave}>
+              {p.titulo}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {error && (
-        <p className="mensaje error">
+        <Alerta tono="error">
           {error.codigo && <strong>{error.codigo}: </strong>}
           {error.mensaje}
-        </p>
+        </Alerta>
       )}
 
       {pestana === 'BOLETA' && <PanelEmision flujo="BOLETA" alEmitir={() => void cargarComprobantes()} />}
@@ -147,133 +173,123 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
       {pestana === 'PENDIENTES' && <PanelSinNumerar modo="eliminar" alEmitir={() => void cargarComprobantes()} />}
 
       {/* Comprobantes y estado de envío a SUNAT */}
-      <div className="tarjeta">
-        <h3>Comprobantes</h3>
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>N.° comprobante</th>
-                <th>Fecha</th>
-                <th>Transacción</th>
-                <th>Cliente</th>
-                <th>Total</th>
-                <th>Estado</th>
-                <th>Envío SUNAT</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {comprobantes.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="sutil">
-                    Aún no hay comprobantes.
-                  </td>
-                </tr>
-              ) : (
-                comprobantes.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.numeroCompleto}</td>
-                    <td>{new Date(c.fechaEmision).toLocaleString('es-PE')}</td>
-                    <td>{c.referenciaTransaccion}</td>
-                    <td>{c.cliente}</td>
-                    <td>{soles(c.total)}</td>
-                    <td>
-                      <span className={`estado ${c.estado}`}>{c.estado}</span>
-                    </td>
-                    <td title={c.ultimoError ?? ''}>
-                      {c.estadoEnvio ? ENVIO[c.estadoEnvio] ?? c.estadoEnvio : '—'}
-                      {c.intentos > 0 && <span className="sutil"> · {c.intentos} int.</span>}
-                    </td>
-                    <td>
-                      {c.estado === 'EMITIDO' && (
-                        <button className="secundario" onClick={() => void verDocumento(c.id)}>
-                          Imprimir
-                        </button>
-                      )}
-                      {c.estadoEnvio && REINTENTABLE.includes(c.estadoEnvio) && (
-                        <button className="secundario" onClick={() => void reintentar(c.id)}>
-                          Reintentar
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">Comprobantes</h2>
+        <TablaDatos
+          columnas={['N.° comprobante', 'Fecha', 'Transacción', 'Cliente', 'Total', 'Estado', 'Envío SUNAT', '']}
+          filas={comprobantes.length}
+          vacio={{ titulo: 'Aún no hay comprobantes.', icono: ReceiptIcon }}
+        >
+          {comprobantes.map((c) => (
+            <TableRow key={c.id}>
+              <TableCell>{c.numeroCompleto}</TableCell>
+              <TableCell>{new Date(c.fechaEmision).toLocaleString('es-PE')}</TableCell>
+              <TableCell>{c.referenciaTransaccion}</TableCell>
+              <TableCell>{c.cliente}</TableCell>
+              <TableCell>{soles(c.total)}</TableCell>
+              <TableCell>
+                <EtiquetaEstado tono={TONO_COMPROBANTE[c.estado]} punto>
+                  {c.estado}
+                </EtiquetaEstado>
+              </TableCell>
+              <TableCell title={c.ultimoError ?? ''}>
+                {c.estadoEnvio ? ENVIO[c.estadoEnvio] ?? c.estadoEnvio : '—'}
+                {c.intentos > 0 && <span className="text-muted-foreground"> · {c.intentos} int.</span>}
+              </TableCell>
+              <TableCell>
+                <div className="flex items-center justify-end gap-1">
+                  {c.estado === 'EMITIDO' && (
+                    <Button variant="secondary" size="sm" onClick={() => void verDocumento(c.id)}>
+                      <PrinterIcon /> Imprimir
+                    </Button>
+                  )}
+                  {c.estadoEnvio && REINTENTABLE.includes(c.estadoEnvio) && (
+                    <Button variant="secondary" size="sm" onClick={() => void reintentar(c.id)}>
+                      <RefreshCwIcon /> Reintentar
+                    </Button>
+                  )}
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TablaDatos>
       </div>
 
       {/* BTN-22: representación imprimible */}
       {documento && (
-        <div className="fondo-modal" onClick={() => setDocumento(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <article className="documento-imprimible">
-              <header>
-                <div>
-                  <strong>{documento.emisor.razonSocial}</strong>
-                  <p>{documento.emisor.direccionFiscal}</p>
-                </div>
-                <div className="recuadro">
-                  <p>RUC {documento.emisor.ruc}</p>
-                  <p>
-                    <strong>{documento.tipo === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}</strong>
-                  </p>
-                  <p>{documento.numeroCompleto}</p>
-                </div>
-              </header>
-              <p>
-                <strong>Fecha de emisión:</strong> {new Date(documento.fechaEmision).toLocaleString('es-PE')}
-              </p>
-              <p>
-                <strong>Cliente:</strong> {documento.cliente.nombre} — {documento.cliente.tipoDocumento}{' '}
-                {documento.cliente.numeroDocumento}
-              </p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Cant.</th>
-                    <th>Descripción</th>
-                    <th>Importe</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {documento.items.map((i, k) => (
-                    <tr key={k}>
-                      <td>{i.cantidad}</td>
-                      <td className="ajustar">{i.descripcion}</td>
-                      <td>{soles(i.importe)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={2}>Op. gravada</td>
-                    <td>{soles(documento.subtotal)}</td>
-                  </tr>
-                  <tr>
-                    <td colSpan={2}>IGV (18 %)</td>
-                    <td>{soles(documento.igv)}</td>
-                  </tr>
-                  <tr>
-                    <th colSpan={2}>Importe total</th>
-                    <th>{soles(documento.total)}</th>
-                  </tr>
-                </tfoot>
-              </table>
-              <p className="sutil">
-                {documento.descripcionRespuesta} {documento.codigoRespuesta && `(código ${documento.codigoRespuesta})`}
-              </p>
-            </article>
-            <div className="acciones no-imprimir">
-              <button className="secundario" onClick={() => setDocumento(null)}>
+        <Dialogo
+          titulo={documento.tipo === 'FACTURA' ? 'Factura electrónica' : 'Boleta de venta electrónica'}
+          ancho="amplio"
+          alCerrar={() => setDocumento(null)}
+          pie={
+            <div className="no-imprimir flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={() => setDocumento(null)}>
                 Cerrar
-              </button>
-              <button onClick={() => window.print()}>Imprimir / Guardar PDF</button>
+              </Button>
+              <Button onClick={() => window.print()}>Imprimir / Guardar PDF</Button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <article className="documento-imprimible flex flex-col gap-3 text-sm">
+            <header className="flex flex-wrap justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <strong>{documento.emisor.razonSocial}</strong>
+                <p>{documento.emisor.direccionFiscal}</p>
+              </div>
+              <div className="flex flex-col gap-1 border-2 border-foreground px-4 py-2 text-center">
+                <p>RUC {documento.emisor.ruc}</p>
+                <p>
+                  <strong>{documento.tipo === 'FACTURA' ? 'FACTURA ELECTRÓNICA' : 'BOLETA DE VENTA ELECTRÓNICA'}</strong>
+                </p>
+                <p>{documento.numeroCompleto}</p>
+              </div>
+            </header>
+            <p>
+              <strong>Fecha de emisión:</strong> {new Date(documento.fechaEmision).toLocaleString('es-PE')}
+            </p>
+            <p>
+              <strong>Cliente:</strong> {documento.cliente.nombre} — {documento.cliente.tipoDocumento}{' '}
+              {documento.cliente.numeroDocumento}
+            </p>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Cant.</TableHead>
+                  <TableHead>Descripción</TableHead>
+                  <TableHead className="text-right">Importe</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {documento.items.map((i, k) => (
+                  <TableRow key={k}>
+                    <TableCell>{i.cantidad}</TableCell>
+                    <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                    <TableCell className="text-right">{soles(i.importe)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell colSpan={2}>Op. gravada</TableCell>
+                  <TableCell className="text-right">{soles(documento.subtotal)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                  <TableCell className="text-right">{soles(documento.igv)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableHead colSpan={2} className="text-sm text-foreground">
+                    Importe total
+                  </TableHead>
+                  <TableHead className="text-right text-sm text-foreground">{soles(documento.total)}</TableHead>
+                </TableRow>
+              </TableFooter>
+            </Table>
+            <p className="text-muted-foreground">
+              {documento.descripcionRespuesta} {documento.codigoRespuesta && `(código ${documento.codigoRespuesta})`}
+            </p>
+          </article>
+        </Dialogo>
       )}
     </section>
   );

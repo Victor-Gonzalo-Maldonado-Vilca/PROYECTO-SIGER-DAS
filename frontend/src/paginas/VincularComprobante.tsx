@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link2Icon } from 'lucide-react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { ESTADO_ORDEN } from './EditarOrden';
+import { Alerta } from '@/componentes/Alerta';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Label } from '@/componentes/ui/label';
+import { NativeSelect } from '@/componentes/ui/native-select';
+import { Spinner } from '@/componentes/ui/spinner';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
 
 /**
  * INT-007 — Vincular repuestos y servicios con el comprobante de pago
@@ -43,6 +53,23 @@ interface Detalle {
 
 const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 const TIPO: Record<string, string> = { BOLETA: 'Boleta de venta electrónica', FACTURA: 'Factura electrónica' };
+
+// Tono por estado de la orden de servicio (DESIGN.md §8); Por entregar y Entregado no figuran allí.
+const TONO_ORDEN: Record<string, Tono> = {
+  RECEPCIONADO: 'gris',
+  EN_PROCESO: 'azul',
+  POR_ENTREGAR: 'morado',
+  FINALIZADO: 'verde',
+  ENTREGADO: 'verde',
+  CANCELADO: 'rojo',
+};
+
+const Subtitulo = ({ children }: { children: React.ReactNode }) => (
+  <h4 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{children}</h4>
+);
+
+// Tabla con borde propia de la pantalla: todas sus cifras son de lectura.
+const Caja = ({ children }: { children: React.ReactNode }) => <div className="overflow-hidden rounded-lg border">{children}</div>;
 
 export default function VincularComprobante() {
   const [ordenes, setOrdenes] = useState<OrdenPorVincular[]>([]);
@@ -127,225 +154,233 @@ export default function VincularComprobante() {
   const totalRepuestos = detalle?.repuestos.reduce((s, i) => s + i.subtotal, 0) ?? 0;
 
   return (
-    <section>
-      <div className="encabezado">
-        <h2>Vincular comprobante de pago</h2>
-      </div>
+    <section className="flex flex-col gap-6">
+      <EncabezadoPagina icono={Link2Icon} titulo="Vincular comprobante" descripcion="Vincular comprobante de pago a una orden de servicio finalizada." />
 
-      <div className="tarjeta">
-        <label>
-          Orden de servicio Finalizada <span className="sutil">(SEL-04)</span>
-          <select value={ordenId} onChange={(e) => seleccionar(e.target.value)}>
-            <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes finalizadas por vincular'}</option>
-            {ordenes.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.nroOrden} · {o.cliente} · {o.placa ?? 'sin placa'} ·{' '}
-                {o.comprobanteEmitido ? 'Comprobante emitido' : 'Pendiente de Facturación'}
-              </option>
-            ))}
-          </select>
-        </label>
-        {/* Si la orden vinculada salió de la lista, sigue visible en modo consulta */}
-        {exito && <p className="mensaje exito">{exito}</p>}
-      </div>
+      <Card>
+        <CardContent className="flex flex-col gap-4 pt-6">
+          <div className="flex max-w-xl flex-col gap-1.5">
+            <Label htmlFor="vincular-orden">
+              Orden de servicio Finalizada <span className="font-normal text-muted-foreground">(SEL-04)</span>
+            </Label>
+            <NativeSelect id="vincular-orden" value={ordenId} onChange={(e) => seleccionar(e.target.value)}>
+              <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes finalizadas por vincular'}</option>
+              {ordenes.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nroOrden} · {o.cliente} · {o.placa ?? 'sin placa'} ·{' '}
+                  {o.comprobanteEmitido ? 'Comprobante emitido' : 'Pendiente de Facturación'}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          {/* Si la orden vinculada salió de la lista, sigue visible en modo consulta */}
+          {exito && <Alerta tono="exito">{exito}</Alerta>}
+        </CardContent>
+      </Card>
 
       {detalle && (
-        <div className="tarjeta">
-          <div className="encabezado">
-            <h3>Orden {detalle.orden.nroOrden}</h3>
-            <span className={`estado ${detalle.orden.estado}`}>{ESTADO_ORDEN[detalle.orden.estado] ?? detalle.orden.estado}</span>
-          </div>
-
-          <div className="rejilla">
-            <div>
-              <h4 className="subtitulo">Cliente (TBL-05)</h4>
-              <p>
-                {detalle.cliente.nombre}
-                <br />
-                <span className="sutil">
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle>Orden {detalle.orden.nroOrden}</CardTitle>
+            <EtiquetaEstado tono={TONO_ORDEN[detalle.orden.estado] ?? 'gris'} punto>
+              {ESTADO_ORDEN[detalle.orden.estado] ?? detalle.orden.estado}
+            </EtiquetaEstado>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <Subtitulo>Cliente (TBL-05)</Subtitulo>
+                <p className="text-sm">{detalle.cliente.nombre}</p>
+                <p className="text-sm text-muted-foreground">
                   {detalle.cliente.tipoDocumento
                     ? `${detalle.cliente.tipoDocumento} ${detalle.cliente.numeroDocumento}`
                     : 'Sin documento'}{' '}
                   · Celular {detalle.cliente.telefono ?? '—'}
-                </span>
-              </p>
-            </div>
-            <div>
-              <h4 className="subtitulo">Vehículo (TBL-06)</h4>
-              <p>
-                Placa {detalle.vehiculo.placa ?? '—'}
-                <br />
-                <span className="sutil">
-                  {detalle.vehiculo.modelo ?? 'Modelo —'} · {detalle.vehiculo.color ?? 'Color —'}
-                </span>
-              </p>
-            </div>
-          </div>
-
-          <h4 className="subtitulo">Servicios realizados (TBL-07)</h4>
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detalle.servicios.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="sutil">
-                      Sin servicios en la proforma aprobada.
-                    </td>
-                  </tr>
-                ) : (
-                  detalle.servicios.map((s, k) => (
-                    <tr key={k}>
-                      <td className="ajustar">{s.descripcion}</td>
-                      <td>{s.cantidad}</td>
-                      <td>{soles(s.subtotal)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {detalle.servicios.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th colSpan={2}>Total servicios</th>
-                    <th>{soles(totalServicios)}</th>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
-
-          <h4 className="subtitulo">Repuestos utilizados (TBL-02)</h4>
-          <div className="tabla-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Descripción</th>
-                  <th>Cantidad</th>
-                  <th>Costo unitario</th>
-                  <th>Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detalle.repuestos.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="sutil">
-                      La orden no tiene repuestos registrados.
-                    </td>
-                  </tr>
-                ) : (
-                  detalle.repuestos.map((r) => (
-                    <tr key={r.productoId}>
-                      <td>{r.codigo}</td>
-                      <td className="ajustar">{r.nombre}</td>
-                      <td>{r.cantidad}</td>
-                      <td>{soles(r.precioUnitario)}</td>
-                      <td>{soles(r.subtotal)}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              {detalle.repuestos.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th colSpan={4}>Total repuestos</th>
-                    <th>{soles(totalRepuestos)}</th>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
-
-          {/* LBL-02: flujo 2.a (orden sin servicio o repuesto) */}
-          {detalle.bloqueo && !vinculada && <p className="mensaje error">{detalle.bloqueo.mensaje}</p>}
-
-          {documento && (
-            // LBL-05
-            <div className="resumen">
-              <h4 className="subtitulo ancho-completo">
-                {vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'} (LBL-05)
-              </h4>
-              <p className="ancho-completo">
-                <strong>{TIPO[documento.tipo] ?? documento.tipo}</strong> {documento.numeroCompleto} ·{' '}
-                {new Date(documento.fechaEmision).toLocaleString('es-PE')}
-                <br />
-                <span className="sutil">
-                  {documento.cliente.nombre} · {documento.cliente.tipoDocumento} {documento.cliente.numeroDocumento}
-                </span>
-              </p>
-              <table className="ancho-completo">
-                <thead>
-                  <tr>
-                    <th>Descripción</th>
-                    <th>Cantidad</th>
-                    <th>Importe</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {documento.items.map((i, k) => (
-                    <tr key={k}>
-                      <td className="ajustar">{i.descripcion}</td>
-                      <td>{i.cantidad}</td>
-                      <td>{soles(i.importe)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={2}>Op. gravada</td>
-                    <td>{soles(documento.subtotal)}</td>
-                  </tr>
-                  <tr>
-                    <td colSpan={2}>IGV (18 %)</td>
-                    <td>{soles(documento.igv)}</td>
-                  </tr>
-                  <tr>
-                    <th colSpan={2}>Total facturado</th>
-                    <th>{soles(documento.total)}</th>
-                  </tr>
-                </tfoot>
-              </table>
-              {vinculada && detalle.orden.fechaVinculacion && (
-                <p className="sutil ancho-completo">
-                  Vinculado el {new Date(detalle.orden.fechaVinculacion).toLocaleString('es-PE')} · La orden es de
-                  solo lectura.
                 </p>
-              )}
+              </div>
+              <div className="flex flex-col gap-1">
+                <Subtitulo>Vehículo (TBL-06)</Subtitulo>
+                <p className="text-sm">Placa {detalle.vehiculo.placa ?? '—'}</p>
+                <p className="text-sm text-muted-foreground">
+                  {detalle.vehiculo.modelo ?? 'Modelo —'} · {detalle.vehiculo.color ?? 'Color —'}
+                </p>
+              </div>
             </div>
-          )}
 
-          {error && (
-            <p className="mensaje error">
-              {error.codigo && <strong>{error.codigo}: </strong>}
-              {error.mensaje}
-            </p>
-          )}
+            <Subtitulo>Servicios realizados (TBL-07)</Subtitulo>
+            <Caja>
+              <Table>
+                <TableHeader className="bg-muted/40">
+                  <TableRow>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead>Cantidad</TableHead>
+                    <TableHead className="text-right">Subtotal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {detalle.servicios.length === 0 ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={3} className="text-muted-foreground">
+                        Sin servicios en la proforma aprobada.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    detalle.servicios.map((s, k) => (
+                      <TableRow key={k}>
+                        <TableCell className="whitespace-normal">{s.descripcion}</TableCell>
+                        <TableCell>{s.cantidad}</TableCell>
+                        <TableCell className="text-right">{soles(s.subtotal)}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+                {detalle.servicios.length > 0 && (
+                  <TableFooter>
+                    <TableRow>
+                      <TableHead colSpan={2} className="text-sm text-foreground">
+                        Total servicios
+                      </TableHead>
+                      <TableHead className="text-right text-sm text-foreground">{soles(totalServicios)}</TableHead>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
+            </Caja>
 
-          {!vinculada && (
-            <div className="acciones">
-              {comprobante ? (
-                <>
-                  <button type="button" className="secundario" onClick={cancelar} disabled={ocupado}>
-                    Cancelar vinculación
-                  </button>
-                  <button type="button" onClick={() => void confirmar()} disabled={ocupado}>
-                    {ocupado ? 'Vinculando…' : 'Confirmar vinculación'}
-                  </button>
-                </>
-              ) : (
-                <button type="button" onClick={() => void buscar()} disabled={ocupado || detalle.bloqueo !== null}>
-                  {ocupado ? 'Buscando…' : 'Vincular comprobante'}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+            <Subtitulo>Repuestos utilizados (TBL-02)</Subtitulo>
+            <Caja>
+              <Table>
+                <TableHeader className="bg-muted/40">
+                  <TableRow>
+                    <TableHead>Código</TableHead>
+                    <TableHead>Descripción</TableHead>
+                    <TableHead>Cantidad</TableHead>
+                    <TableHead>Costo unitario</TableHead>
+                    <TableHead className="text-right">Subtotal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {detalle.repuestos.length === 0 ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={5} className="text-muted-foreground">
+                        La orden no tiene repuestos registrados.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    detalle.repuestos.map((r) => (
+                      <TableRow key={r.productoId}>
+                        <TableCell>{r.codigo}</TableCell>
+                        <TableCell className="whitespace-normal">{r.nombre}</TableCell>
+                        <TableCell>{r.cantidad}</TableCell>
+                        <TableCell>{soles(r.precioUnitario)}</TableCell>
+                        <TableCell className="text-right">{soles(r.subtotal)}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+                {detalle.repuestos.length > 0 && (
+                  <TableFooter>
+                    <TableRow>
+                      <TableHead colSpan={4} className="text-sm text-foreground">
+                        Total repuestos
+                      </TableHead>
+                      <TableHead className="text-right text-sm text-foreground">{soles(totalRepuestos)}</TableHead>
+                    </TableRow>
+                  </TableFooter>
+                )}
+              </Table>
+            </Caja>
+
+            {/* LBL-02: flujo 2.a (orden sin servicio o repuesto) */}
+            {detalle.bloqueo && !vinculada && <Alerta tono="error">{detalle.bloqueo.mensaje}</Alerta>}
+
+            {documento && (
+              // LBL-05
+              <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4">
+                <Subtitulo>
+                  {vinculada ? 'Comprobante vinculado' : 'Comprobante emitido'} (LBL-05)
+                </Subtitulo>
+                <p className="text-sm">
+                  <strong>{TIPO[documento.tipo] ?? documento.tipo}</strong> {documento.numeroCompleto} ·{' '}
+                  {new Date(documento.fechaEmision).toLocaleString('es-PE')}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {documento.cliente.nombre} · {documento.cliente.tipoDocumento} {documento.cliente.numeroDocumento}
+                </p>
+                <Caja>
+                  <Table>
+                    <TableHeader className="bg-muted/40">
+                      <TableRow>
+                        <TableHead>Descripción</TableHead>
+                        <TableHead>Cantidad</TableHead>
+                        <TableHead className="text-right">Importe</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {documento.items.map((i, k) => (
+                        <TableRow key={k}>
+                          <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                          <TableCell>{i.cantidad}</TableCell>
+                          <TableCell className="text-right">{soles(i.importe)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    <TableFooter>
+                      <TableRow>
+                        <TableCell colSpan={2}>Op. gravada</TableCell>
+                        <TableCell className="text-right">{soles(documento.subtotal)}</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                        <TableCell className="text-right">{soles(documento.igv)}</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableHead colSpan={2} className="text-sm text-foreground">
+                          Total facturado
+                        </TableHead>
+                        <TableHead className="text-right text-sm text-foreground">{soles(documento.total)}</TableHead>
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
+                </Caja>
+                {vinculada && detalle.orden.fechaVinculacion && (
+                  <p className="text-sm text-muted-foreground">
+                    Vinculado el {new Date(detalle.orden.fechaVinculacion).toLocaleString('es-PE')} · La orden es de
+                    solo lectura.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {error && (
+              <Alerta tono="error">
+                {error.codigo && <strong>{error.codigo}: </strong>}
+                {error.mensaje}
+              </Alerta>
+            )}
+
+            {!vinculada && (
+              <div className="flex flex-wrap justify-end gap-2">
+                {comprobante ? (
+                  <>
+                    <Button variant="secondary" onClick={cancelar} disabled={ocupado}>
+                      Cancelar vinculación
+                    </Button>
+                    <Button onClick={() => void confirmar()} disabled={ocupado}>
+                      {ocupado && <Spinner />}
+                      {ocupado ? 'Vinculando…' : 'Confirmar vinculación'}
+                    </Button>
+                  </>
+                ) : (
+                  <Button onClick={() => void buscar()} disabled={ocupado || detalle.bloqueo !== null}>
+                    {ocupado && <Spinner />}
+                    {ocupado ? 'Buscando…' : 'Vincular comprobante'}
+                  </Button>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
     </section>
   );

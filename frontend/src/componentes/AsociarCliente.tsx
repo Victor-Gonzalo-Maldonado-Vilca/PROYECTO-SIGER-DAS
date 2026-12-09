@@ -1,6 +1,15 @@
+import { SearchIcon, UserCheckIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { FilaVentaMoto } from '../tipos';
+import { Alerta } from '@/componentes/Alerta';
+import { TablaDatos } from '@/componentes/TablaDatos';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
+import { Spinner } from '@/componentes/ui/spinner';
+import { TableCell, TableRow } from '@/componentes/ui/table';
+import { cn } from '@/lib/utils';
 
 /**
  * Panel de INT-017 — Asociar cliente a venta de moto (ILA-0017 / CU-VEN-10).
@@ -67,89 +76,83 @@ export function AsociarCliente({
   const noFiscal = (c: ClienteEncontrado) => !c.tipoDocumento || c.estado !== 'ACTIVO';
 
   return (
-    <div className="tarjeta vista-previa">
-      <h3>Asociar cliente a la venta {venta.nroVenta}</h3>
-      <p className="sutil">
-        {venta.marca} {venta.modelo} {venta.anio} · Motor {venta.numeroMotor} · Chasis {venta.numeroChasis}
-      </p>
+    <Card className="border-primary">
+      <CardHeader>
+        <CardTitle>Asociar cliente a la venta {venta.nroVenta}</CardTitle>
+        <CardDescription>
+          {venta.marca} {venta.modelo} {venta.anio} · Motor {venta.numeroMotor} · Chasis {venta.numeroChasis}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <form className="flex flex-wrap gap-2" onSubmit={buscar}>
+          <Input
+            autoFocus
+            aria-label="DNI, RUC o nombres del cliente"
+            className="min-w-48 flex-1 sm:max-w-96"
+            placeholder="DNI, RUC o nombres del cliente (INP-01)"
+            value={criterio}
+            onChange={(e) => setCriterio(e.target.value)}
+          />
+          <Button type="submit" variant="secondary">
+            <SearchIcon /> Buscar
+          </Button>
+        </form>
 
-      <form className="busqueda" onSubmit={buscar}>
-        <input
-          autoFocus
-          placeholder="DNI, RUC o nombres del cliente (INP-01)"
-          value={criterio}
-          onChange={(e) => setCriterio(e.target.value)}
-        />
-        <button type="submit" className="secundario">
-          Buscar
-        </button>
-      </form>
+        {resultados && (
+          <TablaDatos
+            columnas={['', 'Documento', 'Nombre / razón social', 'Teléfono', '']}
+            filas={resultados.length}
+            vacio={{
+              titulo:
+                'MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en Clientes (MOD-05).',
+              icono: UserCheckIcon,
+            }}
+          >
+            {resultados.map((c) => (
+              <TableRow
+                key={c.id}
+                data-state={elegido?.id === c.id ? 'selected' : undefined}
+                className={cn(!noFiscal(c) && 'cursor-pointer')}
+                onClick={() => !noFiscal(c) && setElegido(c)}
+              >
+                <TableCell>
+                  <input
+                    type="radio"
+                    className="size-4 accent-primary"
+                    checked={elegido?.id === c.id}
+                    disabled={noFiscal(c)}
+                    onChange={() => setElegido(c)}
+                    aria-label={c.nombre}
+                  />
+                </TableCell>
+                <TableCell>{c.tipoDocumento ? `${c.tipoDocumento} ${c.numeroDocumento}` : '—'}</TableCell>
+                <TableCell>{c.nombre}</TableCell>
+                <TableCell>{c.telefono ?? '—'}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {!c.tipoDocumento ? 'Sin DNI/RUC: no se puede facturar' : c.estado !== 'ACTIVO' ? 'Dado de baja' : ''}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TablaDatos>
+        )}
 
-      {resultados && (
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th></th>
-                <th>Documento</th>
-                <th>Nombre / razón social</th>
-                <th>Teléfono</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultados.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="sutil">
-                    MSG-57: No se encontraron clientes que coincidan con el criterio ingresado. Regístrelo primero en
-                    Clientes (MOD-05).
-                  </td>
-                </tr>
-              ) : (
-                resultados.map((c) => (
-                  <tr
-                    key={c.id}
-                    className={elegido?.id === c.id ? 'seleccionada' : ''}
-                    onClick={() => !noFiscal(c) && setElegido(c)}
-                  >
-                    <td>
-                      <input
-                        type="radio"
-                        checked={elegido?.id === c.id}
-                        disabled={noFiscal(c)}
-                        onChange={() => setElegido(c)}
-                        aria-label={c.nombre}
-                      />
-                    </td>
-                    <td>{c.tipoDocumento ? `${c.tipoDocumento} ${c.numeroDocumento}` : '—'}</td>
-                    <td>{c.nombre}</td>
-                    <td>{c.telefono ?? '—'}</td>
-                    <td className="sutil">
-                      {!c.tipoDocumento ? 'Sin DNI/RUC: no se puede facturar' : c.estado !== 'ACTIVO' ? 'Dado de baja' : ''}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        {error && (
+          <Alerta tono="error">
+            {error.codigo && <strong>{error.codigo}: </strong>}
+            {error.mensaje}
+          </Alerta>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => alTerminar()} disabled={procesando}>
+            Cancelar
+          </Button>
+          <Button onClick={() => void confirmar()} disabled={!elegido || procesando}>
+            {procesando && <Spinner />}
+            {procesando ? 'Asociando…' : 'Confirmar asociación'}
+          </Button>
         </div>
-      )}
-
-      {error && (
-        <p className="mensaje error">
-          {error.codigo && <strong>{error.codigo}: </strong>}
-          {error.mensaje}
-        </p>
-      )}
-
-      <div className="acciones">
-        <button className="secundario" onClick={() => alTerminar()} disabled={procesando}>
-          Cancelar
-        </button>
-        <button onClick={() => void confirmar()} disabled={!elegido || procesando}>
-          {procesando ? 'Asociando…' : 'Confirmar asociación'}
-        </button>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

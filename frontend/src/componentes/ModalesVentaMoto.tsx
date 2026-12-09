@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { EstadoVenta, FilaVentaMoto } from '../tipos';
+import { Alerta } from '@/componentes/Alerta';
+import { Dialogo } from '@/componentes/Dialogo';
+import { Button } from '@/componentes/ui/button';
+import { Spinner } from '@/componentes/ui/spinner';
 
 const ETIQUETA_ESTADO: Record<EstadoVenta, string> = {
   SIN_CLIENTE: 'Sin cliente',
@@ -23,17 +27,16 @@ export function ModalDetalleVenta({ venta, cerrar }: { venta: FilaVentaMoto; cer
     ['Estado', ETIQUETA_ESTADO[venta.estado]],
   ];
   return (
-    <div className="fondo-modal" onClick={cerrar}>
-      <div className="modal" role="dialog" aria-label="Detalle de venta de moto" onClick={(e) => e.stopPropagation()}>
-        <h3>Detalle de venta de moto</h3>
-        <dl className="ficha">
-          {filas.flatMap(([etiqueta, valor]) => [<dt key={`t-${etiqueta}`}>{etiqueta}</dt>, <dd key={`d-${etiqueta}`}>{valor}</dd>])}
-        </dl>
-        <div className="acciones">
-          <button onClick={cerrar}>Cerrar</button>
-        </div>
-      </div>
-    </div>
+    <Dialogo titulo="Detalle de venta de moto" alCerrar={cerrar} pie={<Button onClick={cerrar}>Cerrar</Button>}>
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+        {filas.map(([etiqueta, valor]) => (
+          <div key={etiqueta} className="contents">
+            <dt className="font-medium text-muted-foreground">{etiqueta}</dt>
+            <dd className="break-words">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </Dialogo>
   );
 }
 
@@ -65,27 +68,30 @@ export function ModalEliminarVenta({
   };
 
   return (
-    <div className="fondo-modal">
-      <div className="modal" role="dialog" aria-label="Confirmar eliminación de venta">
-        <h3>Confirmar eliminación</h3>
-        <p>{advertencia}</p>
-        {error && (
-          <p className="mensaje error">
-            {error.codigo && <strong>{error.codigo}: </strong>}
-            {error.mensaje}
-          </p>
-        )}
-        <div className="acciones">
-          <button className="secundario" onClick={cancelar} disabled={eliminando}>
+    <Dialogo
+      titulo="Confirmar eliminación"
+      alCerrar={cancelar}
+      pie={
+        <>
+          <Button variant="secondary" onClick={cancelar} disabled={eliminando}>
             {error ? 'Cerrar' : 'Cancelar'}
-          </button>
+          </Button>
           {!error && (
-            <button onClick={() => void confirmar()} disabled={eliminando}>
+            <Button variant="destructive" onClick={() => void confirmar()} disabled={eliminando}>
+              {eliminando && <Spinner />}
               {eliminando ? 'Eliminando…' : 'Confirmar'}
-            </button>
+            </Button>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="text-sm">{advertencia}</p>
+      {error && (
+        <Alerta tono="error">
+          {error.codigo && <strong>{error.codigo}: </strong>}
+          {error.mensaje}
+        </Alerta>
+      )}
+    </Dialogo>
   );
 }
