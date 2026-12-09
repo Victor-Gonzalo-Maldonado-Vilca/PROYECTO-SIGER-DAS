@@ -1,10 +1,8 @@
 -- =====================================================================
 -- SIGER - Datos iniciales (catálogos, perfiles y usuarios de DESARROLLO)
 --
--- Usuarios de prueba (solo entorno local; cambiar antes de producción):
---   gerente   / Siger2026!   -> perfil GERENTE  (todos los módulos)
---   vendedor  / Siger2026!   -> perfil VENDEDOR
---   mecanico  / Siger2026!   -> perfil MECANICO
+-- Usuarios de prueba: gerente (GERENTE), vendedor (VENDEDOR) y mecanico (MECANICO).
+-- La contraseña se pide al equipo; no se escribe en el repositorio.
 --
 -- Pendiente (Hito 3, Tabla 7): confirmar la equivalencia entre
 -- Administrador (ACT-0001)/Gerente y los perfiles GERENTE/EMPLEADO de RNF-0005.

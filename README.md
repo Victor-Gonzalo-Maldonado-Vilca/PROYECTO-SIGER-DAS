@@ -34,7 +34,7 @@ pnpm install
 pnpm dev                        # http://localhost:5173
 ```
 
-Usuarios de prueba (solo desarrollo): `gerente`, `vendedor` y `mecanico`, con la contraseña indicada en [002_datos_iniciales.sql](db/init/002_datos_iniciales.sql).
+Usuarios de prueba (solo desarrollo): `gerente`, `vendedor` y `mecanico`, definidos en [002_datos_iniciales.sql](db/init/002_datos_iniciales.sql). La contraseña se pide al equipo.
 
 Datos demo, SUNAT simulada y pruebas: [Docs/ejecucion.md](Docs/ejecucion.md).
 
