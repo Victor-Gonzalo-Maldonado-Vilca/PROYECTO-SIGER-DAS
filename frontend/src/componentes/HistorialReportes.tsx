@@ -3,8 +3,8 @@ import { EyeIcon, FileDownIcon, FileTextIcon, PrinterIcon, Trash2Icon } from 'lu
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
-import type { FilaReporte, ReporteCompleto } from '../tipos';
-import { ResumenReporte } from './ResumenReporte';
+import type { FilaReporte } from '../tipos';
+import type { AccionReporte } from './VistaReporte';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
 import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
@@ -13,7 +13,6 @@ import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Spinner } from '@/componentes/ui/spinner';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 
 // ILA-0061 y ILA-0063: SEL-31, TBL-39, LBL-36, BTN-71, INP-77 y MOD de eliminación.
@@ -22,21 +21,11 @@ const SIN_FILTRO = { q: '', desde: '', hasta: '' };
 
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 
-function descargarPdf(nombre: string, base64: string) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-  const enlace = document.createElement('a');
-  enlace.href = url;
-  enlace.download = nombre;
-  enlace.click();
-  URL.revokeObjectURL(url);
-}
-
-export function HistorialReportes() {
+// Abrir un reporte (Ver, Imprimir, Exportar PDF) pasa a la vista interna que monta la pantalla.
+export function HistorialReportes({ alAbrir }: { alAbrir: (id: number, accion?: AccionReporte) => void }) {
   const consultas = useQueryClient();
   const [criterios, setCriterios] = useState(SIN_FILTRO);
   const [filtro, setFiltro] = useState(SIN_FILTRO);
-  const [seleccion, setSeleccion] = useState<number | null>(null);
   const [aEliminar, setAEliminar] = useState<FilaReporte | null>(null);
   const [motivo, setMotivo] = useState('');
 
@@ -44,42 +33,17 @@ export function HistorialReportes() {
     queryKey: ['reportes', 'lista', filtro],
     queryFn: async () => (await api.get<FilaReporte[]>('/reportes', { params: filtro })).data,
   });
-  const detalle = useQuery({
-    queryKey: ['reportes', 'detalle', seleccion],
-    queryFn: async () => (await api.get<ReporteCompleto>(`/reportes/${seleccion}`)).data,
-    enabled: seleccion !== null,
-  });
-  const imprimir = useMutation({
-    mutationFn: async (id: number) => (await api.post<{ mensaje: string }>(`/reportes/${id}/impresion`)).data,
-    onSuccess: (r) => {
-      toast.success(r.mensaje); // MSG-143
-      window.print();
-    },
-  });
-  const exportar = useMutation({
-    mutationFn: async (id: number) =>
-      (await api.post<{ mensaje: string; nombreArchivo: string; contenido: string }>(`/reportes/${id}/pdf`)).data,
-    onSuccess: (r) => {
-      descargarPdf(r.nombreArchivo, r.contenido);
-      toast.success(r.mensaje); // MSG-143
-    },
-  });
   const eliminar = useMutation({
     mutationFn: async (id: number) =>
       (await api.delete<{ mensaje: string }>(`/reportes/${id}`, { data: { motivo } })).data,
-    onSuccess: (r, id) => {
+    onSuccess: (r) => {
       toast.success(r.mensaje); // MSG-147
       setAEliminar(null);
-      if (seleccion === id) setSeleccion(null);
       return consultas.invalidateQueries({ queryKey: ['reportes', 'lista'] });
     },
   });
 
-  const limpiarAvisos = () => {
-    imprimir.reset();
-    exportar.reset();
-    eliminar.reset();
-  };
+  const limpiarAvisos = () => eliminar.reset();
   const buscar = (e: FormEvent) => {
     e.preventDefault();
     limpiarAvisos();
@@ -87,11 +51,8 @@ export function HistorialReportes() {
     void consultas.invalidateQueries({ queryKey: ['reportes', 'lista'] });
   };
 
-  const errorPagina = lista.error ?? detalle.error ?? imprimir.error ?? exportar.error;
+  const errorPagina = lista.error;
   const reportes = lista.data ?? [];
-  const reporte = seleccion === null ? undefined : detalle.data;
-
-  const girando = <Spinner aria-hidden="true" role="presentation" />;
 
   return (
     <Card>
@@ -165,13 +126,10 @@ export function HistorialReportes() {
                       {
                         etiqueta: 'Ver',
                         icono: EyeIcon,
-                        alSeleccionar: () => {
-                          limpiarAvisos();
-                          setSeleccion(r.id);
-                        },
+                        alSeleccionar: () => alAbrir(r.id),
                       },
-                      { etiqueta: 'Imprimir', icono: PrinterIcon, alSeleccionar: () => imprimir.mutate(r.id) },
-                      { etiqueta: 'Exportar PDF', icono: FileDownIcon, alSeleccionar: () => exportar.mutate(r.id) },
+                      { etiqueta: 'Imprimir', icono: PrinterIcon, alSeleccionar: () => alAbrir(r.id, 'imprimir') },
+                      { etiqueta: 'Exportar PDF', icono: FileDownIcon, alSeleccionar: () => alAbrir(r.id, 'exportar') },
                       {
                         etiqueta: 'Eliminar',
                         icono: Trash2Icon,
@@ -190,45 +148,6 @@ export function HistorialReportes() {
           ))}
         </TablaDatos>
 
-        {reporte && (
-          <>
-            <div className="documento-imprimible flex flex-col gap-4 rounded-lg border p-5">
-              <div className="flex flex-col gap-1">
-                <h3 className="text-lg font-semibold">Reporte financiero {reporte.codigo}</h3>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  Período {dia(reporte.desde)} – {dia(reporte.hasta)} · {reporte.area}
-                </p>
-              </div>
-              <ResumenReporte reporte={reporte} />
-            </div>
-            <div className="no-imprimir flex flex-wrap justify-end gap-2">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  limpiarAvisos();
-                  setSeleccion(null);
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={exportar.isPending}
-                onClick={() => {
-                  limpiarAvisos();
-                  exportar.mutate(reporte.id);
-                }}
-              >
-                {exportar.isPending && girando}
-                {exportar.isPending ? 'Generando…' : 'Exportar PDF'}
-              </Button>
-              <Button disabled={imprimir.isPending} onClick={() => imprimir.mutate(reporte.id)}>
-                {imprimir.isPending && girando}
-                {imprimir.isPending ? 'Preparando…' : 'Imprimir'}
-              </Button>
-            </div>
-          </>
-        )}
       </CardContent>
 
       {aEliminar && (

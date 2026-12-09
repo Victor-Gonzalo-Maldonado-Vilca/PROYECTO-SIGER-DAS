@@ -6,6 +6,7 @@ import { api, leerErrorApi } from '../api/cliente';
 import { HistorialReportes } from '../componentes/HistorialReportes';
 import { periodoActual, type TipoPeriodo } from '../componentes/periodo';
 import { ResumenReporte } from '../componentes/ResumenReporte';
+import { VistaReporte, type AccionReporte } from '../componentes/VistaReporte';
 import type { AreaNegocio, ReporteGenerado } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
 import { Campo } from '@/componentes/Campo';
@@ -23,6 +24,7 @@ const inicial = () => ({ tipoPeriodo: 'MENSUAL' as TipoPeriodo, areaId: '', ...p
 export default function ReportesFinancieros() {
   const consultas = useQueryClient();
   const [form, setForm] = useState(inicial);
+  const [abierto, setAbierto] = useState<{ id: number; accion?: AccionReporte } | null>(null);
   const areas = useQuery({
     queryKey: ['ingresos', 'areas'],
     queryFn: async () => (await api.get<AreaNegocio[]>('/ingresos/areas')).data,
@@ -42,6 +44,9 @@ export default function ReportesFinancieros() {
     e.preventDefault();
     generar.mutate(form);
   };
+
+  // Vista interna (S19): el reporte abierto ocupa la pantalla y "Volver a reportes" regresa al listado.
+  if (abierto) return <VistaReporte key={abierto.id} id={abierto.id} accionInicial={abierto.accion} alVolver={() => setAbierto(null)} />;
 
   return (
     <section className="flex flex-col gap-6">
@@ -116,7 +121,7 @@ export default function ReportesFinancieros() {
         </Card>
       )}
 
-      <HistorialReportes />
+      <HistorialReportes alAbrir={(id, accion) => setAbierto({ id, accion })} />
     </section>
   );
 }

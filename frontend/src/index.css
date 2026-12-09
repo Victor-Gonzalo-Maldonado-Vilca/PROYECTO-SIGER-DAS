@@ -252,10 +252,38 @@
   }
 }
 
-/* Impresión: solo el documento marcado (comprobantes, conformidades); el resto se oculta. */
+/* Hoja de documento (reporte, comprobante): siempre en claro para que la pantalla sea igual a lo impreso. */
+.hoja-clara {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #37352f;
+  --card: #ffffff;
+  --card-foreground: #37352f;
+  --muted: #f1f1ef;
+  --muted-foreground: #6f6e69;
+  --border: #e9e9e7;
+  --link: #1f74d0;
+  --destructive: #c9372c;
+  --destructive-text: #c9372c;
+  --popover: #ffffff;
+  --popover-foreground: #37352f;
+  --chart-1: #1f74d0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+}
+
+/* Impresión: solo el documento marcado (comprobantes, conformidades, reportes); el resto se oculta. */
+@page { size: A4; margin: 12mm; }
+
 @media print {
+  html, body { background: #ffffff; }
   body * { visibility: hidden; }
   .documento-imprimible, .documento-imprimible * { visibility: visible; }
-  .documento-imprimible { position: absolute; inset: 0; padding: 24px; }
+  .documento-imprimible { position: absolute; inset: 0; padding: 24px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .documento-imprimible.hoja-clara { max-width: none; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .documento-imprimible .recharts-surface { max-width: 100%; height: auto; }
+  .documento-imprimible section, .documento-imprimible tr { break-inside: avoid; }
   .no-imprimir { display: none; }
 }
