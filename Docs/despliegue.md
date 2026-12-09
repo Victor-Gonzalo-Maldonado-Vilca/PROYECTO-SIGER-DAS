@@ -37,7 +37,7 @@ Como el navegador solo habla con Vercel y Vercel reenvía `/api`, el frontend no
    unset DATABASE_URL
    ```
 
-   El script se detiene en el primer error y no carga nada si la base ya tiene el esquema.
+   El script se detiene en el primer error y no carga nada si la base ya tiene el esquema. Si falla a mitad de la carga, borra la base en Neon (*Databases*), créala de nuevo vacía y vuelve a correrlo.
 
 Los usuarios `gerente`, `vendedor` y `mecanico` entran con la misma contraseña que en local. La contraseña se pide al equipo.
 
