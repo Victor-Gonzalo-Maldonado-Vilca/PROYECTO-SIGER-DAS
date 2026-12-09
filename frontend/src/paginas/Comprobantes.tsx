@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PrinterIcon, ReceiptIcon, RefreshCwIcon } from 'lucide-react';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
+import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { Dialogo } from '@/componentes/Dialogo';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
@@ -128,6 +129,13 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
     setModoSunat((m) => (m ? { ...m, modo: r.data.modo } : m));
   };
 
+  const accionesDe = (c: FilaComprobante): Accion[] => [
+    ...(c.estado === 'EMITIDO' ? [{ etiqueta: 'Imprimir', icono: PrinterIcon, alSeleccionar: () => void verDocumento(c.id) }] : []),
+    ...(c.estadoEnvio && REINTENTABLE.includes(c.estadoEnvio)
+      ? [{ etiqueta: 'Reintentar', icono: RefreshCwIcon, alSeleccionar: () => void reintentar(c.id) }]
+      : []),
+  ];
+
   return (
     <section className="flex flex-col gap-6">
       <EncabezadoPagina
@@ -195,19 +203,8 @@ export default function Comprobantes({ usuario }: { usuario: Usuario }) {
                 {c.estadoEnvio ? ENVIO[c.estadoEnvio] ?? c.estadoEnvio : '—'}
                 {c.intentos > 0 && <span className="text-muted-foreground"> · {c.intentos} int.</span>}
               </TableCell>
-              <TableCell>
-                <div className="flex items-center justify-end gap-1">
-                  {c.estado === 'EMITIDO' && (
-                    <Button variant="secondary" size="sm" onClick={() => void verDocumento(c.id)}>
-                      <PrinterIcon /> Imprimir
-                    </Button>
-                  )}
-                  {c.estadoEnvio && REINTENTABLE.includes(c.estadoEnvio) && (
-                    <Button variant="secondary" size="sm" onClick={() => void reintentar(c.id)}>
-                      <RefreshCwIcon /> Reintentar
-                    </Button>
-                  )}
-                </div>
+              <TableCell className="text-right">
+                {accionesDe(c).length > 0 && <MenuAcciones etiqueta={`Acciones de ${c.numeroCompleto}`} acciones={accionesDe(c)} />}
               </TableCell>
             </TableRow>
           ))}

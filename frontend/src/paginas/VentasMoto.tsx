@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { BikeIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UserCheckIcon } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { BikeIcon, EyeIcon, PencilIcon, SearchIcon, Trash2Icon, UserCheckIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import { AsociarCliente } from '../componentes/AsociarCliente';
 import { ComprobanteVentaMoto } from '../componentes/ComprobanteVentaMoto';
-import { ModalDetalleVenta, ModalEliminarVenta } from '../componentes/ModalesVentaMoto';
-import type { EstadoVenta, FilaVentaMoto, Usuario } from '../tipos';
+import { ETIQUETA_ESTADO_VENTA, ModalDetalleVenta, ModalEliminarVenta, TONO_ESTADO_VENTA } from '../componentes/ModalesVentaMoto';
+import type { FilaVentaMoto, Usuario } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { Campo } from '@/componentes/Campo';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
-import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
+import { EtiquetaEstado } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Checkbox } from '@/componentes/ui/checkbox';
 import { Input } from '@/componentes/ui/input';
 import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Spinner } from '@/componentes/ui/spinner';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 
@@ -50,19 +52,6 @@ interface ListadoVentas {
 
 const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const ETIQUETA_ESTADO: Record<EstadoVenta, string> = {
-  SIN_CLIENTE: 'Sin cliente',
-  CON_CLIENTE: 'Con cliente',
-  COMPROBANTE_EMITIDO: 'Comprobante emitido',
-};
-
-// Sin cliente pide acción (amarillo); con cliente avanza (azul); emitido cierra (verde).
-const TONO_ESTADO: Record<EstadoVenta, Tono> = {
-  SIN_CLIENTE: 'amarillo',
-  CON_CLIENTE: 'azul',
-  COMPROBANTE_EMITIDO: 'verde',
-};
-
 export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   // CU-VEN-08: venta en edición (null = registro nuevo). Solo el Gerente puede editar.
@@ -70,7 +59,6 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   const puedeEditar = usuario?.rol === 'GERENTE';
   const [form, setForm] = useState<Formulario>(VACIO);
   const [error, setError] = useState<ErrorApi | null>(null);
-  const [exito, setExito] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   const [ventas, setVentas] = useState<FilaVentaMoto[]>([]);
@@ -116,7 +104,6 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
 
   // BTN-26 Eliminar: pasos 6 a 8 (MSG-51 o LBL-04)
   const pedirEliminacion = async (v: FilaVentaMoto) => {
-    setExito(null);
     setErrorListado(null);
     try {
       const r = await api.get<{ advertencia: string }>(`/ventas-moto/${v.id}/eliminacion`);
@@ -128,14 +115,14 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
 
   const terminarEliminacion = (mensaje: string) => {
     setAEliminar(null);
-    setExito(`${mensaje}`);
+    toast.success(mensaje);
     void cargarVentas(filtros);
   };
 
   const terminarAsociacion = (mensaje?: string) => {
     setAsociando(null);
     if (mensaje) {
-      setExito(mensaje); // MSG-58
+      toast.success(mensaje);
       void cargarVentas(filtros); // paso 9: refresca TBL-18
     }
   };
@@ -151,7 +138,6 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   // CU-VEN-08 BTN-25 Editar: precarga INP-30 a INP-35 y el precio.
   const abrirEdicion = (v: FilaVentaMoto) => {
     setAsociando(null);
-    setExito(null);
     setError(null);
     setEditando(v);
     setForm({
@@ -165,14 +151,11 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
       tipoVehiculo: v.tipoVehiculo,
     });
     setMostrarFormulario(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // BTN-01 Guardar (registro) / BTN-40 Guardar cambios (edición)
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault();
+  const guardar = async () => {
     setError(null);
-    setExito(null);
     setGuardando(true);
     const datos = { ...form, anio: form.anio === '' ? '' : Number(form.anio) };
     try {
@@ -182,7 +165,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
             version: editando.version,
           })
         : await api.post<{ mensaje: string; nroVenta: string }>('/ventas-moto', datos);
-      setExito(`${r.data.mensaje} (${r.data.nroVenta}).`); // MSG-48 / MSG-52
+      toast.success(`${r.data.mensaje} (${r.data.nroVenta}).`);
       setEditando(null);
       setForm(VACIO);
       setMostrarFormulario(false);
@@ -197,12 +180,16 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
   const bloqueado = mostrarFormulario || asociando !== null;
 
   const accionesDe = (v: FilaVentaMoto): Accion[] => {
-    const acciones: Accion[] = [];
-    // CU-VEN-08 BTN-25 Editar: solo Gerente y sin comprobante (RN-VEN-12)
+    const acciones: Accion[] = [{ etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => setVerDetalle(v) }];
+    // BTN-23 Asociar cliente
+    if (v.estado === 'SIN_CLIENTE') {
+      acciones.push({ etiqueta: 'Asociar cliente', icono: UserCheckIcon, deshabilitada: bloqueado, alSeleccionar: () => setAsociando(v) });
+    }
+    // CU-VEN-08 Editar: solo Gerente y sin comprobante (RN-VEN-12)
     if (puedeEditar && v.estado !== 'COMPROBANTE_EMITIDO') {
       acciones.push({ etiqueta: 'Editar', icono: PencilIcon, deshabilitada: bloqueado, alSeleccionar: () => abrirEdicion(v) });
     }
-    // ILA-0015 BTN-26 Eliminar: solo Gerente; el servidor verifica el comprobante (MSG-51)
+    // ILA-0015 Eliminar: solo Gerente; el servidor verifica el comprobante
     if (puedeEditar) {
       acciones.push({
         etiqueta: 'Eliminar',
@@ -230,18 +217,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
       <EncabezadoPagina
         icono={BikeIcon}
         titulo="Venta de motos"
-        acciones={
-          !mostrarFormulario && (
-            <Button
-              onClick={() => {
-                setExito(null);
-                setMostrarFormulario(true);
-              }}
-            >
-              <PlusIcon /> Registrar venta
-            </Button>
-          )
-        }
+        acciones={vista === 'ventas' && <BotonNuevo entidad="venta de moto" femenino onClick={() => setMostrarFormulario(true)} />}
       />
 
       <Tabs value={vista} onValueChange={(v) => setVista(v as 'ventas' | 'comprobante')}>
@@ -251,71 +227,44 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
         </TabsList>
       </Tabs>
 
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
-
-      {vista === 'comprobante' && (
-        <ComprobanteVentaMoto
-          alGenerar={() => {
-            setExito(null);
-            void cargarVentas(filtros);
-          }}
-        />
-      )}
+      {vista === 'comprobante' && <ComprobanteVentaMoto alGenerar={() => void cargarVentas(filtros)} />}
 
       {vista === 'ventas' && mostrarFormulario && (
-        <Card>
-          <form onSubmit={guardar} noValidate className="flex flex-col gap-6">
-            <CardHeader>
-              <CardTitle>{editando ? `Editar venta ${editando.nroVenta}` : 'Datos de la moto vendida'}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="venta-tipoVehiculo">Tipo de vehículo</Label>
-                  <NativeSelect
-                    id="venta-tipoVehiculo"
-                    value={form.tipoVehiculo}
-                    onChange={(e) => setForm({ ...form, tipoVehiculo: e.target.value })}
-                    aria-invalid={error?.campo === 'tipoVehiculo' || undefined}
-                  >
-                    <option value="MOTO">Moto</option>
-                    <option value="MOTOCARGUERO">Motocarguero</option>
-                  </NativeSelect>
-                </div>
-                {CAMPOS.map(({ campo, etiqueta, tipo, ayuda }) => (
-                  <div key={campo} className="flex flex-col gap-1.5">
-                    <Label htmlFor={`venta-${campo}`}>
-                      {etiqueta}
-                    </Label>
-                    <Input
-                      id={`venta-${campo}`}
-                      type={tipo ?? 'text'}
-                      placeholder={ayuda}
-                      inputMode={campo === 'precio' ? 'decimal' : undefined}
-                      value={form[campo]}
-                      onChange={(e) => setForm({ ...form, [campo]: e.target.value })}
-                      aria-invalid={error?.campo === campo || undefined}
-                    />
-                  </div>
-                ))}
-              </div>
-              {error && (
-                <Alerta tono="error">
-                  {error.mensaje}
-                </Alerta>
-              )}
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="secondary" onClick={cancelar} disabled={guardando}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={guardando}>
-                  {guardando && <Spinner />}
-                  {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar'}
-                </Button>
-              </div>
-            </CardContent>
-          </form>
-        </Card>
+        <DialogoFormulario
+          titulo={editando ? `Editar venta ${editando.nroVenta}` : 'Datos de la moto vendida'}
+          icono={BikeIcon}
+          ancho="amplio"
+          etiquetaEnviar={editando ? 'Guardar cambios' : 'Guardar'}
+          enviando={guardando}
+          error={error?.mensaje}
+          alCerrar={cancelar}
+          alEnviar={() => void guardar()}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="venta-tipoVehiculo" etiqueta="Tipo de vehículo">
+              <NativeSelect
+                value={form.tipoVehiculo}
+                onChange={(e) => setForm({ ...form, tipoVehiculo: e.target.value })}
+                aria-invalid={error?.campo === 'tipoVehiculo' || undefined}
+              >
+                <option value="MOTO">Moto</option>
+                <option value="MOTOCARGUERO">Motocarguero</option>
+              </NativeSelect>
+            </Campo>
+            {CAMPOS.map(({ campo, etiqueta, tipo, ayuda }) => (
+              <Campo key={campo} id={`venta-${campo}`} etiqueta={etiqueta}>
+                <Input
+                  type={tipo ?? 'text'}
+                  placeholder={ayuda}
+                  inputMode={campo === 'precio' ? 'decimal' : undefined}
+                  value={form[campo]}
+                  onChange={(e) => setForm({ ...form, [campo]: e.target.value })}
+                  aria-invalid={error?.campo === campo || undefined}
+                />
+              </Campo>
+            ))}
+          </div>
+        </DialogoFormulario>
       )}
 
       {vista === 'ventas' && asociando && <AsociarCliente key={asociando.id} venta={asociando} alTerminar={terminarAsociacion} />}
@@ -340,7 +289,7 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
             {campoFiltro('numeroChasis', 'N.° de chasis', 'N.° de chasis')}
             {campoFiltro('cliente', 'Nombre del cliente', 'Cliente')}
             <Button type="submit" variant="secondary">
-              <SearchIcon /> Buscar
+              <SearchIcon data-icon="inline-start" /> Buscar
             </Button>
             <Button variant="secondary" onClick={limpiarFiltros}>
               Limpiar filtro
@@ -382,32 +331,12 @@ export default function VentasMoto({ usuario }: { usuario?: Usuario }) {
                   </TableCell>
                   <TableCell>{v.cliente ?? '—'}</TableCell>
                   <TableCell>
-                    <EtiquetaEstado tono={TONO_ESTADO[v.estado]} punto>
-                      {ETIQUETA_ESTADO[v.estado]}
+                    <EtiquetaEstado tono={TONO_ESTADO_VENTA[v.estado]} punto>
+                      {ETIQUETA_ESTADO_VENTA[v.estado]}
                     </EtiquetaEstado>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      {/* ILA-0013 BTN-27 Ver detalle */}
-                      <Button variant="secondary" size="sm" onClick={() => setVerDetalle(v)}>
-                        <EyeIcon /> Ver detalle
-                      </Button>
-                      {/* BTN-23 Asociar cliente */}
-                      {v.estado === 'SIN_CLIENTE' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          disabled={asociando !== null}
-                          onClick={() => {
-                            setExito(null);
-                            setAsociando(v);
-                          }}
-                        >
-                          <UserCheckIcon /> Asociar cliente
-                        </Button>
-                      )}
-                      {acciones.length > 0 && <MenuAcciones etiqueta={`Más acciones de ${v.nroVenta}`} acciones={acciones} />}
-                    </div>
+                  <TableCell className="text-right">
+                    <MenuAcciones etiqueta={`Acciones de ${v.nroVenta}`} acciones={acciones} />
                   </TableCell>
                 </TableRow>
               );

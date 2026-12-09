@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { FileTextIcon, SearchIcon, SendIcon, Trash2Icon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
-import { Dialogo } from '@/componentes/Dialogo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Spinner } from '@/componentes/ui/spinner';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 import type { ResultadoEmision } from './PanelEmision';
 
@@ -73,7 +73,8 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const [filtro, setFiltro] = useState('');
   const [vistaEnvio, setVistaEnvio] = useState<VistaEnvio | null>(null);
   const [aEliminar, setAEliminar] = useState<DatosEliminacion | null>(null);
-  const [aviso, setAviso] = useState<{ ok: boolean; codigo?: string; mensaje: string } | null>(null);
+  // Solo se guarda el envío rechazado: los éxitos se avisan con un toast.
+  const [rechazo, setRechazo] = useState<string | null>(null);
 
   const lista = useQuery({
     queryKey: ['comprobantes', 'sin-numerar', modo, filtro],
@@ -86,7 +87,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const prepararEnvio = useMutation({
     mutationFn: async (id: number) => (await api.get<VistaEnvio>(`/comprobantes/${id}/vista-envio`)).data,
     onSuccess: (v) => {
-      setAviso(null);
+      setRechazo(null);
       setVistaEnvio(v);
     },
   });
@@ -94,7 +95,8 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const enviar = useMutation({
     mutationFn: async (id: number) => (await api.post<ResultadoEmision>(`/comprobantes/${id}/enviar`)).data,
     onSuccess: async (r) => {
-      setAviso({ ok: r.emitido, codigo: r.codigo, mensaje: r.mensaje });
+      if (r.emitido) toast.success(r.mensaje);
+      else setRechazo(r.mensaje);
       setVistaEnvio(null);
       alEmitir(r);
       await refrescar();
@@ -104,7 +106,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const prepararEliminacion = useMutation({
     mutationFn: async (id: number) => (await api.get<DatosEliminacion>(`/comprobantes/${id}/eliminacion`)).data,
     onSuccess: (d) => {
-      setAviso(null);
+      setRechazo(null);
       setAEliminar(d);
     },
   });
@@ -112,11 +114,11 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   const eliminar = useMutation({
     mutationFn: async (id: number) => (await api.delete<{ codigo: string; mensaje: string }>(`/comprobantes/${id}`)).data,
     onSuccess: async (r) => {
-      setAviso({ ok: true, codigo: r.codigo, mensaje: r.mensaje });
+      toast.success(r.mensaje);
       setAEliminar(null);
       await refrescar();
     },
-    // MSG-69 se muestra dentro del modal y la lista se actualiza.
+    // El error se muestra dentro del diálogo y la lista se actualiza.
     onError: () => void refrescar(),
   });
 
@@ -126,29 +128,32 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
   };
 
   const filas = lista.data ?? [];
-  const falla = lista.error ?? prepararEnvio.error ?? enviar.error ?? prepararEliminacion.error;
+  const falla = lista.error ?? prepararEnvio.error ?? prepararEliminacion.error;
   const error = falla ? leerErrorApi(falla) : null;
+  const errorEnvio = enviar.error ? leerErrorApi(enviar.error).mensaje : null;
+  const errorEliminacion = eliminar.error ? leerErrorApi(eliminar.error).mensaje : null;
   const ocupado = prepararEnvio.isPending || prepararEliminacion.isPending;
 
   return (
     <div className="flex flex-col gap-4">
-      {aviso && (
-        <Alerta tono={aviso.ok ? 'exito' : 'error'}>
-          {aviso.mensaje}
-        </Alerta>
-      )}
-      {error && (
-        <Alerta tono="error">
-          {error.mensaje}
-        </Alerta>
-      )}
+      {rechazo && <Alerta tono="error">{rechazo}</Alerta>}
+      {error && <Alerta tono="error">{error.mensaje}</Alerta>}
 
       {vistaEnvio && (
-        <Card className="border-primary">
-          <CardHeader>
-            <CardTitle>Confirmar envío a SUNAT</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 text-sm">
+        <DialogoConfirmacion
+          titulo="Confirmar envío a SUNAT"
+          destructiva={false}
+          etiquetaConfirmar="Confirmar envío a SUNAT"
+          etiquetaProcesando="Enviando a SUNAT…"
+          procesando={enviar.isPending}
+          error={errorEnvio}
+          alConfirmar={() => enviar.mutate(vistaEnvio.id)}
+          alCerrar={() => {
+            enviar.reset();
+            setVistaEnvio(null);
+          }}
+        >
+          <div className="flex flex-col gap-3 text-sm">
             <p>
               <strong>Tipo:</strong> {NOMBRE_TIPO[vistaEnvio.tipo]} · <strong>N.° interno:</strong> {vistaEnvio.numeroCompleto}
             </p>
@@ -159,17 +164,8 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
               <strong>Monto total:</strong> {soles(vistaEnvio.total)}
               {vistaEnvio.tipo === 'FACTURA' && <span className="text-muted-foreground"> (IGV {soles(vistaEnvio.igv)} incluido)</span>}
             </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={() => setVistaEnvio(null)} disabled={enviar.isPending}>
-                Cancelar
-              </Button>
-              <Button onClick={() => enviar.mutate(vistaEnvio.id)} disabled={enviar.isPending}>
-                {enviar.isPending && <Spinner />}
-                {enviar.isPending ? 'Enviando a SUNAT…' : 'Confirmar envío a SUNAT'}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </DialogoConfirmacion>
       )}
 
       <div className="flex flex-col gap-3">
@@ -184,7 +180,7 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
               onChange={(e) => setTexto(e.target.value)}
             />
             <Button type="submit" variant="secondary">
-              <SearchIcon /> Buscar
+              <SearchIcon data-icon="inline-start" /> Buscar
             </Button>
           </form>
         </div>
@@ -211,15 +207,14 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
               <TableCell>{soles(c.total)}</TableCell>
               <TableCell>{new Date(c.fecha).toLocaleDateString('es-PE')}</TableCell>
               <TableCell className="text-right">
-                {modo === 'envio' ? (
-                  <Button variant="secondary" size="sm" disabled={ocupado || !!vistaEnvio} onClick={() => prepararEnvio.mutate(c.id)}>
-                    <SendIcon /> Enviar a SUNAT
-                  </Button>
-                ) : (
-                  <Button variant="secondary" size="sm" disabled={ocupado} onClick={() => prepararEliminacion.mutate(c.id)}>
-                    <Trash2Icon /> Eliminar
-                  </Button>
-                )}
+                <MenuAcciones
+                  etiqueta={`Acciones de ${c.numeroInterno}`}
+                  acciones={
+                    modo === 'envio'
+                      ? [{ etiqueta: 'Enviar a SUNAT', icono: SendIcon, deshabilitada: ocupado || !!vistaEnvio, alSeleccionar: () => prepararEnvio.mutate(c.id) }]
+                      : [{ etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, deshabilitada: ocupado, alSeleccionar: () => prepararEliminacion.mutate(c.id) }]
+                  }
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -227,28 +222,18 @@ export function PanelSinNumerar({ modo, alEmitir }: Props) {
       </div>
 
       {aEliminar && (
-        <Dialogo
+        <DialogoConfirmacion
           titulo="Eliminar comprobante"
-          alCerrar={() => setAEliminar(null)}
-          pie={
-            <>
-              <Button variant="secondary" disabled={eliminar.isPending} onClick={() => setAEliminar(null)}>
-                {eliminar.error ? 'Cerrar' : 'Cancelar'}
-              </Button>
-              {!eliminar.error && (
-                <Button variant="destructive" disabled={eliminar.isPending} onClick={() => eliminar.mutate(aEliminar.id)}>
-                  {eliminar.isPending && <Spinner />}
-                  {eliminar.isPending ? 'Eliminando…' : 'Confirmar eliminación'}
-                </Button>
-              )}
-            </>
-          }
-        >
-          <p className="text-sm">
-            {NOMBRE_TIPO[aEliminar.tipo as 'BOLETA' | 'FACTURA']} {aEliminar.numeroInterno} · {aEliminar.cliente}
-          </p>
-          {eliminar.error && <Alerta tono="error">{leerErrorApi(eliminar.error).mensaje}</Alerta>}
-        </Dialogo>
+          descripcion={`${NOMBRE_TIPO[aEliminar.tipo as 'BOLETA' | 'FACTURA']} ${aEliminar.numeroInterno} · ${aEliminar.cliente}`}
+          etiquetaConfirmar="Confirmar eliminación"
+          procesando={eliminar.isPending}
+          error={errorEliminacion}
+          alConfirmar={() => eliminar.mutate(aEliminar.id)}
+          alCerrar={() => {
+            eliminar.reset();
+            setAEliminar(null);
+          }}
+        />
       )}
     </div>
   );

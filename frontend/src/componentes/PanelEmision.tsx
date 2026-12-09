@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { FileTextIcon, SearchIcon } from 'lucide-react';
+import { FileTextIcon, ReceiptIcon, SearchIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import { Alerta } from '@/componentes/Alerta';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { MenuAcciones } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Spinner } from '@/componentes/ui/spinner';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
 
 /**
  * INT-018 (boleta), INT-019 (factura) e INT-020 (comprobante según personería).
@@ -93,9 +94,9 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
   const consultas = useQueryClient();
   const [texto, setTexto] = useState('');
   const [filtro, setFiltro] = useState('');
-  const [seleccion, setSeleccion] = useState<Pendiente | null>(null);
   const [vista, setVista] = useState<VistaPrevia | null>(null);
-  const [resultado, setResultado] = useState<ResultadoEmision | null>(null);
+  // Solo se guarda la emisión rechazada: el éxito se avisa con un toast.
+  const [rechazo, setRechazo] = useState<ResultadoEmision | null>(null);
 
   const lista = useQuery({
     queryKey: ['comprobantes', 'pendientes', flujo, filtro],
@@ -106,7 +107,7 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
     mutationFn: async (p: Pendiente) =>
       (await api.get<VistaPrevia>('/comprobantes/vista-previa', { params: { flujo, tipo: p.tipo, id: p.id } })).data,
     onSuccess: (v) => {
-      setResultado(null);
+      setRechazo(null);
       setVista(v);
     },
   });
@@ -115,9 +116,9 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
     mutationFn: async (v: VistaPrevia) =>
       (await api.post<ResultadoEmision>(cfg.endpoint, { tipoTransaccion: v.transaccion.tipo, transaccionId: v.transaccion.id })).data,
     onSuccess: async (r) => {
-      setResultado(r);
+      if (r.emitido) toast.success(`${r.mensaje} (${r.numeroCompleto})`);
+      else setRechazo(r);
       setVista(null);
-      setSeleccion(null);
       alEmitir(r);
       await consultas.invalidateQueries({ queryKey: ['comprobantes'] }); // actualiza la tabla sin la transacción
     },
@@ -125,87 +126,72 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
 
   const buscar = (e: FormEvent) => {
     e.preventDefault();
-    setSeleccion(null);
     setFiltro(texto.trim());
   };
 
   const filas = lista.data ?? [];
-  const falla = previa.error ?? emitir.error ?? lista.error;
+  const falla = previa.error ?? lista.error;
   const error = falla ? leerErrorApi(falla) : null;
+  const errorEmision = emitir.error ? leerErrorApi(emitir.error).mensaje : null;
 
   return (
     <div className="flex flex-col gap-4">
-      {resultado && (
-        <Alerta tono={resultado.emitido ? 'exito' : 'error'}>
-          {resultado.mensaje} ({resultado.numeroCompleto})
-        </Alerta>
-      )}
-      {error && (
+      {rechazo && (
         <Alerta tono="error">
-          {error.mensaje}
+          {rechazo.mensaje} ({rechazo.numeroCompleto})
         </Alerta>
       )}
+      {error && <Alerta tono="error">{error.mensaje}</Alerta>}
 
       {vista && (
-        <Card className="border-primary">
-          <CardHeader>
-            <CardTitle>Vista previa · {vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}</CardTitle>
-            <CardDescription>
-              N.° {vista.numeroReferencial} (referencial: el número definitivo se asigna al confirmar) ·{' '}
-              {new Date(vista.fecha).toLocaleString('es-PE')} · {TIPO[vista.transaccion.tipo]} {vista.transaccion.referencia}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-sm">
-              <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
-            </p>
-            <div className="overflow-hidden rounded-lg border">
-              <Table>
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead>Descripción</TableHead>
-                    <TableHead>Cant.</TableHead>
-                    <TableHead className="text-right">Importe</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {vista.items.map((i, k) => (
-                    <TableRow key={k}>
-                      <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
-                      <TableCell>{i.cantidad}</TableCell>
-                      <TableCell className="text-right">{soles(i.importe)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={2}>Op. gravada</TableCell>
-                    <TableCell className="text-right">{soles(vista.subtotal)}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell colSpan={2}>IGV (18 %)</TableCell>
-                    <TableCell className="text-right">{soles(vista.igv)}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead colSpan={2} className="text-sm text-foreground">
-                      Importe total
-                    </TableHead>
-                    <TableHead className="text-right text-sm text-foreground">{soles(vista.total)}</TableHead>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </div>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={() => setVista(null)} disabled={emitir.isPending}>
-                Cancelar
-              </Button>
-              <Button onClick={() => emitir.mutate(vista)} disabled={emitir.isPending}>
-                {emitir.isPending && <Spinner />}
-                {emitir.isPending ? 'Enviando a SUNAT…' : 'Confirmar emisión'}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <DialogoConfirmacion
+          titulo={`Vista previa · ${vista.tipo === 'FACTURA' ? 'Factura' : 'Boleta de venta'}`}
+          descripcion={`N.° ${vista.numeroReferencial} (referencial: el número definitivo se asigna al confirmar) · ${new Date(vista.fecha).toLocaleString('es-PE')} · ${TIPO[vista.transaccion.tipo]} ${vista.transaccion.referencia}`}
+          destructiva={false}
+          etiquetaConfirmar="Confirmar emisión"
+          etiquetaProcesando="Enviando a SUNAT…"
+          procesando={emitir.isPending}
+          error={errorEmision}
+          alConfirmar={() => emitir.mutate(vista)}
+          alCerrar={() => {
+            emitir.reset();
+            setVista(null);
+          }}
+        >
+          <p className="text-sm">
+            <strong>Cliente:</strong> {vista.cliente.nombre} — {vista.cliente.tipoDocumento} {vista.cliente.numeroDocumento}
+          </p>
+          <TablaDatos
+            columnas={['Descripción', 'Cant.', { contenido: 'Importe', className: 'text-right' }]}
+            filas={vista.items.length}
+            pie={
+              <>
+                <TableRow>
+                  <TableCell colSpan={2}>Op. gravada</TableCell>
+                  <TableCell className="text-right">{soles(vista.subtotal)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell colSpan={2}>IGV (18 %)</TableCell>
+                  <TableCell className="text-right">{soles(vista.igv)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableHead colSpan={2} className="text-sm text-foreground">
+                    Importe total
+                  </TableHead>
+                  <TableHead className="text-right text-sm text-foreground">{soles(vista.total)}</TableHead>
+                </TableRow>
+              </>
+            }
+          >
+            {vista.items.map((i, k) => (
+              <TableRow key={k}>
+                <TableCell className="whitespace-normal">{i.descripcion}</TableCell>
+                <TableCell>{i.cantidad}</TableCell>
+                <TableCell className="text-right">{soles(i.importe)}</TableCell>
+              </TableRow>
+            ))}
+          </TablaDatos>
+        </DialogoConfirmacion>
       )}
 
       <div className="flex flex-col gap-3">
@@ -214,53 +200,43 @@ export function PanelEmision({ flujo, alEmitir }: Props) {
           <form onSubmit={buscar} className="flex flex-wrap gap-2">
             <Input aria-label="Búsqueda" className="w-72 max-w-full" placeholder={cfg.placeholder} value={texto} onChange={(e) => setTexto(e.target.value)} />
             <Button type="submit" variant="secondary">
-              <SearchIcon /> Buscar
+              <SearchIcon data-icon="inline-start" /> Buscar
             </Button>
           </form>
         </div>
         <TablaDatos
           columnas={[
-            '',
             'N.° transacción',
             'Tipo',
             flujo === 'FACTURA' ? 'Razón social' : 'Cliente',
             flujo === 'BOLETA' ? 'DNI' : flujo === 'FACTURA' ? 'RUC' : 'Personería',
             'Monto total',
             'Fecha',
+            '',
           ]}
           filas={filas.length}
           cargando={lista.isLoading}
           vacio={{ titulo: filtro ? cfg.sinResultados : cfg.sinDatos, icono: FileTextIcon }}
         >
-          {filas.map((p) => {
-            const marcada = seleccion?.tipo === p.tipo && seleccion.id === p.id;
-            return (
-              <TableRow
-                key={`${p.tipo}-${p.id}`}
-                data-state={marcada ? 'selected' : undefined}
-                className="cursor-pointer"
-                onClick={() => setSeleccion(p)}
-              >
-                <TableCell>
-                  <input type="radio" className="size-4 accent-primary" checked={marcada} onChange={() => setSeleccion(p)} aria-label={p.referencia} />
-                </TableCell>
-                <TableCell>{p.referencia}</TableCell>
-                <TableCell>{TIPO[p.tipo] ?? p.tipo}</TableCell>
-                <TableCell>{p.cliente}</TableCell>
-                <TableCell>
-                  {flujo === 'GENERAL' ? `${p.tipoDocumento === 'RUC' ? 'Jurídica' : 'Natural'} · ${p.documento}` : p.documento}
-                </TableCell>
-                <TableCell>{soles(p.total)}</TableCell>
-                <TableCell>{new Date(p.fecha).toLocaleDateString('es-PE')}</TableCell>
-              </TableRow>
-            );
-          })}
+          {filas.map((p) => (
+            <TableRow key={`${p.tipo}-${p.id}`}>
+              <TableCell>{p.referencia}</TableCell>
+              <TableCell>{TIPO[p.tipo] ?? p.tipo}</TableCell>
+              <TableCell>{p.cliente}</TableCell>
+              <TableCell>
+                {flujo === 'GENERAL' ? `${p.tipoDocumento === 'RUC' ? 'Jurídica' : 'Natural'} · ${p.documento}` : p.documento}
+              </TableCell>
+              <TableCell>{soles(p.total)}</TableCell>
+              <TableCell>{new Date(p.fecha).toLocaleDateString('es-PE')}</TableCell>
+              <TableCell className="text-right">
+                <MenuAcciones
+                  etiqueta={`Acciones de ${p.referencia}`}
+                  acciones={[{ etiqueta: cfg.boton, icono: ReceiptIcon, deshabilitada: !!vista || previa.isPending, alSeleccionar: () => previa.mutate(p) }]}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
         </TablaDatos>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button disabled={!seleccion || !!vista || previa.isPending} onClick={() => seleccion && previa.mutate(seleccion)}>
-            {cfg.boton}
-          </Button>
-        </div>
       </div>
     </div>
   );

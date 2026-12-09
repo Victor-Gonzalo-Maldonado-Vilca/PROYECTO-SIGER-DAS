@@ -1,20 +1,22 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { EyeIcon, FileTextIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { EyeIcon, FileTextIcon, PencilIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Usuario } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
-import { Dialogo } from '@/componentes/Dialogo';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { Campo } from '@/componentes/Campo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoDetalle } from '@/componentes/DialogoDetalle';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Spinner } from '@/componentes/ui/spinner';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/componentes/ui/table';
+import { TableCell, TableHead, TableRow } from '@/componentes/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { cn } from '@/lib/utils';
 
@@ -120,22 +122,32 @@ function MensajeError({ error }: { error: ErrorApi }) {
   );
 }
 
-// Etiqueta con código del catálogo, control y ayuda; el control recibe su id desde la pantalla.
-function CampoLocal({ id, etiqueta, ayuda, children }: { id: string; etiqueta: string; ayuda?: string; children: React.ReactNode }) {
+// Pie de totales compartido por el detalle y el formulario (LBL-10).
+function PieTotales({ span, valorSpan = 1, subtotal, igv, total }: { span: number; valorSpan?: number; subtotal: number; igv: number; total: number }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>
-        {etiqueta}
-      </Label>
-      {children}
-      {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
-    </div>
+    <>
+      <TableRow>
+        <TableCell colSpan={span}>Op. gravada</TableCell>
+        <TableCell colSpan={valorSpan} className="text-right">{soles(subtotal)}</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableCell colSpan={span}>IGV (18 %)</TableCell>
+        <TableCell colSpan={valorSpan} className="text-right">{soles(igv)}</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableHead colSpan={span} className="text-sm text-foreground">
+          Costo total presupuestado
+        </TableHead>
+        <TableHead colSpan={valorSpan} className="text-right text-sm text-foreground">{soles(total)}</TableHead>
+      </TableRow>
+    </>
   );
 }
 
-const Subtitulo = ({ children }: { children: React.ReactNode }) => (
-  <h4 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{children}</h4>
-);
+// Enter dentro de un campo no debe guardar la proforma entera: solo los botones actúan.
+const evitarEnvioConEnter = (e: KeyboardEvent<HTMLElement>) => {
+  if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault();
+};
 
 export default function Proformas({ usuario }: { usuario?: Usuario }) {
   // ---- INT-084: listado
@@ -143,10 +155,10 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState<'' | Estado>('');
   const [cargado, setCargado] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
   const [errorLista, setErrorLista] = useState<ErrorApi | null>(null);
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [eliminando, setEliminando] = useState<FilaProforma | null>(null);
+  const [borrando, setBorrando] = useState(false);
 
   // ---- INT-083 / INT-085: formulario
   const [formAbierto, setFormAbierto] = useState(false);
@@ -221,7 +233,6 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
     reiniciarFormulario();
     setEditando(null);
     setOrigen('orden');
-    setAviso(null);
     setFormAbierto(true);
     try {
       await cargarCatalogos();
@@ -233,7 +244,6 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
   /** BTN-03 Editar (INT-085): la orden queda bloqueada, partidas y estado editables. */
   const editar = async (id: number) => {
     reiniciarFormulario();
-    setAviso(null);
     try {
       const [d] = await Promise.all([api.get<Detalle>(`/proformas/${id}`), cargarCatalogos()]);
       setEditando(d.data);
@@ -249,7 +259,6 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
         })),
       );
       setFormAbierto(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setErrorLista(leerErrorApi(err));
     }
@@ -371,7 +380,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
             ordenId: origen === 'orden' ? ordenId || null : null,
             clienteId: origen === 'cliente' ? clienteId || null : null,
           });
-      setAviso(r.data.mensaje);
+      toast.success(r.data.mensaje);
       setFormAbierto(false);
       setEditando(null);
       void cargar(busqueda.trim(), filtroEstado);
@@ -385,13 +394,15 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
   /** ILA-0086: confirmación LBL-04 aceptada. */
   const confirmarEliminacion = async () => {
     if (!eliminando) return;
+    setBorrando(true);
     try {
       const r = await api.delete<{ mensaje: string }>(`/proformas/${eliminando.id}`);
-      setAviso(r.data.mensaje);
+      toast.success(r.data.mensaje);
       void cargar(busqueda.trim(), filtroEstado);
     } catch (err) {
       setErrorLista(leerErrorApi(err));
     } finally {
+      setBorrando(false);
       setEliminando(null);
     }
   };
@@ -401,6 +412,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
   const ordenElegida = ordenes.find((o) => String(o.id) === ordenId);
 
   const accionesDe = (p: FilaProforma): Accion[] => [
+    { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => void verDetalle(p.id) },
     ...(p.editable ? [{ etiqueta: 'Editar', icono: PencilIcon, alSeleccionar: () => void editar(p.id) }] : []),
     ...(esGerente && p.eliminable
       ? [{ etiqueta: 'Eliminar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => setEliminando(p) }]
@@ -409,43 +421,37 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
 
   return (
     <section className="flex flex-col gap-6">
-      <EncabezadoPagina
-        icono={FileTextIcon}
-        titulo="Proformas"
-        acciones={
-          !formAbierto && (
-            <Button onClick={() => void nueva()}>
-              <PlusIcon /> Nueva proforma
-            </Button>
-          )
-        }
-      />
-
-      {aviso && <Alerta tono="exito">{aviso}</Alerta>}
+      <EncabezadoPagina icono={FileTextIcon} titulo="Proformas" acciones={<BotonNuevo entidad="proforma" femenino onClick={() => void nueva()} />} />
 
       {formAbierto && (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <CardTitle>{editando ? `Editar proforma ${editando.nroProforma}` : 'Nueva proforma'}</CardTitle>
-            {editando && (
-              <EtiquetaEstado tono={TONO_ESTADO[editando.estado]} punto>
-                {ESTADO[editando.estado]}
-              </EtiquetaEstado>
-            )}
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {/* Origen: SEL-04 orden de servicio (o cliente, CU-VEN-01 paso 3) */}
+        <DialogoFormulario
+          titulo={editando ? `Editar proforma ${editando.nroProforma}` : 'Nueva proforma'}
+          icono={FileTextIcon}
+          ancho="extra"
+          enviando={guardando}
+          error={error?.mensaje}
+          alCerrar={() => {
+            setFormAbierto(false);
+            setEditando(null);
+          }}
+          alEnviar={() => void guardar()}
+        >
+          <div className="flex flex-col gap-4" onKeyDown={evitarEnvioConEnter}>
+            {/* Origen: orden de servicio (o cliente, CU-VEN-01 paso 3) */}
             {editando ? (
-              <p className="text-sm">
+              <p className="flex flex-wrap items-center gap-2 text-sm">
                 {editando.nroOrden ? (
-                  <>
+                  <span>
                     Orden <strong>{editando.nroOrden}</strong> (bloqueada) · {editando.cliente} · Placa {editando.placa ?? '—'}
-                  </>
+                  </span>
                 ) : (
-                  <>
+                  <span>
                     Cliente <strong>{editando.cliente}</strong> {editando.documentoCliente && `· ${editando.documentoCliente}`}
-                  </>
+                  </span>
                 )}
+                <EtiquetaEstado tono={TONO_ESTADO[editando.estado]} punto>
+                  {ESTADO[editando.estado]}
+                </EtiquetaEstado>
               </p>
             ) : (
               <>
@@ -456,40 +462,27 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                   </TabsList>
                 </Tabs>
                 {origen === 'orden' ? (
-                  <div className="max-w-xl">
-                    <CampoLocal
-                      id="proforma-orden"
-                      etiqueta="Orden de servicio"
-                      ayuda={ordenElegida ? `Cliente: ${ordenElegida.cliente}` : undefined}
-                    >
-                      <NativeSelect
-                        id="proforma-orden"
-                        value={ordenId}
-                        onChange={(e) => setOrdenId(e.target.value)}
-                        aria-invalid={error?.campo === 'ordenId' || undefined}
-                      >
-                        <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes por presupuestar'}</option>
-                        {ordenes.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.nroOrden} · {o.cliente} · {o.placa ?? 'sin placa'}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </CampoLocal>
-                  </div>
+                  <Campo id="proforma-orden" etiqueta="Orden de servicio" ayuda={ordenElegida ? `Cliente: ${ordenElegida.cliente}` : undefined}>
+                    <NativeSelect value={ordenId} onChange={(e) => setOrdenId(e.target.value)} aria-invalid={error?.campo === 'ordenId' || undefined}>
+                      <option value="">{ordenes.length ? 'Seleccione…' : 'No hay órdenes por presupuestar'}</option>
+                      {ordenes.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.nroOrden} · {o.cliente} · {o.placa ?? 'sin placa'}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </Campo>
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <CampoLocal id="proforma-busca-cliente" etiqueta="Buscar cliente" ayuda="DNI, RUC o nombre">
+                    <Campo id="proforma-busca-cliente" etiqueta="Buscar cliente" ayuda="DNI, RUC o nombre">
                       <Input
-                        id="proforma-busca-cliente"
                         value={buscaCliente}
                         onChange={(e) => setBuscaCliente(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void buscarClientes())}
+                        onKeyDown={(e) => e.key === 'Enter' && void buscarClientes()}
                       />
-                    </CampoLocal>
-                    <CampoLocal id="proforma-cliente" etiqueta="Cliente">
+                    </Campo>
+                    <Campo id="proforma-cliente" etiqueta="Cliente">
                       <NativeSelect
-                        id="proforma-cliente"
                         value={clienteId}
                         onChange={(e) => setClienteId(e.target.value)}
                         onFocus={() => !clientes.length && void buscarClientes()}
@@ -502,20 +495,16 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                           </option>
                         ))}
                       </NativeSelect>
-                    </CampoLocal>
+                    </Campo>
                   </div>
                 )}
               </>
             )}
 
-            <Subtitulo>Agregar repuesto</Subtitulo>
-            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CampoLocal id="proforma-repuesto" etiqueta="Repuesto">
-                <NativeSelect
-                  id="proforma-repuesto"
-                  value={nuevoRepuesto.productoId}
-                  onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, productoId: e.target.value })}
-                >
+            <h3 className="text-sm font-medium">Agregar repuesto</h3>
+            <div className="grid items-end gap-4 sm:grid-cols-3">
+              <Campo id="proforma-repuesto" etiqueta="Repuesto">
+                <NativeSelect value={nuevoRepuesto.productoId} onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, productoId: e.target.value })}>
                   <option value="">Seleccione…</option>
                   {repuestos.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -523,25 +512,19 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
                     </option>
                   ))}
                 </NativeSelect>
-              </CampoLocal>
-              <CampoLocal id="proforma-repuesto-cantidad" etiqueta="Cantidad">
+              </Campo>
+              <Campo id="proforma-repuesto-cantidad" etiqueta="Cantidad">
+                <Input inputMode="numeric" value={nuevoRepuesto.cantidad} onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, cantidad: e.target.value })} />
+              </Campo>
+              <Campo id="proforma-repuesto-costo" etiqueta="Costo unitario ajustado (opcional)">
                 <Input
-                  id="proforma-repuesto-cantidad"
-                  inputMode="numeric"
-                  value={nuevoRepuesto.cantidad}
-                  onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, cantidad: e.target.value })}
-                />
-              </CampoLocal>
-              <CampoLocal id="proforma-repuesto-costo" etiqueta="Costo unitario ajustado (opcional)" >
-                <Input
-                  id="proforma-repuesto-costo"
                   inputMode="decimal"
                   placeholder="Precio de venta"
                   value={nuevoRepuesto.costo}
                   onChange={(e) => setNuevoRepuesto({ ...nuevoRepuesto, costo: e.target.value })}
                 />
-              </CampoLocal>
-              <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
+              </Campo>
+              <div className="flex flex-wrap gap-2 sm:col-span-3">
                 <Button variant="secondary" onClick={agregarRepuesto}>
                   Agregar repuesto
                 </Button>
@@ -553,34 +536,23 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
               </div>
             </div>
 
-            <Subtitulo>Agregar servicio</Subtitulo>
-            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <CampoLocal id="proforma-servicio" etiqueta="Servicio">
+            <h3 className="text-sm font-medium">Agregar servicio</h3>
+            <div className="grid items-end gap-4 sm:grid-cols-3">
+              <Campo id="proforma-servicio" etiqueta="Servicio">
                 <Input
-                  id="proforma-servicio"
                   maxLength={200}
                   placeholder="Ej.: Mano de obra de mantenimiento"
                   value={nuevoServicio.descripcion}
                   onChange={(e) => setNuevoServicio({ ...nuevoServicio, descripcion: e.target.value })}
                 />
-              </CampoLocal>
-              <CampoLocal id="proforma-servicio-cantidad" etiqueta="Cantidad">
-                <Input
-                  id="proforma-servicio-cantidad"
-                  inputMode="numeric"
-                  value={nuevoServicio.cantidad}
-                  onChange={(e) => setNuevoServicio({ ...nuevoServicio, cantidad: e.target.value })}
-                />
-              </CampoLocal>
-              <CampoLocal id="proforma-servicio-costo" etiqueta="Costo unitario">
-                <Input
-                  id="proforma-servicio-costo"
-                  inputMode="decimal"
-                  value={nuevoServicio.costo}
-                  onChange={(e) => setNuevoServicio({ ...nuevoServicio, costo: e.target.value })}
-                />
-              </CampoLocal>
-              <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
+              </Campo>
+              <Campo id="proforma-servicio-cantidad" etiqueta="Cantidad">
+                <Input inputMode="numeric" value={nuevoServicio.cantidad} onChange={(e) => setNuevoServicio({ ...nuevoServicio, cantidad: e.target.value })} />
+              </Campo>
+              <Campo id="proforma-servicio-costo" etiqueta="Costo unitario">
+                <Input inputMode="decimal" value={nuevoServicio.costo} onChange={(e) => setNuevoServicio({ ...nuevoServicio, costo: e.target.value })} />
+              </Campo>
+              <div className="flex flex-wrap gap-2 sm:col-span-3">
                 <Button variant="secondary" onClick={agregarServicio}>
                   Agregar servicio
                 </Button>
@@ -588,134 +560,68 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
             </div>
 
             {/* TBL-13 Detalle de proforma */}
-            <div className="overflow-hidden rounded-lg border">
-              <Table>
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Código</TableHead>
-                    <TableHead>Descripción</TableHead>
-                    <TableHead>Cantidad</TableHead>
-                    <TableHead>Costo unitario</TableHead>
-                    <TableHead className="text-right">Subtotal</TableHead>
-                    <TableHead></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filas.length === 0 ? (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={7} className="text-muted-foreground">
-                        Agregue repuestos o servicios al presupuesto.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filas.map((f, i) => (
-                      <TableRow key={`${f.tipo}-${f.productoId ?? f.descripcion}-${i}`} className={cn(filaConError === i && 'bg-tono-rojo')}>
-                        <TableCell>{f.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</TableCell>
-                        <TableCell>{f.codigo ?? '—'}</TableCell>
-                        <TableCell className="whitespace-normal">{f.descripcion}</TableCell>
-                        <TableCell>
-                          <Input
-                            className="h-8 w-20"
-                            inputMode="numeric"
-                            aria-label={`Cantidad de ${f.descripcion}`}
-                            value={f.cantidad}
-                            onChange={(e) => cambiarFila(i, 'cantidad', e.target.value)}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            className="h-8 w-24"
-                            inputMode="decimal"
-                            aria-label={`Costo de ${f.descripcion}`}
-                            value={f.costo}
-                            onChange={(e) => cambiarFila(i, 'costo', e.target.value)}
-                          />
-                        </TableCell>
-                        <TableCell className="text-right">{soles(subtotalFila(f))}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" onClick={() => setFilas(filas.filter((_, k) => k !== i))}>
-                            <XIcon /> Quitar
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-                {/* LBL-10 Costo total presupuestado */}
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={5}>Op. gravada</TableCell>
-                    <TableCell colSpan={2} className="text-right">
-                      {soles(totales.subtotal)}
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell colSpan={5}>IGV (18 %)</TableCell>
-                    <TableCell colSpan={2} className="text-right">
-                      {soles(totales.igv)}
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead colSpan={5} className="text-sm text-foreground">
-                      Costo total presupuestado
-                    </TableHead>
-                    <TableHead colSpan={2} className="text-right text-sm text-foreground">
-                      {soles(totales.total)}
-                    </TableHead>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </div>
+            <TablaDatos
+              columnas={['Tipo', 'Código', 'Descripción', 'Cantidad', 'Costo unitario', { contenido: 'Subtotal', className: 'text-right' }, '']}
+              filas={filas.length}
+              vacio={{ titulo: 'Agregue repuestos o servicios al presupuesto.', icono: FileTextIcon }}
+              pie={<PieTotales span={5} valorSpan={2} subtotal={totales.subtotal} igv={totales.igv} total={totales.total} />}
+            >
+              {filas.map((f, i) => (
+                <TableRow key={`${f.tipo}-${f.productoId ?? f.descripcion}-${i}`} className={cn(filaConError === i && 'bg-tono-rojo')}>
+                  <TableCell>{f.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</TableCell>
+                  <TableCell>{f.codigo ?? '—'}</TableCell>
+                  <TableCell className="whitespace-normal">{f.descripcion}</TableCell>
+                  <TableCell>
+                    <Input
+                      className="h-8 w-20"
+                      inputMode="numeric"
+                      aria-label={`Cantidad de ${f.descripcion}`}
+                      value={f.cantidad}
+                      onChange={(e) => cambiarFila(i, 'cantidad', e.target.value)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      className="h-8 w-24"
+                      inputMode="decimal"
+                      aria-label={`Costo de ${f.descripcion}`}
+                      value={f.costo}
+                      onChange={(e) => cambiarFila(i, 'costo', e.target.value)}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">{soles(subtotalFila(f))}</TableCell>
+                  <TableCell className="text-right">
+                    <MenuAcciones
+                      etiqueta={`Acciones de ${f.descripcion}`}
+                      acciones={[{ etiqueta: 'Quitar', icono: Trash2Icon, destructiva: true, alSeleccionar: () => setFilas(filas.filter((_, k) => k !== i)) }]}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TablaDatos>
 
-            <div className="max-w-xs">
-              <CampoLocal
-                id="proforma-estado"
-                etiqueta="Estado"
-                ayuda={
-                  !editando
-                    ? 'Toda proforma nueva se registra Pendiente.'
-                    : estado === 'APROBADA' && editando.nroOrden
-                      ? `Al aprobarla, la orden ${editando.nroOrden} pasará a Por entregar.`
-                      : undefined
-                }
-              >
-                <NativeSelect
-                  id="proforma-estado"
-                  value={estado}
-                  disabled={!editando}
-                  onChange={(e) => setEstado(e.target.value as Estado)}
-                  aria-invalid={error?.campo === 'estado' || undefined}
-                >
-                  {(Object.keys(ESTADO) as Estado[]).map((e) => (
-                    <option key={e} value={e}>
-                      {ESTADO[e]}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </CampoLocal>
-            </div>
-
-            {error && <MensajeError error={error} />}
-
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setFormAbierto(false);
-                  setEditando(null);
-                }}
-                disabled={guardando}
-              >
-                Cancelar
-              </Button>
-              <Button onClick={() => void guardar()} disabled={guardando}>
-                {guardando && <Spinner />}
-                {guardando ? 'Guardando…' : 'Guardar'}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            <Campo
+              id="proforma-estado"
+              etiqueta="Estado"
+              className="max-w-xs"
+              ayuda={
+                !editando
+                  ? 'Toda proforma nueva se registra Pendiente.'
+                  : estado === 'APROBADA' && editando.nroOrden
+                    ? `Al aprobarla, la orden ${editando.nroOrden} pasará a Por entregar.`
+                    : undefined
+              }
+            >
+              <NativeSelect value={estado} disabled={!editando} onChange={(e) => setEstado(e.target.value as Estado)} aria-invalid={error?.campo === 'estado' || undefined}>
+                {(Object.keys(ESTADO) as Estado[]).map((e) => (
+                  <option key={e} value={e}>
+                    {ESTADO[e]}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Campo>
+          </div>
+        </DialogoFormulario>
       )}
 
       {/* INT-084: TBL-14 */}
@@ -743,7 +649,7 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
             ))}
           </NativeSelect>
           <Button type="submit">
-            <SearchIcon /> Buscar
+            <SearchIcon data-icon="inline-start" /> Buscar
           </Button>
           <Button variant="secondary" onClick={limpiarFiltros}>
             Limpiar
@@ -763,126 +669,84 @@ export default function Proformas({ usuario }: { usuario?: Usuario }) {
             icono: FileTextIcon,
           }}
         >
-          {proformas.map((p) => {
-            const acciones = accionesDe(p);
-            return (
-              <TableRow key={p.id}>
-                <TableCell>{p.nroProforma}</TableCell>
-                <TableCell>{p.nroOrden ?? <span className="text-muted-foreground">Sin orden</span>}</TableCell>
-                <TableCell>{p.cliente}</TableCell>
-                <TableCell>{new Date(p.fecha).toLocaleDateString('es-PE')}</TableCell>
-                <TableCell>{soles(p.total)}</TableCell>
-                <TableCell>
-                  <EtiquetaEstado tono={TONO_ESTADO[p.estado]} punto>
-                    {ESTADO[p.estado]}
-                  </EtiquetaEstado>
-                  {p.facturada && <span className="text-muted-foreground"> · facturada</span>}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-1">
-                    <Button variant="secondary" size="sm" onClick={() => void verDetalle(p.id)}>
-                      <EyeIcon /> Ver
-                    </Button>
-                    {acciones.length > 0 && <MenuAcciones etiqueta={`Más acciones de ${p.nroProforma}`} acciones={acciones} />}
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
+          {proformas.map((p) => (
+            <TableRow key={p.id}>
+              <TableCell>{p.nroProforma}</TableCell>
+              <TableCell>{p.nroOrden ?? <span className="text-muted-foreground">Sin orden</span>}</TableCell>
+              <TableCell>{p.cliente}</TableCell>
+              <TableCell>{new Date(p.fecha).toLocaleDateString('es-PE')}</TableCell>
+              <TableCell>{soles(p.total)}</TableCell>
+              <TableCell>
+                <EtiquetaEstado tono={TONO_ESTADO[p.estado]} punto>
+                  {ESTADO[p.estado]}
+                </EtiquetaEstado>
+                {p.facturada && <span className="text-muted-foreground"> · facturada</span>}
+              </TableCell>
+              <TableCell className="text-right">
+                <MenuAcciones etiqueta={`Acciones de ${p.nroProforma}`} acciones={accionesDe(p)} />
+              </TableCell>
+            </TableRow>
+          ))}
         </TablaDatos>
       </div>
 
-      {/* INT_084_DETALLE: modal de solo lectura (RN-VEN-03) */}
+      {/* INT_084_DETALLE: solo lectura (RN-VEN-03) */}
       {detalle && (
-        <Dialogo
-          ancho="amplio"
-          titulo={
-            <span className="flex flex-wrap items-center gap-2">
-              Proforma {detalle.nroProforma}
-              <EtiquetaEstado tono={TONO_ESTADO[detalle.estado]} punto>
-                {ESTADO[detalle.estado]}
-              </EtiquetaEstado>
-            </span>
+        <DialogoDetalle
+          icono={FileTextIcon}
+          titulo={`Proforma ${detalle.nroProforma}`}
+          subtitulo={new Date(detalle.fecha).toLocaleString('es-PE')}
+          estado={
+            <EtiquetaEstado tono={TONO_ESTADO[detalle.estado]} punto>
+              {ESTADO[detalle.estado]}
+            </EtiquetaEstado>
           }
-          descripcion={
-            <>
-              {detalle.nroOrden ? `Orden ${detalle.nroOrden} · Placa ${detalle.placa ?? '—'} · ` : ''}
-              {detalle.cliente} · {new Date(detalle.fecha).toLocaleString('es-PE')}
-            </>
-          }
+          secciones={[
+            {
+              campos: [
+                { etiqueta: 'Cliente', valor: detalle.cliente },
+                { etiqueta: 'Documento', valor: detalle.documentoCliente },
+                { etiqueta: 'Orden', valor: detalle.nroOrden },
+                { etiqueta: 'Placa', valor: detalle.placa },
+              ],
+            },
+          ]}
           alCerrar={() => setDetalle(null)}
-          pie={
-            <Button variant="secondary" onClick={() => setDetalle(null)}>
-              Cerrar
-            </Button>
-          }
         >
-          <div className="overflow-hidden rounded-lg border">
-            <Table>
-              <TableHeader className="bg-muted/40">
-                <TableRow>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Código</TableHead>
-                  <TableHead>Descripción</TableHead>
-                  <TableHead>Cantidad</TableHead>
-                  <TableHead>Costo unitario</TableHead>
-                  <TableHead className="text-right">Subtotal</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {detalle.partidas.map((p, i) => (
-                  <TableRow key={i}>
-                    <TableCell>{p.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</TableCell>
-                    <TableCell>{p.codigo ?? '—'}</TableCell>
-                    <TableCell className="whitespace-normal">{p.descripcion}</TableCell>
-                    <TableCell>{p.cantidad}</TableCell>
-                    <TableCell>{soles(p.costoUnitario)}</TableCell>
-                    <TableCell className="text-right">{soles(p.subtotal)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={5}>Op. gravada</TableCell>
-                  <TableCell className="text-right">{soles(detalle.subtotal)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={5}>IGV (18 %)</TableCell>
-                  <TableCell className="text-right">{soles(detalle.igv)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableHead colSpan={5} className="text-sm text-foreground">
-                    Costo total presupuestado
-                  </TableHead>
-                  <TableHead className="text-right text-sm text-foreground">{soles(detalle.total)}</TableHead>
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </div>
-        </Dialogo>
+          <TablaDatos
+            columnas={['Tipo', 'Código', 'Descripción', 'Cantidad', 'Costo unitario', { contenido: 'Subtotal', className: 'text-right' }]}
+            filas={detalle.partidas.length}
+            pie={<PieTotales span={5} subtotal={detalle.subtotal} igv={detalle.igv} total={detalle.total} />}
+          >
+            {detalle.partidas.map((p, i) => (
+              <TableRow key={i}>
+                <TableCell>{p.tipo === 'REPUESTO' ? 'Repuesto' : 'Servicio'}</TableCell>
+                <TableCell>{p.codigo ?? '—'}</TableCell>
+                <TableCell className="whitespace-normal">{p.descripcion}</TableCell>
+                <TableCell>{p.cantidad}</TableCell>
+                <TableCell>{soles(p.costoUnitario)}</TableCell>
+                <TableCell className="text-right">{soles(p.subtotal)}</TableCell>
+              </TableRow>
+            ))}
+          </TablaDatos>
+        </DialogoDetalle>
       )}
 
-      {/* LBL-04: confirmación de eliminación (ILA-0086) */}
+      {/* ILA-0086: confirmación de eliminación */}
       {eliminando && (
-        <Dialogo
+        <DialogoConfirmacion
           titulo="Eliminar proforma"
-          alCerrar={() => setEliminando(null)}
-          pie={
+          descripcion={
             <>
-              <Button variant="secondary" onClick={() => setEliminando(null)}>
-                Cancelar
-              </Button>
-              <Button variant="destructive" onClick={() => void confirmarEliminacion()}>
-                Eliminar definitivamente
-              </Button>
+              ¿Eliminar la proforma <strong>{eliminando.nroProforma}</strong> ({eliminando.cliente}, {soles(eliminando.total)}) y todas sus partidas?
+              Esta acción no se puede deshacer.
             </>
           }
-        >
-          <p className="text-sm">
-            ¿Eliminar la proforma <strong>{eliminando.nroProforma}</strong> ({eliminando.cliente}, {soles(eliminando.total)})
-            y todas sus partidas? Esta acción no se puede deshacer.
-          </p>
-        </Dialogo>
+          etiquetaConfirmar="Eliminar definitivamente"
+          procesando={borrando}
+          alConfirmar={() => void confirmarEliminacion()}
+          alCerrar={() => setEliminando(null)}
+        />
       )}
     </section>
   );

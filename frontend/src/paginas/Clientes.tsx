@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { HistoryIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, UserMinusIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { HistoryIcon, EyeIcon, PencilIcon, SearchIcon, UserMinusIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, leerErrorApi, type ErrorApi } from '../api/cliente';
 import type { Cliente, EstadoCliente, HistorialCliente, Usuario } from '../tipos';
 import { Alerta } from '@/componentes/Alerta';
-import { Dialogo } from '@/componentes/Dialogo';
+import { BotonNuevo } from '@/componentes/BotonNuevo';
+import { Campo } from '@/componentes/Campo';
+import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
+import { DialogoDetalle } from '@/componentes/DialogoDetalle';
+import { DialogoFormulario } from '@/componentes/DialogoFormulario';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EtiquetaEstado, type Tono } from '@/componentes/EtiquetaEstado';
 import { MenuAcciones, type Accion } from '@/componentes/MenuAcciones';
 import { TablaDatos } from '@/componentes/TablaDatos';
 import { Button } from '@/componentes/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/componentes/ui/card';
 import { Input } from '@/componentes/ui/input';
-import { Label } from '@/componentes/ui/label';
 import { NativeSelect } from '@/componentes/ui/native-select';
-import { Spinner } from '@/componentes/ui/spinner';
 import { Tabs, TabsList, TabsTrigger } from '@/componentes/ui/tabs';
 import { TableCell, TableRow } from '@/componentes/ui/table';
 
@@ -77,7 +79,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   const [form, setForm] = useState<Formulario>(VACIO);
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const [exito, setExito] = useState<string | null>(null);
 
   // Modales
   const [detalle, setDetalle] = useState<Cliente | null>(null);
@@ -87,6 +88,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
     null,
   );
   const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const [procesando, setProcesando] = useState(false);
 
   const cargar = useCallback(async (texto: string, estado: '' | EstadoCliente) => {
     try {
@@ -111,7 +113,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   const recargar = () => cargar(busqueda.trim(), filtroEstado);
 
   const abrirRegistro = () => {
-    setExito(null);
     setError(null);
     setEditando(null);
     setForm(VACIO);
@@ -120,7 +121,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
 
   // BTN-03 Editar: carga los datos vigentes (INT-052)
   const abrirEdicion = (c: Cliente) => {
-    setExito(null);
     setError(null);
     setEditando(c);
     setForm({
@@ -132,7 +132,6 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
       direccion: c.direccion ?? '',
     });
     setMostrarFormulario(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // BTN-02 Cancelar: descarta los datos sin tocar la base de datos.
@@ -144,10 +143,8 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   };
 
   // BTN-01 Guardar / Guardar cambios
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault();
+  const guardar = async () => {
     setError(null);
-    setExito(null);
     setGuardando(true);
     // En edición, un cliente del taller sin documento puede seguir sin él si se deja vacío.
     const datos = { ...form, tipoDocumento: form.numeroDocumento.trim() ? form.tipoDocumento : '' };
@@ -155,7 +152,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
       const r = editando
         ? await api.put<{ mensaje: string }>(`/clientes/${editando.id}`, { ...datos, version: editando.version })
         : await api.post<{ mensaje: string }>('/clientes', datos);
-      setExito(r.data.mensaje); // MSG-101 / MSG-104
+      toast.success(r.data.mensaje);
       cancelar();
       await recargar();
     } catch (err) {
@@ -188,15 +185,18 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   const confirmarCambioEstado = async () => {
     if (!confirmando) return;
     setErrorAccion(null);
+    setProcesando(true);
     try {
       const { cliente, accion } = confirmando;
       const r = await api.post<{ mensaje: string }>(`/clientes/${cliente.id}/${accion}`, { version: cliente.version });
       setConfirmando(null);
-      setExito(r.data.mensaje); // MSG-105
+      toast.success(r.data.mensaje);
       await recargar();
     } catch (err) {
       const e = leerErrorApi(err);
-      setErrorAccion(e.mensaje); // MSG-106
+      setErrorAccion(e.mensaje);
+    } finally {
+      setProcesando(false);
     }
   };
 
@@ -204,6 +204,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
   const sinDocumentoPrevio = editando !== null && editando.numeroDocumento === null;
 
   const accionesDe = (c: Cliente): Accion[] => [
+    { etiqueta: 'Ver detalle', icono: EyeIcon, alSeleccionar: () => void verDetalle(c) },
     { etiqueta: 'Historial', icono: HistoryIcon, alSeleccionar: () => void verHistorial(c) },
     { etiqueta: 'Editar', icono: PencilIcon, deshabilitada: mostrarFormulario, alSeleccionar: () => abrirEdicion(c) },
     ...(esGerente
@@ -221,93 +222,52 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
       : []),
   ];
 
-  const campoTexto = (
-    clave: keyof Formulario,
-    etiqueta: React.ReactNode,
-    atributos: Omit<React.ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'> = {},
-  ) => (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={`cliente-${clave}`}>{etiqueta}</Label>
-      <Input
-        id={`cliente-${clave}`}
-        value={form[clave]}
-        onChange={(e) => setForm({ ...form, [clave]: e.target.value })}
-        aria-invalid={error?.campo === clave || undefined}
-        {...atributos}
-      />
-    </div>
+  const campoTexto = (clave: keyof Formulario, etiqueta: string, atributos: Omit<React.ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'> = {}) => (
+    <Campo id={`cliente-${clave}`} etiqueta={etiqueta}>
+      <Input value={form[clave]} onChange={(e) => setForm({ ...form, [clave]: e.target.value })} aria-invalid={error?.campo === clave || undefined} {...atributos} />
+    </Campo>
   );
-  const opcional = <span className="font-normal text-muted-foreground">(opcional)</span>;
-
   return (
     <section className="flex flex-col gap-6">
-      <EncabezadoPagina
-        icono={UsersIcon}
-        titulo="Clientes"
-        acciones={
-          !mostrarFormulario && (
-            <Button onClick={abrirRegistro}>
-              <PlusIcon /> Registrar cliente
-            </Button>
-          )
-        }
-      />
-
-      {exito && <Alerta tono="exito">{exito}</Alerta>}
+      <EncabezadoPagina icono={UsersIcon} titulo="Clientes" acciones={<BotonNuevo entidad="cliente" onClick={abrirRegistro} />} />
 
       {mostrarFormulario && (
-        <Card>
-          <form onSubmit={guardar} noValidate className="flex flex-col gap-6">
-            <CardHeader>
-              <CardTitle>{editando ? `Editar cliente ${editando.nombre}` : 'Nuevo cliente'}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {sinDocumentoPrevio && (
-                <Alerta tono="aviso">
-                  Este cliente se registró en el taller sin documento. Complete su DNI o RUC para poder venderle una moto o
-                  emitirle un comprobante.
-                </Alerta>
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="cliente-tipoDocumento">Tipo de documento</Label>
-                  <NativeSelect
-                    id="cliente-tipoDocumento"
-                    value={form.tipoDocumento}
-                    onChange={(e) => setForm({ ...form, tipoDocumento: e.target.value })}
-                    aria-invalid={error?.campo === 'tipoDocumento' || undefined}
-                  >
-                    <option value="DNI">DNI (persona natural)</option>
-                    <option value="RUC">RUC (persona jurídica)</option>
-                  </NativeSelect>
-                </div>
-                {campoTexto('numeroDocumento', 'N.° de documento', {
-                  inputMode: 'numeric',
-                  maxLength: 11,
-                  placeholder: esRuc ? '11 dígitos' : '8 dígitos',
-                })}
-                {campoTexto('nombre', esRuc ? 'Razón social' : 'Nombres y apellidos', { maxLength: 150 })}
-                {campoTexto('telefono', <>Teléfono / celular {opcional}</>, { inputMode: 'tel', placeholder: '9XXXXXXXX' })}
-                {campoTexto('correo', <>Correo electrónico {opcional}</>, { type: 'email', maxLength: 100 })}
-                {campoTexto('direccion', <>{esRuc ? 'Dirección fiscal' : 'Dirección domiciliaria'} {opcional}</>, { maxLength: 200 })}
-              </div>
-              {error && (
-                <Alerta tono="error">
-                  {error.mensaje}
-                </Alerta>
-              )}
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="secondary" onClick={cancelar} disabled={guardando}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={guardando}>
-                  {guardando && <Spinner />}
-                  {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar'}
-                </Button>
-              </div>
-            </CardContent>
-          </form>
-        </Card>
+        <DialogoFormulario
+          titulo={editando ? `Editar cliente ${editando.nombre}` : 'Nuevo cliente'}
+          icono={editando ? PencilIcon : UserPlusIcon}
+          etiquetaEnviar={editando ? 'Guardar cambios' : 'Guardar'}
+          enviando={guardando}
+          error={error?.mensaje}
+          alCerrar={cancelar}
+          alEnviar={() => void guardar()}
+        >
+          {sinDocumentoPrevio && (
+            <Alerta tono="aviso">
+              Este cliente se registró en el taller sin documento. Complete su DNI o RUC para poder venderle una moto o emitirle un comprobante.
+            </Alerta>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo id="cliente-tipoDocumento" etiqueta="Tipo de documento">
+              <NativeSelect
+                value={form.tipoDocumento}
+                onChange={(e) => setForm({ ...form, tipoDocumento: e.target.value })}
+                aria-invalid={error?.campo === 'tipoDocumento' || undefined}
+              >
+                <option value="DNI">DNI (persona natural)</option>
+                <option value="RUC">RUC (persona jurídica)</option>
+              </NativeSelect>
+            </Campo>
+            {campoTexto('numeroDocumento', 'N.° de documento', {
+              inputMode: 'numeric',
+              maxLength: 11,
+              placeholder: esRuc ? '11 dígitos' : '8 dígitos',
+            })}
+            {campoTexto('nombre', esRuc ? 'Razón social' : 'Nombres y apellidos', { maxLength: 150 })}
+            {campoTexto('telefono', 'Teléfono / celular (opcional)', { inputMode: 'tel', placeholder: '9XXXXXXXX' })}
+            {campoTexto('correo', 'Correo electrónico (opcional)', { type: 'email', maxLength: 100 })}
+            {campoTexto('direccion', `${esRuc ? 'Dirección fiscal' : 'Dirección domiciliaria'} (opcional)`, { maxLength: 200 })}
+          </div>
+        </DialogoFormulario>
       )}
 
       <div className="flex flex-col gap-3">
@@ -337,7 +297,7 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
             <option value="">Todos</option>
           </NativeSelect>
           <Button type="submit">
-            <SearchIcon /> Buscar
+            <SearchIcon data-icon="inline-start" /> Buscar
           </Button>
         </form>
         {errorListado && <Alerta tono="error">{errorListado}</Alerta>}
@@ -370,13 +330,8 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
                   {ETIQUETA_ESTADO[c.estado]}
                 </EtiquetaEstado>
               </TableCell>
-              <TableCell>
-                <div className="flex items-center justify-end gap-1">
-                  <Button variant="secondary" size="sm" onClick={() => void verDetalle(c)}>
-                    <EyeIcon /> Ver detalle
-                  </Button>
-                  <MenuAcciones etiqueta={`Más acciones de ${c.nombre}`} acciones={accionesDe(c)} />
-                </div>
+              <TableCell className="text-right">
+                <MenuAcciones etiqueta={`Acciones de ${c.nombre}`} acciones={accionesDe(c)} />
               </TableCell>
             </TableRow>
           ))}
@@ -385,46 +340,43 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
 
       {/* INT_051_DETALLE: solo lectura (RN-CLI-03) */}
       {detalle && (
-        <Dialogo titulo="Ficha del cliente" alCerrar={() => setDetalle(null)} pie={<Button onClick={() => setDetalle(null)}>Cerrar</Button>}>
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-            {[
-              ['Documento', detalle.numeroDocumento ? `${detalle.tipoDocumento} ${detalle.numeroDocumento}` : 'Sin documento'],
-              [detalle.tipoDocumento === 'RUC' ? 'Razón social' : 'Nombres y apellidos', detalle.nombre],
-              ['Teléfono', detalle.telefono ?? '—'],
-              ['Correo', detalle.correo ?? '—'],
-              ['Dirección', detalle.direccion ?? '—'],
-            ].map(([etiqueta, valor]) => (
-              <div key={etiqueta} className="contents">
-                <dt className="font-medium text-muted-foreground">{etiqueta}</dt>
-                <dd className="break-words">{valor}</dd>
-              </div>
-            ))}
-            <dt className="font-medium text-muted-foreground">Estado</dt>
-            <dd>
-              <EtiquetaEstado tono={tonoDe(detalle.estado)} punto>
-                {ETIQUETA_ESTADO[detalle.estado]}
-              </EtiquetaEstado>
-            </dd>
-            <dt className="font-medium text-muted-foreground">Registrado el</dt>
-            <dd>{fecha(detalle.fechaRegistro)}</dd>
-          </dl>
-        </Dialogo>
+        <DialogoDetalle
+          icono={UsersIcon}
+          titulo="Ficha del cliente"
+          subtitulo={detalle.nombre}
+          estado={
+            <EtiquetaEstado tono={tonoDe(detalle.estado)} punto>
+              {ETIQUETA_ESTADO[detalle.estado]}
+            </EtiquetaEstado>
+          }
+          secciones={[
+            {
+              campos: [
+                { etiqueta: 'Documento', valor: detalle.numeroDocumento ? `${detalle.tipoDocumento} ${detalle.numeroDocumento}` : 'Sin documento' },
+                { etiqueta: detalle.tipoDocumento === 'RUC' ? 'Razón social' : 'Nombres y apellidos', valor: detalle.nombre },
+                { etiqueta: 'Teléfono', valor: detalle.telefono },
+                { etiqueta: 'Correo', valor: detalle.correo },
+                { etiqueta: 'Dirección', valor: detalle.direccion, completo: true },
+                { etiqueta: 'Registrado el', valor: fecha(detalle.fechaRegistro) },
+              ],
+            },
+          ]}
+          alCerrar={() => setDetalle(null)}
+        />
       )}
 
       {/* INT-055: historial vehicular y comercial (CU-CLI-05) */}
       {historial && (
-        <Dialogo
+        <DialogoDetalle
+          icono={HistoryIcon}
           ancho="extra"
-          titulo={
-            <span className="flex flex-wrap items-center gap-2">
-              Historial de {historial.cliente.nombre}
-              <EtiquetaEstado tono={tonoDe(historial.cliente.estado)} punto>
-                {ETIQUETA_ESTADO[historial.cliente.estado]}
-              </EtiquetaEstado>
-            </span>
+          titulo={`Historial de ${historial.cliente.nombre}`}
+          estado={
+            <EtiquetaEstado tono={tonoDe(historial.cliente.estado)} punto>
+              {ETIQUETA_ESTADO[historial.cliente.estado]}
+            </EtiquetaEstado>
           }
           alCerrar={() => setHistorial(null)}
-          pie={<Button onClick={() => setHistorial(null)}>Cerrar</Button>}
         >
           <Tabs value={pestana} onValueChange={(v) => setPestana(v as Pestana)}>
             <TabsList>
@@ -436,32 +388,26 @@ export default function Clientes({ usuario }: { usuario?: Usuario }) {
             </TabsList>
           </Tabs>
           <TablaHistorial historial={historial} pestana={pestana} />
-        </Dialogo>
+        </DialogoDetalle>
       )}
 
-      {/* LBL-04: confirmación de la baja lógica */}
+      {/* LBL-04: confirmación de la baja lógica (o de la reactivación) */}
       {confirmando && (
-        <Dialogo
+        <DialogoConfirmacion
           titulo={confirmando.accion === 'inhabilitar' ? 'Inhabilitar cliente' : 'Reactivar cliente'}
-          alCerrar={() => setConfirmando(null)}
-          pie={
-            <>
-              <Button variant="secondary" onClick={() => setConfirmando(null)}>
-                Cancelar
-              </Button>
-              <Button variant={confirmando.accion === 'inhabilitar' ? 'destructive' : 'default'} onClick={() => void confirmarCambioEstado()}>
-                {confirmando.accion === 'inhabilitar' ? 'Confirmar inhabilitación' : 'Confirmar reactivación'}
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm">
-            {confirmando.accion === 'inhabilitar'
+          descripcion={
+            confirmando.accion === 'inhabilitar'
               ? `¿Confirma la baja lógica de ${confirmando.cliente.nombre}? No podrá asociarse a nuevas ventas ni órdenes de servicio, pero su historial se conserva.`
-              : `¿Reactivar a ${confirmando.cliente.nombre}? Podrá volver a asociarse a ventas y órdenes de servicio.`}
-          </p>
-          {errorAccion && <Alerta tono="error">{errorAccion}</Alerta>}
-        </Dialogo>
+              : `¿Reactivar a ${confirmando.cliente.nombre}? Podrá volver a asociarse a ventas y órdenes de servicio.`
+          }
+          destructiva={confirmando.accion === 'inhabilitar'}
+          etiquetaConfirmar={confirmando.accion === 'inhabilitar' ? 'Confirmar inhabilitación' : 'Confirmar reactivación'}
+          etiquetaProcesando="Procesando…"
+          procesando={procesando}
+          error={errorAccion}
+          alConfirmar={() => void confirmarCambioEstado()}
+          alCerrar={() => setConfirmando(null)}
+        />
       )}
     </section>
   );
