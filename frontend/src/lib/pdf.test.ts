@@ -23,6 +23,10 @@ describe('calcularCortes', () => {
     expect(calcularCortes(2500, 1000, [300, 900, 1200, 1900, 2100, 2500])).toEqual([0, 900, 1900, 2500]);
   });
 
+  it('no deja una página final solo con el margen inferior de la hoja', () => {
+    expect(calcularCortes(2050, 1000, [900, 1850])).toEqual([0, 900, 1900]);
+  });
+
   it('corta a la altura de la página si ningún bloque cabe entero', () => {
     expect(calcularCortes(2500, 1000, [2500])).toEqual([0, 1000, 2000, 2500]);
   });

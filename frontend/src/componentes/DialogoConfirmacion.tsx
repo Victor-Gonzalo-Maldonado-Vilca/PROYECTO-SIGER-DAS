@@ -10,8 +10,6 @@ interface DialogoConfirmacionProps {
   descripcion?: ReactNode;
   etiquetaConfirmar?: string;
   etiquetaProcesando?: string;
-  // Respuesta negativa cuando el diálogo es una pregunta (por ejemplo, "No").
-  etiquetaCancelar?: string;
   procesando?: boolean;
   error?: string | null;
   // Las acciones no destructivas (aprobar, enviar) usan el botón primario.
@@ -30,7 +28,6 @@ export function DialogoConfirmacion({
   descripcion,
   etiquetaConfirmar = 'Eliminar',
   etiquetaProcesando = 'Eliminando…',
-  etiquetaCancelar = 'Cancelar',
   procesando = false,
   error,
   destructiva = true,
@@ -53,7 +50,7 @@ export function DialogoConfirmacion({
       pie={
         <>
           <Button ref={cancelar} variant="secondary" disabled={procesando} onClick={alCerrar}>
-            {etiquetaCancelar}
+            Cancelar
           </Button>
           <Button variant={destructiva ? 'destructive' : 'default'} disabled={procesando} onClick={alConfirmar}>
             {procesando && <Spinner data-icon="inline-start" aria-hidden="true" />}

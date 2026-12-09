@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/cliente';
+import { descargarArchivo, generarPdf } from '@/lib/pdf';
 import ReportesFinancieros from './ReportesFinancieros';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/pdf', () => ({ generarPdf: vi.fn(), descargarArchivo: vi.fn() }));
 vi.mock('../api/cliente', async (original) => ({
   ...(await original<typeof import('../api/cliente')>()),
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -138,11 +141,9 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Reportes financieros' })).toBeTruthy();
   });
 
-  it('Imprimir abre la impresión y, si se confirma que se completó, la registra y muestra MSG-143', async () => {
+  it('Imprimir abre la impresión del navegador sin preguntar, sin registrar y sin mensaje (S30)', async () => {
     const { toast } = await import('sonner');
-    // La impresión se abre antes de registrar nada en el servidor.
-    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => expect(api.post).not.toHaveBeenCalled());
-    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: MSG_143 } });
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
     const usuario = userEvent.setup();
     montarConDetalle();
 
@@ -151,37 +152,39 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
     await usuario.click(screen.getByRole('button', { name: 'Imprimir' }));
 
     await waitFor(() => expect(imprimir).toHaveBeenCalledOnce());
-    const pregunta = await screen.findByRole('alertdialog', { name: '¿Se completó la impresión?' });
-    await usuario.click(within(pregunta).getByRole('button', { name: 'Sí, se completó' }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(MSG_143));
-    expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/impresion');
     expect(screen.queryByRole('alertdialog')).toBeNull();
-  });
-
-  it('si la impresión o la exportación se cancela, no se registra ni aparece MSG-143', async () => {
-    const { toast } = await import('sonner');
-    vi.spyOn(window, 'print').mockImplementation(() => {});
-    const usuario = userEvent.setup();
-    montarConDetalle();
-
-    await abrirMenu(usuario, 'Ver');
-    await screen.findByRole('article', { name: 'Reporte financiero RF-0004' });
-    for (const [boton, pregunta] of [
-      ['Imprimir', '¿Se completó la impresión?'],
-      ['Exportar PDF', '¿Se completó la exportación?'],
-    ]) {
-      await usuario.click(screen.getByRole('button', { name: boton }));
-      const dialogo = await screen.findByRole('alertdialog', { name: pregunta });
-      await usuario.click(within(dialogo).getByRole('button', { name: 'No' }));
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    }
     expect(api.post).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('Exportar PDF registra la exportación y usa la misma vista ("Guardar como PDF")', async () => {
+  it('Exportar PDF genera el PDF de la hoja, registra la exportación, descarga el archivo y solo entonces muestra MSG-143', async () => {
+    const { toast } = await import('sonner');
     const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
-    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: 'Exportación registrada.', nombreArchivo: 'x.pdf', contenido: '' } });
+    const archivo = new Blob(['%PDF'], { type: 'application/pdf' });
+    vi.mocked(generarPdf).mockImplementation(async () => {
+      expect(api.post).not.toHaveBeenCalled();
+      return archivo;
+    });
+    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: MSG_143, nombreArchivo: 'RF-0004.pdf', contenido: '' } });
+    vi.mocked(descargarArchivo).mockImplementation(() => expect(toast.success).not.toHaveBeenCalled());
+    const usuario = userEvent.setup();
+    montarConDetalle();
+
+    await abrirMenu(usuario, 'Ver');
+    const hoja = await screen.findByRole('article', { name: 'Reporte financiero RF-0004' });
+    await usuario.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(MSG_143));
+    expect(generarPdf).toHaveBeenCalledExactlyOnceWith(hoja);
+    expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/pdf');
+    expect(descargarArchivo).toHaveBeenCalledExactlyOnceWith(archivo, 'RF-0004.pdf');
+    expect(imprimir).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('si el PDF no se puede generar, no se registra, no se descarga y se muestra el error', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(generarPdf).mockRejectedValue(new Error('canvas'));
     const usuario = userEvent.setup();
     montarConDetalle();
 
@@ -189,22 +192,55 @@ describe('ReportesFinancieros: vista interna del reporte', () => {
     await screen.findByRole('article', { name: 'Reporte financiero RF-0004' });
     await usuario.click(screen.getByRole('button', { name: 'Exportar PDF' }));
 
-    await waitFor(() => expect(imprimir).toHaveBeenCalledOnce());
-    await usuario.click(within(await screen.findByRole('alertdialog', { name: '¿Se completó la exportación?' })).getByRole('button', { name: 'Sí, se completó' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/pdf'));
+    expect(await screen.findByText('No se pudo generar el PDF. Inténtalo de nuevo.')).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(descargarArchivo).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('Imprimir desde el menú de la fila abre primero la vista y luego imprime', async () => {
+  it('si el registro de la exportación falla, no se descarga y se muestra el error del servidor', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(generarPdf).mockResolvedValue(new Blob(['%PDF']));
+    const respuesta = { status: 404, data: { mensaje: 'Reporte no encontrado.' } };
+    vi.mocked(api.post).mockRejectedValue(new AxiosError('404', 'ERR_BAD_REQUEST', undefined, undefined, respuesta as never));
+    const usuario = userEvent.setup();
+    montarConDetalle();
+
+    await abrirMenu(usuario, 'Ver');
+    await screen.findByRole('article', { name: 'Reporte financiero RF-0004' });
+    await usuario.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledOnce());
+    expect(await screen.findByText('Reporte no encontrado.')).toBeTruthy();
+    expect(descargarArchivo).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('Imprimir desde el menú de la fila abre primero la vista y luego imprime, sin preguntar', async () => {
     const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
-    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: 'Impresión registrada.' } });
     const usuario = userEvent.setup();
     montarConDetalle();
 
     await abrirMenu(usuario, 'Imprimir');
 
     await waitFor(() => expect(imprimir).toHaveBeenCalledOnce());
-    await usuario.click(within(await screen.findByRole('alertdialog', { name: '¿Se completó la impresión?' })).getByRole('button', { name: 'Sí, se completó' }));
-    await waitFor(() => expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/impresion'));
+    expect(await screen.findByRole('article', { name: 'Reporte financiero RF-0004' })).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('Exportar PDF desde el menú de la fila abre la vista y descarga el PDF', async () => {
+    const { toast } = await import('sonner');
+    vi.mocked(generarPdf).mockResolvedValue(new Blob(['%PDF']));
+    vi.mocked(api.post).mockResolvedValue({ data: { mensaje: MSG_143, nombreArchivo: 'RF-0004.pdf', contenido: '' } });
+    const usuario = userEvent.setup();
+    montarConDetalle();
+
+    await abrirMenu(usuario, 'Exportar PDF');
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(MSG_143));
+    expect(api.post).toHaveBeenCalledExactlyOnceWith('/reportes/4/pdf');
+    expect(descargarArchivo).toHaveBeenCalledOnce();
     expect(await screen.findByRole('article', { name: 'Reporte financiero RF-0004' })).toBeTruthy();
   });
 });

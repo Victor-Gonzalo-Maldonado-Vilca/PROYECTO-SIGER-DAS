@@ -1,24 +1,28 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, FileDownIcon, PrinterIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { toast } from 'sonner';
 import { api, leerErrorApi } from '../api/cliente';
 import type { ReporteCompleto } from '../tipos';
 import { ResumenReporte } from './ResumenReporte';
 import { Alerta } from '@/componentes/Alerta';
-import { DialogoConfirmacion } from '@/componentes/DialogoConfirmacion';
 import { IconoSiger } from '@/componentes/IconoSiger';
 import { Button } from '@/componentes/ui/button';
 import { Skeleton } from '@/componentes/ui/skeleton';
+import { Spinner } from '@/componentes/ui/spinner';
 import { cn } from '@/lib/utils';
 import { soles } from '@/lib/formato';
+import { descargarArchivo, generarPdf } from '@/lib/pdf';
 
-// ILA-0061 y ILA-0062: vista interna del reporte; Imprimir y Exportar PDF usan la impresión del navegador (S19, L28).
+// ILA-0061 y ILA-0062: vista interna del reporte; Imprimir usa el diálogo del navegador y Exportar PDF descarga el archivo (S30).
 
 export type AccionReporte = 'imprimir' | 'exportar';
 
 const dia = (fecha: string) => fecha.split('-').reverse().join('/');
 const PERIODO = { SEMANAL: 'Semanal', MENSUAL: 'Mensual' } as const;
+
+// Distingue un fallo al armar el PDF en el navegador de un fallo del servidor.
+class ErrorGeneracionPdf extends Error {}
 
 interface VistaReporteProps {
   id: number;
@@ -32,31 +36,38 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
     queryKey: ['reportes', 'detalle', id],
     queryFn: async () => (await api.get<ReporteCompleto>(`/reportes/${id}`)).data,
   });
-  const [porConfirmar, setPorConfirmar] = useState<AccionReporte | null>(null);
-  // Registra la impresión o la exportación en el servidor, que responde con MSG-143.
-  const registrar = useMutation({
-    mutationFn: async (accion: AccionReporte) =>
-      (await api.post<{ mensaje: string }>(`/reportes/${id}/${accion === 'imprimir' ? 'impresion' : 'pdf'}`)).data,
-    onSuccess: (r) => {
-      toast.success(r.mensaje); // MSG-143
-      setPorConfirmar(null);
-    },
-  });
-  // El navegador no informa si el diálogo de impresión se confirmó o se canceló, por eso se pregunta al cerrarse (S29).
-  const abrirImpresion = (accion: AccionReporte) => {
-    registrar.reset();
-    window.print();
-    setPorConfirmar(accion);
-  };
-
   const reporte = detalle.data;
+  const hoja = useRef<HTMLElement>(null);
+
+  // Genera el PDF, registra la exportación y descarga; MSG-143 solo aparece si todo terminó (S30).
+  const exportar = useMutation({
+    mutationFn: async () => {
+      if (!hoja.current || !reporte) throw new ErrorGeneracionPdf();
+      const archivo = await generarPdf(hoja.current).catch(() => {
+        throw new ErrorGeneracionPdf();
+      });
+      const { data } = await api.post<{ mensaje: string; nombreArchivo?: string }>(`/reportes/${id}/pdf`);
+      descargarArchivo(archivo, data.nombreArchivo ?? `${reporte.codigo}.pdf`);
+      return data;
+    },
+    onSuccess: (r) => toast.success(r.mensaje), // MSG-143
+  });
+  const errorExportar = exportar.error
+    ? exportar.error instanceof ErrorGeneracionPdf
+      ? 'No se pudo generar el PDF. Inténtalo de nuevo.'
+      : leerErrorApi(exportar.error).mensaje
+    : null;
+
+  // El navegador no informa si se imprimió o se canceló: Imprimir no registra ni avisa (S30).
+  const ejecutar = (accion: AccionReporte) => (accion === 'imprimir' ? window.print() : exportar.mutate());
+
   const pendiente = useRef(accionInicial);
-  // Sincroniza con la impresión del navegador, que es externa a React.
+  // Sincroniza con la impresión del navegador y la descarga, que son externas a React.
   useEffect(() => {
     if (!reporte || !pendiente.current) return;
     const accion = pendiente.current;
     pendiente.current = undefined;
-    abrirImpresion(accion);
+    ejecutar(accion);
   });
 
   return (
@@ -67,54 +78,34 @@ export function VistaReporte({ id, accionInicial, alVolver }: VistaReporteProps)
           Volver a reportes
         </Button>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" disabled={!reporte || porConfirmar !== null} onClick={() => abrirImpresion('exportar')}>
-            <FileDownIcon data-icon="inline-start" />
-            Exportar PDF
+          <Button variant="secondary" disabled={!reporte || exportar.isPending} onClick={() => ejecutar('exportar')}>
+            {exportar.isPending ? <Spinner data-icon="inline-start" aria-hidden="true" /> : <FileDownIcon data-icon="inline-start" />}
+            {exportar.isPending ? 'Generando PDF…' : 'Exportar PDF'}
           </Button>
-          <Button disabled={!reporte || porConfirmar !== null} onClick={() => abrirImpresion('imprimir')}>
+          <Button disabled={!reporte || exportar.isPending} onClick={() => ejecutar('imprimir')}>
             <PrinterIcon data-icon="inline-start" />
             Imprimir
           </Button>
         </div>
       </div>
 
-      {detalle.error && (
-        <div className="no-imprimir">
-          <Alerta tono="error">{leerErrorApi(detalle.error).mensaje}</Alerta>
+      {(detalle.error || errorExportar) && (
+        <div className="no-imprimir mx-auto w-full max-w-[210mm]">
+          <Alerta tono="error">{detalle.error ? leerErrorApi(detalle.error).mensaje : errorExportar}</Alerta>
         </div>
       )}
 
       {!reporte ? (
         detalle.isPending && <Skeleton className="mx-auto h-[600px] w-full max-w-[210mm] rounded-xl" />
       ) : (
-        <DocumentoReporte reporte={reporte} />
-      )}
-
-      {porConfirmar && (
-        <DialogoConfirmacion
-          icono={porConfirmar === 'imprimir' ? PrinterIcon : FileDownIcon}
-          titulo={porConfirmar === 'imprimir' ? '¿Se completó la impresión?' : '¿Se completó la exportación?'}
-          descripcion={
-            porConfirmar === 'imprimir'
-              ? 'El navegador no avisa si se canceló. Solo se registra si el reporte se imprimió.'
-              : 'El navegador no avisa si se canceló. Solo se registra si el PDF se guardó.'
-          }
-          destructiva={false}
-          etiquetaConfirmar="Sí, se completó"
-          etiquetaProcesando="Registrando…"
-          etiquetaCancelar="No"
-          procesando={registrar.isPending}
-          error={registrar.error ? leerErrorApi(registrar.error).mensaje : null}
-          alConfirmar={() => registrar.mutate(porConfirmar)}
-          alCerrar={() => setPorConfirmar(null)}
-        />
+        <DocumentoReporte reporte={reporte} hoja={hoja} />
       )}
     </section>
   );
 }
 
-// Hoja A4 siempre en tema claro: lo que se ve es lo que se imprime o se guarda como PDF.
-function DocumentoReporte({ reporte }: { reporte: ReporteCompleto }) {
+// Hoja A4 siempre en tema claro: lo que se ve es lo que se imprime y lo que se captura para el PDF.
+function DocumentoReporte({ reporte, hoja }: { reporte: ReporteCompleto; hoja: RefObject<HTMLElement> }) {
   const suma = (campo: 'ingresos' | 'egresos' | 'utilidad') => reporte.detalle.reduce((t, f) => t + Math.round(f[campo] * 100), 0) / 100;
   const ingresos = suma('ingresos');
   const utilidad = suma('utilidad');
@@ -123,6 +114,7 @@ function DocumentoReporte({ reporte }: { reporte: ReporteCompleto }) {
 
   return (
     <article
+      ref={hoja}
       aria-label={`Reporte financiero ${reporte.codigo}`}
       className="documento-imprimible hoja-clara mx-auto flex w-full max-w-[210mm] flex-col gap-8 rounded-xl border bg-background p-8 text-foreground shadow-[var(--sombra-md)] sm:p-12"
     >

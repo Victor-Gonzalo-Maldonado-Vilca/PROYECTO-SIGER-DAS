@@ -9,10 +9,13 @@ const BLOQUES = 'header, footer, dl, figure, section, table, tr, h2, h3, p, [dat
 // Devuelve los puntos de corte [0, ..., total]: cada página termina en el último límite que cabe en ella.
 export function calcularCortes(total: number, alturaPagina: number, limites: number[]): number[] {
   const ordenados = [...new Set(limites)].filter((l) => l > 0 && l <= total).sort((a, b) => a - b);
+  const finContenido = ordenados[ordenados.length - 1] ?? total;
   const cortes = [0];
   let inicio = 0;
   while (total - inicio > alturaPagina) {
     const fin = inicio + alturaPagina;
+    // Si lo que queda de contenido cabe, se recorta el margen sobrante en vez de abrir otra página.
+    if (finContenido <= fin) return [...cortes, fin];
     const seguro = ordenados.filter((l) => l > inicio && l <= fin).pop();
     inicio = seguro ?? fin;
     cortes.push(inicio);
@@ -30,10 +33,19 @@ function medirLimites(elemento: HTMLElement): number[] {
   });
 }
 
+// Solo en la copia capturada: html2canvas separa los dígitos con cifras tabulares y pinta el fondo en las esquinas redondeadas.
+function prepararCopia(documento: Document, copia: HTMLElement) {
+  const estilo = documento.createElement('style');
+  estilo.textContent = '* { font-variant-numeric: normal !important; }';
+  documento.head.append(estilo);
+  copia.style.borderRadius = '0';
+  copia.style.boxShadow = 'none';
+}
+
 // Las librerías se cargan bajo demanda para no pesar en el resto de la aplicación.
 export async function generarPdf(elemento: HTMLElement): Promise<Blob> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
-  const lienzo = await html2canvas(elemento, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+  const lienzo = await html2canvas(elemento, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: prepararCopia });
 
   const escala = lienzo.height / (elemento.offsetHeight || lienzo.height);
   const pxPorMm = lienzo.width / UTIL.ancho;
