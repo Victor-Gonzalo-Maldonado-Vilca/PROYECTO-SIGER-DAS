@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SIGER</title>
+    <!-- Aplica el tema antes de pintar para evitar el destello claro (DESIGN.md §2). -->
+    <script>
+      try {
+        var t = localStorage.getItem('siger-tema');
+        var o = t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', o);
+        document.documentElement.style.colorScheme = o ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

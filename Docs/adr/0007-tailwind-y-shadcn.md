@@ -9,7 +9,7 @@
 
 ## Decisión
 
-Instalar Tailwind CSS y shadcn/ui en `frontend/`. Los átomos de shadcn se copian en `frontend/src/componentes/ui/` (el código queda en el repositorio, no en `node_modules`); las moléculas, organismos y la plantilla de pantalla se construyen encima, siguiendo [DESIGN.md](../../DESIGN.md). Los tokens viven como variables CSS en `frontend/src/index.css` con los nombres de shadcn. Dependencias nuevas: `tailwindcss` y su plugin de Vite, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`, los primitivos de Radix que pidan los componentes usados, `lucide-react` y `sonner` (toasts).
+Instalar Tailwind CSS y shadcn/ui en `frontend/`. Los átomos de shadcn se copian en `frontend/src/componentes/ui/` (el código queda en el repositorio, no en `node_modules`); las moléculas, organismos y la plantilla de pantalla se construyen encima, siguiendo [DESIGN.md](../../DESIGN.md). Los tokens viven como variables CSS en `frontend/src/index.css` con los nombres de shadcn. Dependencias nuevas: `tailwindcss` y su plugin de Vite, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`, los primitivos de Radix en su paquete unificado `radix-ui`, `lucide-react` y `sonner` (toasts); para pruebas, `@testing-library/user-event`, porque los menús de Radix responden a eventos de puntero que `fireEvent` no simula. Los componentes se escriben a mano a partir de shadcn/ui (estilo new-york, base Radix), sin `shadcn init`.
 
 ## Consecuencias
 
