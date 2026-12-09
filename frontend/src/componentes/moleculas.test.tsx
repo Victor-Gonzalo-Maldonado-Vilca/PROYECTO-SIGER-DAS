@@ -28,6 +28,15 @@ describe('Campo', () => {
     expect(screen.getByText('Como figura en el DNI.').id).toBe('nombre-ayuda');
   });
 
+  it('sin error conserva el aria-invalid que trae el control', () => {
+    render(
+      <Campo id="tipo" etiqueta="Tipo">
+        <Input aria-invalid={false} />
+      </Campo>,
+    );
+    expect(screen.getByLabelText('Tipo').getAttribute('aria-invalid')).toBe('false');
+  });
+
   it('con error marca el control y muestra el mensaje en lugar de la ayuda', () => {
     render(
       <Campo id="stock" etiqueta="Stock mínimo" ayuda="Unidades." error="MSG-105 El stock mínimo debe ser mayor que cero.">

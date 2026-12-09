@@ -19,7 +19,7 @@ export function Campo({ id, etiqueta, ayuda, error, requerido, className, childr
   const control = React.cloneElement(children, {
     id,
     required: requerido || undefined,
-    'aria-invalid': error ? true : undefined,
+    'aria-invalid': error ? true : children.props['aria-invalid'],
     'aria-describedby': idDescripcion,
   });
 
