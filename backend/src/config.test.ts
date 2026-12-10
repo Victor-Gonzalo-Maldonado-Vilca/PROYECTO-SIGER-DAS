@@ -54,6 +54,19 @@ describe('config: modo Dev y modo Prod', () => {
     );
   });
 
+  it('en modo Prod exige DB_HOST: no cae en silencio a localhost', async () => {
+    writeFileSync(join(dir, '.env.produccion'), 'DB_USER=u\nDB_PASSWORD=p\nJWT_SECRET=s\n');
+    await expect(cargarConfig('prod')).rejects.toThrow('Falta la variable de entorno DB_HOST');
+  });
+
+  it('en modo Prod el archivo manda sobre las variables ya exportadas en la terminal', async () => {
+    archivo('.env.produccion', 'neon');
+    await cargarConfig('prod');
+    process.env.DB_HOST = 'docker-local';
+    vi.resetModules();
+    expect((await import('./config')).config.db.host).toBe('neon');
+  });
+
   it('cualquier otro valor de SIGER_MODO se trata como modo Dev', async () => {
     archivo('.env', 'docker-local');
     archivo('.env.produccion', 'neon');
