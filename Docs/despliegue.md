@@ -26,7 +26,6 @@ Como el navegador solo habla con Vercel y Vercel reenvía `/api`, el frontend no
 | Frontend (Vercel) | https://siger-frontend-beryl.vercel.app |
 | Backend (Render) | https://siger-backend-r3do.onrender.com (salud: `/api/salud`) |
 | Base de datos (Neon) | Proyecto en AWS US East 1; la cadena de conexión solo está en Render y en `backend/.env.produccion` |
-| Ping (cron-job.org) | `GET https://siger-backend-r3do.onrender.com/api/salud` cada 10 min |
 
 Para cambiar algo en Render, Vercel o la organización hace falta ser admin del repositorio en GitHub.
 
