@@ -18,6 +18,17 @@ graph LR
 
 Como el navegador solo habla con Vercel y Vercel reenvía `/api`, el frontend no cambia y no hay problemas de CORS.
 
+## Despliegue actual
+
+| Pieza | URL o lugar |
+|---|---|
+| Repositorio | [`siger-das-unsa/PROYECTO-SIGER-DAS`](https://github.com/siger-das-unsa/PROYECTO-SIGER-DAS) (organización), rama `main` |
+| Frontend (Vercel) | https://siger-frontend-beryl.vercel.app |
+| Backend (Render) | https://siger-backend-r3do.onrender.com (salud: `/api/salud`) |
+| Base de datos (Neon) | Proyecto en AWS US East 1; la cadena de conexión solo está en Render y en `backend/.env.produccion` |
+
+Para cambiar algo en Render, Vercel o la organización hace falta ser admin del repositorio en GitHub.
+
 ## Límites del plan gratis
 
 | Servicio | Límite | Cómo se maneja |
@@ -43,7 +54,7 @@ Los usuarios `gerente`, `vendedor` y `mecanico` entran con la misma contraseña 
 
 ## 2. Render (backend)
 
-1. En [render.com](https://render.com): *New* → *Blueprint* → elige este repositorio y la rama `main`. Render lee `render.yaml`.
+1. En [render.com](https://render.com): *Blueprints* (barra lateral) → crea uno nuevo → conecta GitHub y elige este repositorio y la rama `main`. Render lee `render.yaml`. Si se crea con la URL pública del repositorio en vez de conectar GitHub, Render no vuelve a desplegar solo.
 2. Completa las variables que Render pide (salen de la cadena de Neon `postgresql://USUARIO:CONTRASEÑA@HOST/BASE?sslmode=require`):
 
    | Variable | Valor |
@@ -52,20 +63,20 @@ Los usuarios `gerente`, `vendedor` y `mecanico` entran con la misma contraseña 
    | `DB_NAME` | `BASE` de la cadena (por defecto `neondb`) |
    | `DB_USER` | `USUARIO` de la cadena |
    | `DB_PASSWORD` | `CONTRASEÑA` de la cadena |
-   | `CORS_ORIGIN` | URL de Vercel, por ejemplo `https://siger.vercel.app` (si aún no la tienes, ponla después del paso 3) |
+   | `CORS_ORIGIN` | URL de Vercel, por ejemplo `https://siger-frontend-beryl.vercel.app` (si aún no la tienes, ponla después del paso 3) |
 
    `render.yaml` ya fija `NODE_ENV=production`, `DB_SSL=true`, `DB_PORT=5432` y `JOB_INTERVALO_MS=1800000`, y Render genera `JWT_SECRET` solo.
 3. Espera el despliegue y abre `https://<servicio>.onrender.com/api/salud`: debe responder `{"estado":"ok","sistema":"SIGER"}`.
 
 ## 3. Vercel (frontend)
 
-1. Si la URL de Render no es `https://siger-backend.onrender.com`, cámbiala en `frontend/vercel.json` y súbela a `main`.
-2. En [vercel.com](https://vercel.com): *Add New* → *Project* → este repositorio, con **Root Directory** `frontend`. El resto lo toma de `vercel.json`.
+1. Si la URL de Render no es `https://siger-backend-r3do.onrender.com`, cámbiala en `frontend/vercel.json` y súbela a `main`.
+2. En [vercel.com](https://vercel.com): *Add New* → *Project* → *Import* este repositorio (no *Clone*, que crea una copia aparte que no recibe los cambios de `main`), con **Root Directory** `frontend`. El resto lo toma de `vercel.json`. Sin ese Root Directory, Vercel responde 404.
 3. Abre la URL de Vercel e inicia sesión. Si cambiaste `CORS_ORIGIN`, vuelve a desplegar el backend en Render.
 
 ## 4. Mantener despierto el backend
 
-En [cron-job.org](https://cron-job.org) crea un trabajo `GET https://<servicio>.onrender.com/api/salud` cada 10 minutos.
+En [cron-job.org](https://cron-job.org) crea un trabajo `GET https://<servicio>.onrender.com/api/salud` cada 10 minutos. Para comprobarlo, mira en *History* que las llamadas respondan 200 y abre la URL de Vercel tras más de 15 min sin uso: debe responder en segundos.
 
 ## Modo Prod en local
 
@@ -97,7 +108,9 @@ Los secretos (cadena de Neon, `JWT_SECRET`) solo van en el panel de Render. Nunc
 
 ## Volver a desplegar
 
-- Cada push a `main` despliega solo el backend (Render) y el frontend (Vercel).
+- Cada push a `main` despliega solo el backend (Render) y el frontend (Vercel), porque ambos están conectados al repositorio de la organización.
+- Para desplegar a mano: en Render, *Manual Deploy* → *Deploy latest commit*; en Vercel, *Deployments* → *Redeploy*.
+- Si cambias `CORS_ORIGIN` u otra variable en Render, vuelve a desplegar el backend para que la tome.
 - Un script nuevo de `db/init` **no** se aplica solo. Aplícalo a mano en Neon:
 
   ```bash
