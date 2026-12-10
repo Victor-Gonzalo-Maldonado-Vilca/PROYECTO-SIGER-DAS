@@ -121,6 +121,9 @@ async function iniciar() {
   const ds = crearFuenteDatos();
   await ds.initialize();
   console.log(`[SIGER] Conectado a ${config.db.nombre} en ${config.db.host}:${config.db.puerto}`);
+  if (config.modoProd) {
+    console.warn('[SIGER] MODO PROD: conectado a la base de PRODUCCIÓN. Todo lo que guardes aquí es real.');
+  }
 
   const tokens = new ServicioTokenJwt(config.jwt.secreto, config.jwt.expiraEn);
   const uow = new UnidadDeTrabajoTypeORM(ds);
