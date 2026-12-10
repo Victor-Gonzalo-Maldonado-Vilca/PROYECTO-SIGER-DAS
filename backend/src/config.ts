@@ -1,4 +1,11 @@
-import 'dotenv/config';
+import * as dotenv from 'dotenv';
+
+// Modo Prod (pnpm dev:prod) usa la base de producción; sin él, todo sigue como en local.
+const modoProd = process.env.SIGER_MODO === 'prod';
+const cargado = dotenv.config({ path: modoProd ? '.env.produccion' : '.env' });
+if (modoProd && cargado.error) {
+  throw new Error('Modo Prod: falta backend/.env.produccion. Créalo con los datos de la base de producción.');
+}
 
 function requerida(nombre: string): string {
   const valor = process.env[nombre];
@@ -9,6 +16,7 @@ function requerida(nombre: string): string {
 }
 
 export const config = {
+  modoProd,
   puerto: Number(process.env.PORT ?? 3000),
   db: {
     host: process.env.DB_HOST ?? 'localhost',

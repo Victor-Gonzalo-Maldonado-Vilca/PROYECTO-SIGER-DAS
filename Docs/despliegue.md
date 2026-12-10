@@ -67,6 +67,21 @@ Los usuarios `gerente`, `vendedor` y `mecanico` entran con la misma contraseña 
 
 En [cron-job.org](https://cron-job.org) crea un trabajo `GET https://<servicio>.onrender.com/api/salud` cada 10 minutos.
 
+## Modo Prod en local
+
+Sirve para usar la base de Neon desde tu computadora, por ejemplo para revisar datos de producción.
+
+| Comando (en `backend/`) | Modo | Archivo de entorno | Base |
+|---|---|---|---|
+| `pnpm dev` | Dev | `backend/.env` | Docker local |
+| `pnpm dev:prod` | Prod | `backend/.env.produccion` | Neon |
+
+1. Copia `backend/.env` como `backend/.env.produccion` y cambia los datos de la base por los de Neon (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) y agrega `DB_SSL=true`. Git ignora este archivo.
+2. Corre `pnpm dev:prod`. La consola avisa `MODO PROD`: **todo lo que guardes es real**.
+3. El frontend no cambia: `pnpm dev` en `frontend/` usa el backend que esté corriendo en `localhost:3000`.
+
+Si falta `backend/.env.produccion`, el backend no arranca. `pnpm test:integracion` se niega a correr en modo Prod porque crea y borra datos. En Render no se usa este modo: allí las variables vienen del panel.
+
 ## Variables del backend
 
 | Variable | Local (`backend/.env`) | Producción (Render) |
